@@ -4466,6 +4466,593 @@ function updateMeritMaxToggle(){
   updateToggleButton('meritMaxToggle',ext,ext?'10-dot max':'5-dot max');
 }
 
+// ── Merit Compendium ──────────────────────────────────
+
+let MC_SORT_ASC=true;
+
+
+function meritCompendiumInfo(m){
+
+  const normalise=s=>String(s||'').trim().toLowerCase();
+
+  const name=String(m.name||'Unnamed');
+
+  const desc=String(m.desc||'')
+    .replace(/\\n/g,'\n')
+    .trim();
+
+  const min=Math.min(10,Math.max(
+    1,Math.floor(Number(m.min_rating||m.rating)||1)
+  ));
+
+  const max=Math.min(10,Math.max(
+    min,Math.floor(Number(m.max_rating)||min)
+  ));
+
+  const costLabel=min===max
+    ? '●'.repeat(min)
+    : '●'.repeat(min)+' – '+'●'.repeat(max);
+
+  // Extract formatted prerequisites
+  const explicit=desc.match(
+    /^\s*\*\*Prerequisites?(?:\(s\))?:\*\*[ \t]*([^\n]+)/i
+  );
+
+  // Support older merit descriptions
+  const legacy=desc.match(
+    /^\s*((?:Requires\b|Available only\b)[^.\n]*)(?:\.|\n|$)/i
+  );
+
+  const prerequisite=explicit
+    ? explicit[1].trim()
+    : legacy
+      ? legacy[1].trim()
+      : '';
+
+  let status='manual';
+
+  const hasCharacter=Object.keys(
+    STATE.attributes||{}
+  ).length>0;
+
+  if(!hasCharacter){
+
+    status='no-character';
+
+  }else if(/^(none|no prerequisites?)\.?$/i.test(prerequisite)){
+
+    status='met';
+
+  }else if(prerequisite&&typeof meritPrerequisiteStatus==='function'){
+
+    status=meritPrerequisiteStatus(prerequisite);
+
+  }
+
+  // Read the currently loaded character's owned rating
+  const owned=(STATE.merits||[]).find(
+    entry=>normalise(entry.name)===normalise(name)
+  );
+
+  const ownedRating=owned
+    ? Math.max(0,Math.floor(Number(owned.rating)||0))
+    : 0;
+
+  const ownedDots=ownedRating>0
+    ? '●'.repeat(Math.min(10,ownedRating))+
+      '○'.repeat(Math.max(0,max-ownedRating))
+    : '';
+
+  // Keep the complete rules text
+  const body=explicit
+    ? desc.slice(explicit[0].length).trim()
+    : desc;
+
+  const tags=Array.isArray(m.tags)
+    ? [...new Set(
+        m.tags
+          .filter(t=>typeof t==='string')
+          .map(t=>t.trim())
+          .filter(Boolean)
+      )].sort((a,b)=>a.localeCompare(b))
+    : [];
+
+  return {
+
+    name,
+    desc,
+    body,
+    min,
+    max,
+    costLabel,
+    prerequisite,
+    status,
+    ownedRating,
+    ownedDots,
+    hasCharacter,
+    tags,
+    summary:String(m.summary||'').trim()
+
+  };
+
+}
+
+
+function meritCompendiumStatusLabel(status){
+
+  return {
+
+    met:'✓ Prerequisites met',
+    unmet:'✕ Prerequisites not met',
+    manual:'? Manual check',
+    'no-character':'No character loaded'
+
+  }[status]||'? Manual check';
+
+}
+
+
+function openMeritCompendium(){
+
+  if(!Array.isArray(DB.merits)){
+    return;
+  }
+
+  let page=document.getElementById('meritCompendium');
+
+  if(!page){
+
+    page=document.createElement('dialog');
+    page.id='meritCompendium';
+    page.setAttribute('aria-labelledby','mcTitle');
+
+    page.innerHTML=`
+
+      <div class="mc-page">
+
+        <header class="mc-header">
+
+          <div>
+
+            <h1 id="mcTitle">Merits</h1>
+
+            <p>
+              Discover abilities, explore prerequisites
+              and plan your character's progression.
+            </p>
+
+          </div>
+
+          <button
+            type="button"
+            class="sm"
+            onclick="closeMeritCompendium()"
+          >
+            Back to sheet
+          </button>
+
+        </header>
+
+        <div class="mc-filters">
+
+          <div class="mc-search-grid">
+
+            <label>
+
+              <span>Search merits</span>
+
+              <input
+                id="mcSearch"
+                type="search"
+                placeholder="Name, ability or keyword..."
+                autocomplete="off"
+                oninput="renderMeritCompendium()"
+              >
+
+            </label>
+
+            <label>
+
+              <span>Prerequisite</span>
+
+              <select
+                id="mcPrerequisite"
+                onchange="renderMeritCompendium()"
+              ></select>
+
+            </label>
+
+          </div>
+
+          <div class="mc-filter-label">Tags</div>
+
+          <div id="mcTagFilters"></div>
+
+          <div class="mc-filter-footer">
+
+            <label class="mc-eligible-label">
+
+              <input
+                type="checkbox"
+                id="mcEligible"
+                onchange="renderMeritCompendium()"
+              >
+
+              Only show merits whose prerequisites I meet
+
+            </label>
+
+            <button
+              type="button"
+              class="sm mc-reset"
+              onclick="clearMeritCompendiumFilters()"
+            >
+              Reset filters
+            </button>
+
+          </div>
+
+        </div>
+
+        <div class="mc-toolbar">
+
+          <span id="mcCount" aria-live="polite"></span>
+
+          <span id="mcCharacter"></span>
+
+          <button
+            type="button"
+            class="sm"
+            id="mcSort"
+            onclick="toggleMeritCompendiumSort()"
+          >
+            Name A–Z
+          </button>
+
+        </div>
+
+        <div class="mc-table">
+
+          <div class="mc-table-header mc-columns">
+
+            <span>Merit</span>
+            <span>Notes / Prerequisites</span>
+            <span>Tags</span>
+
+          </div>
+
+          <div id="mcResults"></div>
+
+        </div>
+
+      </div>
+    `;
+
+    document.body.appendChild(page);
+
+  }
+
+  populateMeritCompendiumFilters();
+  renderMeritCompendium();
+
+  if(!page.open){
+    page.showModal();
+  }
+
+}
+
+
+function closeMeritCompendium(){
+
+  const page=document.getElementById('meritCompendium');
+
+  if(page?.open){
+    page.close();
+  }
+
+}
+
+
+function populateMeritCompendiumFilters(){
+
+  const library=(DB.merits||[]).map(meritCompendiumInfo);
+
+  const tagContainer=document.getElementById('mcTagFilters');
+
+  const selectedTags=Array.from(
+    tagContainer.querySelectorAll('[aria-pressed="true"]')
+  ).map(el=>el.dataset.tag);
+
+  const tags=[...new Set(
+    library.flatMap(m=>m.tags)
+  )].sort((a,b)=>a.localeCompare(b));
+
+  tagContainer.innerHTML=tags.map(tag=>`
+
+    <button
+      type="button"
+      class="mc-tag-filter"
+      data-tag="${escH(tag)}"
+      aria-pressed="${selectedTags.includes(tag)}"
+      onclick="toggleMeritCompendiumTag(this)"
+    >
+      ${escH(tag)}
+    </button>
+
+  `).join('');
+
+  const traits=[...new Set([
+
+    ...Object.values(ATTR_LABELS),
+    ...Object.values(SKILL_LABELS)
+
+  ])].sort((a,b)=>a.localeCompare(b));
+
+  const prerequisiteSelect=
+    document.getElementById('mcPrerequisite');
+
+  const previous=prerequisiteSelect.value;
+
+  prerequisiteSelect.innerHTML=
+
+    '<option value="">Any attribute or skill</option>'+
+
+    traits.map(trait=>`
+      <option value="${escH(trait)}">
+        ${escH(trait)}
+      </option>
+    `).join('');
+
+  prerequisiteSelect.value=traits.includes(previous)
+    ? previous
+    : '';
+
+}
+
+
+function toggleMeritCompendiumTag(button){
+
+  const selected=button.getAttribute('aria-pressed')==='true';
+
+  button.setAttribute('aria-pressed',String(!selected));
+
+  renderMeritCompendium();
+
+}
+
+
+function toggleMeritCompendiumSort(){
+
+  MC_SORT_ASC=!MC_SORT_ASC;
+
+  renderMeritCompendium();
+
+}
+
+
+function clearMeritCompendiumFilters(){
+
+  document.getElementById('mcSearch').value='';
+
+  document.getElementById('mcPrerequisite').value='';
+
+  document.getElementById('mcEligible').checked=false;
+
+  document.querySelectorAll('#mcTagFilters button').forEach(
+    button=>button.setAttribute('aria-pressed','false')
+  );
+
+  renderMeritCompendium();
+
+}
+
+
+function renderMeritCompendium(){
+
+  const results=document.getElementById('mcResults');
+
+  if(!results)return;
+
+  const search=document.getElementById('mcSearch')
+    .value.toLowerCase().trim()
+    .split(/\s+/).filter(Boolean);
+
+  const prerequisite=document.getElementById('mcPrerequisite')
+    .value.toLowerCase();
+
+  const eligible=document.getElementById('mcEligible').checked;
+
+  const selectedTags=Array.from(
+    document.querySelectorAll(
+      '#mcTagFilters [aria-pressed="true"]'
+    )
+  ).map(el=>el.dataset.tag);
+
+  // Remember expanded rows while filtering or sorting
+  const expanded=new Set(
+    Array.from(results.querySelectorAll('details[open]'))
+      .map(el=>el.dataset.merit)
+  );
+
+  const library=(DB.merits||[]).map(meritCompendiumInfo);
+
+  const matches=library.filter(m=>{
+
+    const searchable=[
+
+      m.name,
+      m.summary,
+      m.prerequisite,
+      m.desc,
+      ...m.tags
+
+    ].join(' ').toLowerCase();
+
+    const prerequisiteWords=prerequisite
+      ? m.prerequisite.toLowerCase().split(/[^a-z0-9]+/)
+      : [];
+
+    const prerequisiteMatch=!prerequisite||
+      (' '+prerequisiteWords.join(' ')+' ')
+        .includes(' '+prerequisite+' ');
+
+    return (
+
+      search.every(word=>searchable.includes(word)) &&
+
+      selectedTags.every(tag=>m.tags.includes(tag)) &&
+
+      prerequisiteMatch &&
+
+      (!eligible||m.status==='met')
+
+    );
+
+  }).sort((a,b)=>
+    MC_SORT_ASC
+      ? a.name.localeCompare(b.name)
+      : b.name.localeCompare(a.name)
+  );
+
+  document.getElementById('mcCount').textContent=
+    `${matches.length} of ${library.length} merits`;
+
+  document.getElementById('mcCharacter').textContent=
+    STATE.name
+      ? `Character: ${STATE.name}`
+      : 'Character: Unnamed';
+
+  document.getElementById('mcSort').textContent=
+    MC_SORT_ASC?'Name A–Z ↕':'Name Z–A ↕';
+
+  results.innerHTML=matches.map(m=>`
+
+    <details
+      class="mc-entry"
+      data-merit="${escH(m.name)}"
+      ${expanded.has(m.name)?'open':''}
+    >
+
+      <summary class="mc-columns mc-row">
+
+        <span class="mc-merit-cell">
+
+          <span class="mc-merit-name">
+
+            <span class="mc-chevron"></span>
+
+            ${escH(m.name)}
+
+          </span>
+
+          <span class="mc-cost">
+            ${escH(m.costLabel)}
+          </span>
+
+          <span class="mc-owned ${m.ownedRating?'is-owned':''}">
+
+            ${!m.hasCharacter
+              ? 'Ownership unavailable'
+              : m.ownedRating
+                ? 'Owned: '+escH(m.ownedDots)
+                : 'Not owned'
+            }
+
+          </span>
+
+        </span>
+
+        <span class="mc-notes-cell">
+
+          ${m.summary?`
+            <span class="mc-summary">
+              ${escH(m.summary)}
+            </span>
+          `:''}
+
+          <span class="mc-prerequisite">
+
+            ${escH(m.prerequisite||'Prerequisites not specified')}
+
+          </span>
+
+          <span
+            class="mc-status"
+            data-status="${escH(m.status)}"
+          >
+            ${meritCompendiumStatusLabel(m.status)}
+          </span>
+
+        </span>
+
+        <span class="mc-tags-cell">
+
+          ${m.tags.map(tag=>`
+            <span class="mc-row-tag">
+              ${escH(tag)}
+            </span>
+          `).join('')}
+
+        </span>
+
+      </summary>
+
+      <div class="mc-expanded">
+
+        <h2>${escH(m.name)}</h2>
+
+        <div class="mc-expanded-cost">
+
+          Merit · ${m.min===m.max
+            ? m.min
+            : m.min+'–'+m.max
+          } ${m.max===1?'dot':'dots'}
+
+        </div>
+
+        <div class="mc-expanded-prerequisite">
+
+          <strong>Prerequisites:</strong>
+
+          ${mdH(m.prerequisite||'Not specified')}
+
+        </div>
+
+        <div class="mc-full-description">
+
+          ${mdH(m.body)}
+
+        </div>
+
+        <div class="mc-expanded-footer">
+
+          <button
+            type="button"
+            class="sm"
+            onclick="this.closest('details').open=false"
+          >
+            Collapse
+          </button>
+
+        </div>
+
+      </div>
+
+    </details>
+
+  `).join('')||`
+
+    <div class="mc-empty">
+
+      No merits match your selected filters.
+
+    </div>
+
+  `;
+
+}
+
+// ── End Merit Compendium ───────────────────────────────
 
 function renderWeaponList(){
   const el=document.getElementById('weaponList');if(!el)return;

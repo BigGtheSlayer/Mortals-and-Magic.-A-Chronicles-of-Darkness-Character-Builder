@@ -1640,6 +1640,479 @@ body.touch-device .st-mode-toggle-wrap{display:none}
 
 }
 
+/* ── Merit Compendium ───────────────────────────── */
+
+#meritCompendium {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  box-sizing: border-box;
+  overflow-y: auto;
+  background: var(--surface, var(--bg, Canvas));
+  color: var(--text);
+}
+
+#meritCompendium .mc-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 30px 24px;
+  box-sizing: border-box;
+}
+
+
+/* ── Page heading ──────────────────────────────── */
+
+.mc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.mc-header h1 {
+  font-size: 1.8rem;
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+
+.mc-header p {
+  font-size: .85rem;
+  color: var(--muted);
+  margin: 0;
+}
+
+.mc-header button {
+  flex-shrink: 0;
+}
+
+
+/* ── Filters ───────────────────────────────────── */
+
+.mc-filters {
+  padding: 18px;
+  margin-bottom: 20px;
+  background: var(--border-light);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.mc-search-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.mc-search-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mc-search-grid label > span,
+.mc-filter-label {
+  font-size: .72rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.mc-search-grid input,
+.mc-search-grid select {
+  width: 100%;
+  min-height: 35px;
+  padding: 6px 10px;
+  box-sizing: border-box;
+  font-size: .85rem;
+}
+
+.mc-filter-label {
+  margin-bottom: 8px;
+}
+
+#mcTagFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+#meritCompendium .mc-tag-filter {
+  padding: 5px 11px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text);
+  font-size: .75rem;
+  cursor: pointer;
+}
+
+#meritCompendium .mc-tag-filter:hover {
+  border-color: var(--accent);
+}
+
+#meritCompendium .mc-tag-filter[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+
+
+/* ── Eligibility and reset filters ─────────────── */
+
+.mc-filter-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.mc-eligible-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: .8rem;
+  cursor: pointer;
+}
+
+.mc-eligible-label input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+#meritCompendium .mc-reset {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+#meritCompendium .mc-reset:hover {
+  text-decoration: underline;
+}
+
+
+/* ── Results toolbar ───────────────────────────── */
+
+.mc-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 10px;
+  font-size: .75rem;
+  color: var(--muted);
+}
+
+#mcCount {
+  margin-right: auto;
+}
+
+#mcCharacter {
+  font-style: italic;
+}
+
+
+/* ── Table layout ──────────────────────────────── */
+
+.mc-table {
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.mc-columns {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 32%)
+    minmax(0, 48%)
+    minmax(0, 20%);
+  align-items: start;
+}
+
+.mc-table-header {
+  padding: 11px 16px;
+  background: #35434d;
+  color: #ffffff;
+  font-size: .72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+.mc-table-header > span:first-child {
+  padding-left: 19px;
+}
+
+.mc-entry {
+  border-bottom: 1px solid var(--border-light);
+}
+
+.mc-entry:last-child {
+  border-bottom: none;
+}
+
+.mc-row {
+  padding: 14px 16px;
+  min-height: 75px;
+  box-sizing: border-box;
+  cursor: pointer;
+  list-style: none;
+  transition: background .12s ease;
+}
+
+.mc-row::-webkit-details-marker {
+  display: none;
+}
+
+.mc-entry:nth-child(even) > .mc-row {
+  background: var(--border-light);
+}
+
+.mc-entry > .mc-row:hover,
+.mc-entry[open] > .mc-row {
+  background: var(--border-light);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+
+/* ── Merit name and ownership ──────────────────── */
+
+.mc-merit-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-right: 16px;
+  min-width: 0;
+}
+
+.mc-merit-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: .95rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.mc-chevron {
+  display: inline-block;
+  width: 12px;
+  flex-shrink: 0;
+  color: var(--muted);
+  font-size: .8rem;
+}
+
+.mc-chevron::before {
+  content: '▸';
+}
+
+.mc-entry[open] .mc-chevron::before {
+  content: '▾';
+}
+
+.mc-cost {
+  padding-left: 19px;
+  font-size: .78rem;
+  color: var(--muted);
+  letter-spacing: 1px;
+}
+
+.mc-owned {
+  padding-left: 19px;
+  color: var(--muted);
+  font-size: .68rem;
+}
+
+.mc-owned.is-owned {
+  color: var(--success, #47865b);
+}
+
+
+/* ── Notes and prerequisites ───────────────────── */
+
+.mc-notes-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-right: 18px;
+  min-width: 0;
+}
+
+.mc-summary {
+  font-size: .82rem;
+  line-height: 1.45;
+}
+
+.mc-prerequisite {
+  font-size: .74rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.mc-status {
+  font-size: .68rem;
+  font-weight: 500;
+}
+
+.mc-status[data-status="met"] {
+  color: var(--success, #47865b);
+}
+
+.mc-status[data-status="unmet"] {
+  color: var(--danger, #b64d4d);
+}
+
+.mc-status[data-status="manual"],
+.mc-status[data-status="no-character"] {
+  color: var(--muted);
+}
+
+
+/* ── Tags column ───────────────────────────────── */
+
+.mc-tags-cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 5px;
+  min-width: 0;
+}
+
+.mc-row-tag {
+  font-size: .68rem;
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+
+/* ── Expanded merit description ────────────────── */
+
+.mc-expanded {
+  padding: 24px 35px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.mc-expanded h2 {
+  font-size: 1.35rem;
+  margin: 0 0 5px;
+}
+
+.mc-expanded-cost {
+  font-size: .8rem;
+  color: var(--muted);
+  font-style: italic;
+  margin-bottom: 18px;
+}
+
+.mc-expanded-prerequisite {
+  font-size: .85rem;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.mc-full-description {
+  font-size: .9rem;
+  line-height: 1.7;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.mc-expanded-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+.mc-empty {
+  padding: 30px;
+  text-align: center;
+  color: var(--muted);
+  font-size: .85rem;
+}
+
+
+/* ── Mobile layout ─────────────────────────────── */
+
+@media screen and (max-width: 650px) {
+
+  #meritCompendium .mc-page {
+    padding: 14px 10px;
+  }
+
+  .mc-header h1 {
+    font-size: 1.4rem;
+  }
+
+  .mc-header p {
+    font-size: .75rem;
+  }
+
+  .mc-search-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .mc-filters {
+    padding: 12px;
+  }
+
+  .mc-table-header {
+    display: none;
+  }
+
+  .mc-row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .mc-notes-cell,
+  .mc-tags-cell {
+    padding-left: 19px;
+    padding-right: 0;
+  }
+
+  .mc-expanded {
+    padding: 18px;
+  }
+
+  .mc-expanded h2 {
+    font-size: 1.15rem;
+  }
+
+}
+
+@media print {
+
+  #meritCompendium {
+    display: none !important;
+  }
+
+}
+
+/* ── End Merit Compendium ───────────────────────── */
+
 /* ── File System Save (FSS) — v35 ────────────────────────────────────────── */
 .fss-row{margin-top:6px}
 .fss-hint{margin-top:3px;min-height:1em;transition:color .2s}
