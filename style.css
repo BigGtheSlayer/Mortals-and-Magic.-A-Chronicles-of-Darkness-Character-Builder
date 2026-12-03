@@ -1832,7 +1832,7 @@ body.touch-device .st-mode-toggle-wrap{display:none}
 /* ── Table layout ──────────────────────────────── */
 
 .mc-table {
-  border: 1px solid var(--border);
+  border: 2px solid var(--border);
   border-radius: 3px;
   overflow: hidden;
 }
@@ -1861,7 +1861,7 @@ body.touch-device .st-mode-toggle-wrap{display:none}
 }
 
 .mc-entry {
-  border-bottom: 1px solid var(--border-light);
+  border-bottom: 2px solid var(--border);
 }
 
 .mc-entry:last-child {
