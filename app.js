@@ -1370,7 +1370,7 @@ function renderSheetZone(zone,containerId){
     }
     else if(t==='line-list')renderLineItems(sd.state_key||sd.key,`${sd.key}-lines`);
     else if(t==='rated-list'){
-      if(sd.special_renderer==='merits'){renderMeritList();refillSelect('meritDrop',DB.merits);}
+      if(sd.special_renderer==='merits'){renderMeritList();renderMeritPicker();}
       else{ renderGenericRatedList(sd); if(sd.db_key) refillSelect(`${sd.key}-drop`,DB[sd.db_key]); }
     }
     else if(t==='weapons'){renderWeaponList();refillSelect('weaponDrop',DB.weapons);}
@@ -2064,19 +2064,59 @@ function buildBeatsXpHTML(sd,hidden){
 }
 function buildMeritsHTML(sd,hidden){
   return `<div class="sec-block ${hidden}" id="secblock-merits">
-    <div class="merit-toggle-hd"><span class="sec">${escH(sd.label||'Merits')}</span>
-      <button id="meritMaxToggle" class="sm" onclick="event.stopPropagation();toggleMeritMax()" style="font-size:.62rem;padding:2px 7px">5-dot max</button>
+
+    <div class="merit-toggle-hd">
+      <span class="sec">${escH(sd.label||'Merits')}</span>
+
+      <button
+        id="meritMaxToggle"
+        class="sm"
+        onclick="event.stopPropagation();toggleMeritMax()"
+        style="font-size:.62rem;padding:2px 7px"
+      >
+        5-dot max
+      </button>
     </div>
+
     <div class="sec-collapsible-body">
-    <hr style="border:none;border-top:1px solid var(--border-light);margin-bottom:8px">
-    <div id="meritList"></div>
-    <div class="add-row">
-      <input id="meritSearch" placeholder="${ADD_ENTRY_PLACEHOLDER}" oninput="filterSelect('meritSearch','meritDrop',DB.merits)">
-      <select id="meritDrop"><option disabled selected value="">— pick —</option></select>
-      <button onclick="addMerit()">Add</button>
+
+      <hr style="
+        border:none;
+        border-top:1px solid var(--border-light);
+        margin-bottom:8px
+      ">
+
+      <div class="merit-picker" id="meritPicker">
+
+        <div class="add-row">
+
+          <div style="position:relative;flex:1;min-width:0">
+
+            <input
+              id="meritSearch"
+              placeholder="Search or select merit..."
+              autocomplete="off"
+              onfocus="renderMeritPicker(true)"
+              onclick="renderMeritPicker(true)"
+              oninput="this.dataset.custom='';renderMeritPicker(true)"
+              onkeydown="if(event.key==='Escape')closeMeritPicker()"
+              style="width:100%;box-sizing:border-box"
+            >
+
+            <div id="meritSuggestions" hidden></div>
+
+          </div>
+
+          <button type="button" onclick="addMerit()">Add</button>
+
+        </div>
+
+      </div>
+      
+      <div id="meritList"></div>
+
     </div>
-    <div class="hint">Click dots to set rating.</div>
-    </div></div>`;
+  </div>`;
 }
 function buildGenericRatedHTML(sd,hidden){
   const sk=sd.state_key||sd.key,max=sd.max_rating||5,dbKey=sd.db_key,dbRef=dbKey?`DB.${dbKey}`:'[]';
@@ -3430,7 +3470,10 @@ function meritMaxRating(m){
 }
 
 function meritDescriptionAtRating(m){
-  const desc=String(m.desc||'').replace(/\\n/g,'\n');
+  const desc=String(m.desc||'')
+    .replace(/\\n/g,'\n')
+    .replace(/^[ \t]*\*\*Progression:\*\*[^\n]*(?:\n|$)/gm,'')
+    .trim();
   const lines=desc.split('\n');
 
   // Identify dot-level ability headings
@@ -3518,8 +3561,13 @@ function renderGenericRatedList(sd){
       <div class="item-hd" onclick="toggleCard(this)">
         <span class="item-toggle">&#9654;</span>
         <input class="item-name" value="${escH(m.name||'')}" placeholder="Name"
+          style="${isMerits?'flex:0 1 auto;min-width:0;width:'+Math.max(8,(m.name||'').length+2)+'ch;':''}"
           onclick="event.stopPropagation()" onchange="STATE['${sk}'][${i}].name=this.value">
-        <span class="item-key-stat">${'●'.repeat(rating)||'unrated'}</span>
+        ${isMerits
+          ? `<div class="dot-row" onclick="event.stopPropagation()"
+           style="flex-shrink:0;margin-right:auto">${dots}</div>`
+         : `<span class="item-key-stat">${'●'.repeat(rating)||'unrated'}</span>`
+        }
         ${_libSyncBtn(sd.db_key,m,sk,i)}
         <button class="sm danger" onclick="event.stopPropagation();removeGenericRated('${sk}',${i},'${sd.key}')">Remove</button>
       </div>
@@ -3533,7 +3581,12 @@ function renderGenericRatedList(sd){
        }
 
 </div>
-        <div class="field-wrap"><span class="field-lbl">Rating</span><div class="dot-row">${dots}</div></div>
+        ${!isMerits?`
+          <div class="field-wrap">
+            <span class="field-lbl">Rating</span>
+            <div class="dot-row">${dots}</div>
+          </div>
+        `:''}
       </div></div>`;
   }).join('');
 }
@@ -3645,13 +3698,106 @@ function addPoolEntry(sk,listId){
 function _getMeritsSd(){return SECTION_MAP['merits']||{key:'merits',state_key:'merits',max_rating:STATE.meritMaxDots||5,special_renderer:'merits',db_key:'merits'};}
 function renderMeritList(){renderGenericRatedList(_getMeritsSd());}
 function setMeritRating(i,val){setGenericRatedRating('merits',i,val,'merits');}
+function renderMeritPicker(open=false){
+  const search=document.getElementById('meritSearch');
+  const menu=document.getElementById('meritSuggestions');
+
+  if(!search||!menu)return;
+  if(!open&&menu.hidden)return;
+
+  const query=search.value.trim().toLowerCase();
+
+  const matches=(DB.merits||[])
+    .filter(m=>m.name.toLowerCase().includes(query))
+    .sort((a,b)=>a.name.localeCompare(b.name));
+
+  menu.innerHTML=matches.map(m=>`
+    <button
+      type="button"
+      class="merit-option"
+      data-name="${escH(m.name)}"
+      onclick="selectMeritOption(this.dataset.name)"
+    >
+      ${escH(m.name)}
+    </button>
+  `).join('');
+
+  const exactMatch=(DB.merits||[]).some(
+    m=>m.name.toLowerCase()===query
+  );
+
+  if(query&&!exactMatch){
+    menu.innerHTML+=`
+      <button
+        type="button"
+        class="merit-option"
+        onclick="selectCustomMerit()"
+      >
+        Create custom: ${escH(search.value.trim())}
+      </button>
+    `;
+  }
+
+  menu.hidden=false;
+}
+
+function selectMeritOption(name){
+  const search=document.getElementById('meritSearch');
+
+  search.value=name;
+  search.dataset.custom='';
+
+  closeMeritPicker();
+}
+
+function selectCustomMerit(){
+  const search=document.getElementById('meritSearch');
+
+  search.dataset.custom='true';
+
+  closeMeritPicker();
+}
+
+function closeMeritPicker(){
+  const menu=document.getElementById('meritSuggestions');
+  if(menu)menu.hidden=true;
+}
+
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#meritPicker')){
+    closeMeritPicker();
+  }
+});
 function addMerit(){
-  const drop=document.getElementById('meritDrop'),search=document.getElementById('meritSearch');
-  const val=(drop.value&&drop.value!=='')?drop.value:search.value.trim();if(!val)return;
+  const search=document.getElementById('meritSearch');
+  if(!search)return;
+
+  const val=search.value.trim();
+  if(!val)return;
+
+  const found=(DB.merits||[]).find(
+    m=>m.name.toLowerCase()===val.toLowerCase()
+  );
+
+  if(!found&&search.dataset.custom!=='true'){
+    showStatus('Please select a merit from the list.');
+    return;
+  }
+
   if(!STATE.merits)STATE.merits=[];
-  const found=DB.merits.find(m=>m.name===val);
-  STATE.merits.push({name:val,rating:found?found.rating:1,desc:found?found.desc:''});
-  renderMeritList();drop.selectedIndex=0;search.value='';refillSelect('meritDrop',DB.merits);
+
+  STATE.merits.push({
+    name:found?found.name:val,
+    rating:found?found.rating:1,
+    desc:found?found.desc:''
+  });
+
+  search.value='';
+  search.dataset.custom='';
+
+  closeMeritPicker();
+  renderMeritList();
+  autoSave();
 }
 function toggleMeritMax(){
   STATE.meritMaxDots=(STATE.meritMaxDots===5)?10:5;
@@ -4997,7 +5143,7 @@ function _reloadDBFromSupplement(){
   // Refresh dropdowns
   SECTION_DEFS.forEach(sd=>{
     if(sd.db_key&&secVisible(sd.key)){
-      if(sd.type==='rated-list'&&sd.special_renderer==='merits')refillSelect('meritDrop',DB.merits);
+      if(sd.type==='rated-list'&&sd.special_renderer==='merits')renderMeritPicker();
       else if(sd.db_key)refillSelect(`${sd.key}-drop`,DB[sd.db_key]);
     }
   });

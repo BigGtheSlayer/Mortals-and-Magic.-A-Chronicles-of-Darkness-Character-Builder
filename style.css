@@ -1401,6 +1401,48 @@ body.touch-device .st-mode-toggle-wrap{display:none}
 }
 /* ── End toast/warning CSS ────────────────────────────────────────────────── */
 
+/* ── Searchable Merit Dropdown ─────────────────── */
+.merit-picker {
+  margin-bottom: 10px;
+}
+
+#meritSuggestions {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  max-height: 240px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  box-shadow: 0 4px 10px rgba(0,0,0,.15);
+}
+
+#meritSuggestions[hidden] {
+  display: none;
+}
+
+.merit-option {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 5px 8px;
+  font-size: .78rem;
+  background: transparent;
+  color: var(--text);
+  border: none;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.merit-option:hover,
+.merit-option:focus {
+  background: var(--border-light);
+}
+
+
 /* ── File System Save (FSS) — v35 ────────────────────────────────────────── */
 .fss-row{margin-top:6px}
 .fss-hint{margin-top:3px;min-height:1em;transition:color .2s}
