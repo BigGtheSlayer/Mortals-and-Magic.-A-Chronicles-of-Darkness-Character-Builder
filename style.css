@@ -1442,6 +1442,34 @@ body.touch-device .st-mode-toggle-wrap{display:none}
   background: var(--border-light);
 }
 
+/* ── Section styling ────────────────────────── */
+@media screen {
+
+  .sec-block {
+    margin-top: 20px;
+  }
+
+  .sec-block > .sec,
+  .sec-block > .merit-toggle-hd {
+    background: var(--border-light);
+    padding: 7px 10px;
+    border-radius: 4px;
+    margin-bottom: 10px;
+  }
+
+  .merit-toggle-hd .sec {
+    background: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .sec-block .sec {
+    font-weight: 700;
+    font-size: .85rem;
+    letter-spacing: .08em;
+  }
+
+}
 
 /* ── File System Save (FSS) — v35 ────────────────────────────────────────── */
 .fss-row{margin-top:6px}
