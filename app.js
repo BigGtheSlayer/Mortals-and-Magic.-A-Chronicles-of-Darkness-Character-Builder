@@ -3420,14 +3420,98 @@ function toggleCoverCard(id){
   if(card)card.classList.toggle('open');
 }
 
+function meritMaxRating(m){
+  const found=(DB.merits||[]).find(entry=>entry.name===m.name);
+  const max=Number(found?.max_rating);
+
+  return Number.isInteger(max)&&max>=1&&max<=10
+    ? max
+    : (STATE.meritMaxDots||5);
+}
+
+function meritDescriptionAtRating(m){
+  const desc=String(m.desc||'').replace(/\\n/g,'\n');
+  const lines=desc.split('\n');
+
+  // Identify dot-level ability headings
+  const heading=/^\s*\*\*(•{1,10})\s+/;
+
+  // Ordinary merits are not affected
+  if(!lines.some(line=>heading.test(line)))return null;
+
+  const rating=Number(m.rating)||0;
+
+  let level=0;
+  const visible=[];
+
+  for(const line of lines){
+
+    const match=line.match(heading);
+
+    if(match){
+      level=match[1].length;
+    }
+
+    // General rules apply regardless of rating
+    else if(/^\s*\*\*(?:Progression|Bonus stacking|Protective Mark):\*\*/i.test(line)){
+      level=0;
+    }
+
+    if(level<=rating){
+      visible.push(line);
+    }
+  }
+
+  if(rating===0){
+    visible.push('', 'No abilities unlocked at this rating.');
+  }
+
+  return visible.join('\n').trim();
+}
+
+function meritSheetDescField(m,sk,i){
+
+  const editExpr=`STATE['${sk}'][${i}].desc=this.value`;
+
+  const visible=meritDescriptionAtRating(m);
+
+  // Keep ordinary merits working as before
+  if(visible===null){
+    return descField(editExpr,m.desc||'');
+  }
+
+  const id=`merit-available-${i}`;
+
+  const updateExpr=editExpr+
+    `;document.getElementById('${id}').innerHTML=mdH(meritDescriptionAtRating(STATE['${sk}'][${i}])??this.value)`;
+
+  return `
+    <div
+      id="${id}"
+      class="desc-display"
+      style="cursor:default"
+    >
+      ${mdH(visible)}
+    </div>
+
+    <details style="margin-top:4px;font-size:.75rem">
+      <summary style="cursor:pointer">
+        Edit full description
+      </summary>
+
+      ${descField(updateExpr,m.desc||'')}
+    </details>
+  `;
+}
+
 function renderGenericRatedList(sd){
   const isMerits=sd.special_renderer==='merits';
   const sk=sd.state_key||sd.key;
-  const max=isMerits?(STATE.meritMaxDots||5):(sd.max_rating||5);
   const listId=isMerits?'meritList':`${sd.key}-rated-list`;
   const el=document.getElementById(listId);if(!el)return;
   el.innerHTML=(STATE[sk]||[]).map((m,i)=>{
-    const rating=m.rating||0;
+  const max=isMerits?meritMaxRating(m):(sd.max_rating||5);
+  const rating=m.rating||0;
     const dots=Array.from({length:max},(_,idx)=>idx+1).map(d=>
       `<span class="dot${rating>=d?' filled':''}" onclick="setGenericRatedRating('${sk}',${i},${d},'${sd.key}')"></span>`).join('');
     return `<div class="item-card open">
@@ -3440,17 +3524,38 @@ function renderGenericRatedList(sd){
         <button class="sm danger" onclick="event.stopPropagation();removeGenericRated('${sk}',${i},'${sd.key}')">Remove</button>
       </div>
       <div class="item-body">
-        <div class="field-wrap" style="margin-bottom:5px"><span class="field-lbl">Description</span>
-          ${descField(`STATE['${sk}'][${i}].desc=this.value`,m.desc||'')}
-        </div>
+        <div class="field-wrap" style="margin-bottom:5px">
+           <span class="field-lbl">Description</span>
+
+          ${isMerits
+            ? meritSheetDescField(m,sk,i)
+           : descField(`STATE['${sk}'][${i}].desc=this.value`,m.desc||'')
+       }
+
+</div>
         <div class="field-wrap"><span class="field-lbl">Rating</span><div class="dot-row">${dots}</div></div>
       </div></div>`;
   }).join('');
 }
 function setGenericRatedRating(sk,i,val,sdKey){
-  const cur=STATE[sk][i].rating||0;
-  STATE[sk][i].rating=Math.max(0,val===cur?val-1:val);
-  renderGenericRatedList(SECTION_MAP[sdKey]||{key:sdKey,state_key:sk,max_rating:5});
+  const m=STATE[sk][i];
+  const cur=m.rating||0;
+
+  let next=Math.max(0,val===cur?val-1:val);
+
+  if(sk==='merits'){
+    next=Math.min(next,meritMaxRating(m));
+  }
+
+  m.rating=next;
+
+  renderGenericRatedList(
+    SECTION_MAP[sdKey]||{
+      key:sdKey,
+      state_key:sk,
+      max_rating:5
+    }
+  );
 }
 function removeGenericRated(sk,i,sdKey){STATE[sk].splice(i,1);renderGenericRatedList(SECTION_MAP[sdKey]||{key:sdKey,state_key:sk,max_rating:5});}
 function addGenericRated(sk,sId,dId,listId,max,dbList,sdKey){
@@ -3550,8 +3655,17 @@ function addMerit(){
 }
 function toggleMeritMax(){
   STATE.meritMaxDots=(STATE.meritMaxDots===5)?10:5;
-  (STATE.merits||[]).forEach(m=>{if(m.rating>STATE.meritMaxDots)m.rating=STATE.meritMaxDots;});
-  updateMeritMaxToggle();renderMeritList();
+
+  (STATE.merits||[]).forEach(m=>{
+    const max=meritMaxRating(m);
+
+    if(m.rating>max){
+      m.rating=max;
+    }
+  });
+
+  updateMeritMaxToggle();
+  renderMeritList();
 }
 function updateMeritMaxToggle(){
   const ext=(STATE.meritMaxDots||5)>5;

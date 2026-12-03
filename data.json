@@ -3256,14 +3256,68 @@
   "_mortal_content_comment": "── Mortal ──────────────────────────────────────────────────────────────────",
   "merits": [
     {
-      "name": "Area of Expertise",
-      "rating": 2,
-      "desc": "Requires 2 Resolve and 1 Skill Specialty. Choose a Specialty to assign to this Merit. Forgo the +1 bonus afforded by a Specialty, in exchange for a +2."
+      "name": "Elemental Magic",
+      "rating": 1,
+      "min_rating": 1,
+      "max_rating": 5,
+      "category": "Magical",
+      "desc": "**Prerequisite:** Potency •••\n\nYour character can exert magical control over natural elements, including fire and heat, cold and ice, electricity, air, water, and earth.\n\n**• Minor Influence:** Create tiny, harmless elemental changes. Warm or cool an object slightly, produce sparks, stir water, create a faint breeze, shift loose dirt, or influence a tiny existing flame. These effects cannot deal damage or impose Conditions.\n\n**•• Moderate Influence:** Produce small but useful elemental effects. Light or extinguish a small flame, noticeably chill an object, move a small quantity of water, create a strong localized gust, shift loose earth, or produce a noticeable electrical discharge. These effects cannot directly deal damage.\n\n**••• Greater Influence:** Produce greater but contained effects. Freeze a small surface, shape an ordinary fire, forcefully move loose material, or produce a painful electrical discharge. A direct offensive use can inflict 1 Bashing damage.\n\n**•••• Major Influence:** A direct elemental attack deals Bashing damage equal to successes, with no additional weapon modifier. Instead of damage, an appropriate effect may knock a target Prone or apply a -1 penalty to an appropriate action for one turn.\n\n**••••• Elemental Mastery:** You can manipulate roughly human-sized quantities of appropriate elemental material and maintain particularly difficult effects. Spend 1 Willpower before a direct elemental attack to make its damage Lethal instead of Bashing.\n\n**Progression:** Higher dot ratings retain access to the abilities unlocked at lower ratings."
     },
     {
-      "name": "Ambidextrous",
-      "rating": 3,
-      "desc": "Available only at character creation. Your character does not suffer the -2 penalty for using his off hand in combat or to perform other actions."
+      "name": "Glamour",
+      "rating": 1,
+      "min_rating": 1,
+      "max_rating": 4,
+      "category": "Magical",
+      "desc": "**Prerequisite:** Control ••\n\nYour character can magically manipulate light, appearance, sound, and sensory perception, creating illusions and disguising the appearance of real things. Characters with reason to doubt a Glamour may attempt to see through it with Wits + Composure, contested by the magical action that created it.\n\n**• Trick of the Light:** Create minor sensory alterations. Change colour or brightness, produce a faint sound, cause shadows to move strangely, create harmless light, or alter another similarly insignificant sensory detail.\n\n**•• Simple Illusion:** Create a convincing illusion affecting one sense and no larger than a small object. This could create a false voice, small image, magical light source, or make an object appear to be made from another material.\n\n**••• Deception:** Create a person-sized illusion affecting one sense, or a smaller illusion affecting two senses. When another character acts on false information created by the Glamour, they suffer a -1 penalty to the relevant action.\n\n**•••• Greater Glamour:** Create a convincing person-sized illusion incorporating several senses, or substantially disguise a person or object. Glamour cannot create true invisibility, but when used for concealment it imposes a -2 penalty on attempts to notice or identify the subject. Physical interaction may reveal inconsistencies.\n\n**Progression:** Higher dot ratings retain access to the abilities unlocked at lower ratings."
+    },
+    {
+      "name": "Force",
+      "rating": 1,
+      "min_rating": 1,
+      "max_rating": 4,
+      "category": "Magical",
+      "desc": "**Prerequisites:** Potency •• or Strength •••\n\nYour character can exert magical kinetic force without physically touching an object, allowing them to push, pull, lift, or suspend things at a distance.\n\n**• Invisible Hand:** Move extremely light unattended objects such as paper, coins, keys, or utensils over a short distance. Simple unopposed movements do not normally require a roll.\n\n**•• Telekinesis:** Manipulate unattended objects that could comfortably be carried in one hand. Retrieve objects from across a room, open unlocked doors, pull levers, or hold small items suspended.\n\n**••• Kinetic Push:** Exert enough force to noticeably affect a person or move heavier objects. An offensive use can inflict 1 Bashing damage, or push an unwilling target a short distance if the magical action overcomes their resistance.\n\n**•••• Impact:** Manipulate roughly human-sized loads for brief periods. On a successful opposed magical action against a person, choose one of the following:\n\n- Deal Bashing damage equal to successes.\n- Knock the target Prone.\n- Push the target a short distance appropriate to the scene.\n\n**Progression:** Higher dot ratings retain access to the abilities unlocked at lower ratings."
+    },
+    {
+      "name": "Restoration",
+      "rating": 1,
+      "min_rating": 1,
+      "max_rating": 4,
+      "category": "Magical",
+      "desc": "**Prerequisites:** Fortitude ••, Infusion ••, Medicine •\n\nYour character can channel magic into a living body to stabilize injuries and accelerate its natural healing processes. Restoration cannot regrow lost body parts, reverse death, heal Aggravated damage, or instantly eliminate serious illnesses.\n\n**• Healing Touch:** Gain +2 dice on Medicine rolls to perform First Aid or stabilize an injured character while using Restoration as part of the treatment.\n\n**•• Mend:** With at least one minute of uninterrupted treatment, heal 1 Bashing damage. A character can benefit from Mend only once per scene. No roll is required.\n\n**••• Revitalize:** Spend 1 Willpower to reduce a character's wound penalties by 1 for the remainder of the scene. Alternatively, suppress the mechanical effects of ordinary physical exhaustion for the remainder of the scene. This does not remove the underlying damage or exhaustion. No roll is required.\n\n**•••• Restore:** With ten minutes of uninterrupted treatment, spend 1 Willpower to heal 1 Lethal damage. A character can benefit from Restore only once per chapter. No roll is required.\n\n**Progression:** Higher dot ratings retain access to the abilities unlocked at lower ratings."
+    },
+    {
+      "name": "Warding",
+      "rating": 1,
+      "min_rating": 1,
+      "max_rating": 4,
+      "category": "Magical",
+      "desc": "**Prerequisites:** Fortitude ••, and either Infusion •• or Ritual ••\n\nYour character can create protective magical barriers around people, objects, and locations, defending against both mundane and supernatural threats.\n\nA character may maintain only one Protective Mark at a time. Creating another removes their previous Mark, regardless of whether it is a Lasting Ward. A subject may not benefit from multiple Protective Marks.\n\n**• Protective Mark:** As an instant action, place a Ward on yourself, another willing character, or an object you can touch. Before the end of the scene, the subject may gain +1 die on a resistance roll or impose a -1 penalty on an incoming attack. The Ward is then consumed. No Willpower expenditure or magical action roll is required.\n\n**•• Lasting Ward:** When applying a Protective Mark, you may spend 1 Willpower to make it last for the entire scene. The Ward is not consumed when used, but its benefit may only be applied once per turn. You may still apply ordinary Protective Marks without spending Willpower.\n\n**••• Arcane Shield:** Spend 1 Willpower as a reflexive action when you or a character within reach is attacked. The attacker suffers a -2 penalty to their attack roll. Arcane Shield may only be used once per turn and cannot stack with Protective Mark against the same attack.\n\n**•••• Barrier:** Spend 1 Willpower and an instant action to create a stationary magical barrier protecting yourself or one adjacent character until the start of your next turn. The barrier has Durability 2, reducing damage from attacks passing through it by 2.\n\n**Progression:** Higher dot ratings retain access to the abilities unlocked at lower ratings.\n\n**Protective Mark:** Protective Mark may be cast an unlimited number of times per scene, but each application requires an instant action."
+    },
+    {
+      "name": "Enchantment",
+      "rating": 1,
+      "min_rating": 1,
+      "max_rating": 4,
+      "category": "Magical",
+      "desc": "**Prerequisites:** Control ••, Attunement ••, Empathy •\n\nYour character can magically influence emotions, attitudes, and intentions. Enchantment cannot force someone to knowingly cause themselves serious harm, betray a deeply held conviction, or perform an action completely contrary to their established interests.\n\n**• Emotional Nudge:** Subtly strengthen or weaken an emotion already present in a character. This does not force the target to take any particular action.\n\n**•• Beguile:** Make a magical action contested by the target's Resolve + Composure. On a success, positively or negatively influence the target's attitude towards a person, group, or subject for the remainder of the scene. Appropriate social actions that exploit this altered attitude gain +2 dice.\n\n**••• Suggestion:** Spend 1 Willpower and make a magical action contested by the target's Resolve + Composure. On a success, give the target a brief and reasonable instruction they are magically inclined to follow. This cannot require serious self-harm, significant personal sacrifice, or an action strongly opposed to their Aspirations or established interests.\n\n**•••• Emotional Manipulation:** Spend 1 Willpower and make a magical action contested by the target's Resolve + Composure. On a success, instil a powerful emotion in the target, even if that emotion was not previously present. The target suffers a -2 penalty to actions directly opposed to that emotion for the remainder of the scene.\n\n**Progression:** Higher dot ratings retain access to the abilities unlocked at lower ratings."
+    },
+    {
+      "name": "Nature Magic",
+      "rating": 1,
+      "min_rating": 1,
+      "max_rating": 5,
+      "category": "Magical",
+      "desc": "**Prerequisites:** Attunement ••, and either Animal Ken • or Survival •\n\nYour character possesses a supernatural connection to plants and mundane animals, allowing them to communicate with, influence, and manipulate living nature. Nature Magic does not control elemental forces such as fire, stone, or water.\n\n**• Green Sense:** Sense the health and condition of nearby plants and the broad emotional state of mundane animals. Recognize whether a plant is diseased, dying, poisoned, or flourishing. Gain +2 dice on appropriate Animal Ken or Survival rolls involving living plants or animals.\n\n**•• Natural Communion:** Communicate simple intentions, emotions, and questions to mundane animals and understand their responses. You may also rapidly encourage the growth of small plants, including germinating viable seeds.\n\n**••• Wild Growth:** Rapidly manipulate existing vegetation, creating dense growth, thorns, vines, or roots. A successful offensive magical action can inflict 1 Bashing damage or impose a -2 penalty on a target's movement-related actions for one turn.\n\nAlternatively, gain +2 dice on Animal Ken rolls made to persuade a mundane animal to perform an action it would ordinarily be willing to undertake.\n\n**•••• Bind and Command:** Use existing vegetation to restrain a single target through a successful magical action. The target remains restrained until they succeed on a Strength + Athletics roll meeting the successes of the original magical action.\n\nAlternatively, gain +2 dice on Animal Ken rolls made to command a mundane animal, even if the animal would not ordinarily be willing to perform the action. On a successful roll, the animal follows your commands for the remainder of the scene.\n\nThis may include attacking, defending, following, scouting, or retrieving an object. Your character may only command one animal at a time. Commanding another animal releases the previous one. An animal cannot be commanded to perform a knowingly suicidal action.\n\n**••••• Nature's Dominion:** Spend 1 Willpower to rapidly transform existing vegetation across a localized area, creating difficult terrain, living cover, or barriers of tangled growth.\n\nAlternatively, spend 1 Willpower to extend your Bind and Command ability to a small group of mundane animals. Make a single Animal Ken roll with the existing +2 bonus. On a success, the animals perform a shared task for the remainder of the scene.\n\n**Progression:** Higher dot ratings retain access to the abilities unlocked at lower ratings.\n\n**Bonus stacking:** The +2 dice bonuses at the first, third and fourth dots are not intended to stack with one another when performing the same action."
+    },
+    {
+      "name": "Ritual Adept",
+      "rating": 1,
+      "min_rating": 1,
+      "max_rating": 3,
+      "category": "Magical",
+      "desc": "**Prerequisites:** Arcana ••, Ritual ••\n\nYour character has extensive training in structured magical rituals and understands how to maintain complicated workings over long periods. This Merit applies only to magical Rituals performed as Extended Actions.\n\n**• Careful Preparation:** When beginning a magical Ritual with appropriate tools, time, and components, gain +1 die on the first roll of the Extended Action.\n\n**•• Salvage the Working:** Once per Ritual, when you fail an Extended Action roll and choose to take a Condition rather than abandon the action, you do not lose your accumulated successes. All other consequences still apply.\n\n**••• Practiced Working:** Once per Ritual, spend 1 Willpower before making a roll to treat that roll as a rote action, allowing you to reroll failed dice once.\n\n**Progression:** Higher dot ratings retain access to the abilities unlocked at lower ratings."
     }
   ],
   "weapons": [
