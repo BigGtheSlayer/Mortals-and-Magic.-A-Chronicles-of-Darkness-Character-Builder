@@ -1565,6 +1565,81 @@ body.touch-device .st-mode-toggle-wrap{display:none}
   color: var(--muted);
 }
 
+/* ── Merit usage trackers ───────────────────── */
+
+#meritList .desc-display {
+  white-space: normal;
+}
+
+.merit-ability-block {
+  margin-bottom: 12px;
+}
+
+.merit-ability-block:last-child {
+  margin-bottom: 0;
+}
+
+.merit-usage-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 5px 0 3px;
+  padding: 3px 7px;
+  border-left: 2px solid var(--border);
+  color: var(--muted);
+  font-size: .7rem;
+}
+
+.merit-usage-boxes {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.merit-usage-boxes input[type="checkbox"] {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+
+.merit-ritual-reset {
+  display: block;
+  margin: 6px 0 0 auto;
+  font-size: .65rem;
+  padding: 2px 6px;
+}
+
+/* ── Global usage reset controls ─────────────── */
+#meritUsageResetBar {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+  font-size: .7rem;
+  color: var(--muted);
+}
+
+#meritUsageResetBar button {
+  font-size: .7rem;
+  padding: 3px 8px;
+}
+
+@media print {
+
+  #meritUsageResetBar,
+  .merit-usage-row,
+  .merit-ritual-reset {
+    display: none !important;
+  }
+
+}
+
 /* ── File System Save (FSS) — v35 ────────────────────────────────────────── */
 .fss-row{margin-top:6px}
 .fss-hint{margin-top:3px;min-height:1em;transition:color .2s}

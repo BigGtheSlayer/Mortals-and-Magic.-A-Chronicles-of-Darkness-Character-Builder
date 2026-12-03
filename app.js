@@ -1125,6 +1125,7 @@ function setState(path,value){
 // overwrites existing ones. Also enforces array sizes for tracks whose `max`
 // may have changed between versions.
 function patchState(){
+  meritUsageState();
   if(!STATE.attributes)STATE.attributes={};
   Object.values(ATTRIBUTES).flat().forEach(a=>{if(STATE.attributes[a]==null)STATE.attributes[a]=1;});
   if(!STATE.skills)STATE.skills={};
@@ -1308,11 +1309,50 @@ function patchState(){
 //   2. renderSheetZone()    — add a dispatch case to call your renderer
 //   3. patchState()         — initialise STATE fields with safe defaults
 //   4. _baseCharacterFields() — stamp zero values on new character creation
+
+
+function renderMeritUsageResetBar(){
+
+  const zone=document.getElementById('zone-beats');
+
+  if(!zone)return;
+
+  document.getElementById('meritUsageResetBar')?.remove();
+
+  zone.insertAdjacentHTML('beforeend',`
+
+    <div id="meritUsageResetBar">
+
+      <span>Usage reset</span>
+
+      <button
+        type="button"
+        class="sm"
+        onclick="resetMeritUsage('scene')"
+      >
+        End scene
+      </button>
+
+      <button
+        type="button"
+        class="sm"
+        onclick="resetMeritUsage('chapter')"
+      >
+        End chapter
+      </button>
+
+    </div>
+
+  `);
+
+}
+
 function renderEditor(){
   rebuildZones();
   document.getElementById('charName').value=STATE.name||'';
   renderDynamicHeader();
   renderSheetZone('beats','zone-beats');
+  renderMeritUsageResetBar();
   renderSheetZone('full-width-top','zone-full-width-top');
   renderSheetZone('left-column','zone-left-column');
   renderSheetZone('right-column','zone-right-column');
@@ -3610,6 +3650,276 @@ function updateMeritPrerequisites(){
   });
 }
 
+// ── Merit usage tracking ─────────────────────────────
+
+function meritUsageDefinitions(m){
+
+  const name=String(m.name||'').trim().toLowerCase();
+
+  const match=e=>
+    String(e.name||'').trim().toLowerCase()===name;
+
+  const entry=(DB.merits||[]).find(match);
+  const base=(window._DB_RAW?.merits||[]).find(match);
+
+  const defs=entry?.trackers??base?.trackers;
+
+  return Array.isArray(defs)?defs.filter(t=>
+    t&&
+    typeof t.key==='string'&&
+    /^[a-z][a-z0-9_]*$/.test(t.key)&&
+    typeof t.label==='string'&&
+    Number.isInteger(t.uses)&&
+    t.uses>=1&&t.uses<=20&&
+    Number.isInteger(t.unlock_rating)&&
+    t.unlock_rating>=1&&t.unlock_rating<=10&&
+    ['turn','scene','chapter','ritual','manual'].includes(t.reset)
+  ):[];
+
+}
+
+
+function meritUsageState(){
+
+  if(
+    !STATE.meritUsage||
+    typeof STATE.meritUsage!=='object'||
+    Array.isArray(STATE.meritUsage)
+  ){
+    STATE.meritUsage={};
+  }
+
+  return STATE.meritUsage;
+
+}
+
+
+function meritUsageChecked(key,period,slot){
+
+  const record=STATE.meritUsage?.['usage:'+key];
+
+  return record?.reset===period&&
+    record.boxes?.[slot]===true;
+
+}
+
+
+function changeMeritUsage(input){
+
+  const {usageKey,usageReset,usageSlot}=input.dataset;
+
+  const storage=meritUsageState();
+  const key='usage:'+usageKey;
+  const previous=storage[key];
+
+  const boxes=
+    previous?.reset===usageReset&&Array.isArray(previous.boxes)
+      ? [...previous.boxes]
+      : [];
+
+  boxes[Number(usageSlot)]=input.checked;
+
+  storage[key]={
+    reset:usageReset,
+    boxes
+  };
+
+  refreshMeritUsageControls();
+  autoSave();
+
+}
+
+
+function refreshMeritUsageControls(){
+
+  document.querySelectorAll(
+    '#meritList input[data-usage-key]'
+  ).forEach(input=>{
+
+    const {
+      usageKey,
+      usageReset,
+      usageSlot
+    }=input.dataset;
+
+    input.checked=meritUsageChecked(
+      usageKey,
+      usageReset,
+      Number(usageSlot)
+    );
+
+  });
+
+}
+
+
+function resetMeritUsage(period){
+
+  if(!['scene','chapter'].includes(period))return;
+
+  const message=period==='chapter'
+    ? 'End chapter and reset chapter and scene usage?'
+    : 'End scene and reset scene usage?';
+
+  if(!confirm(message))return;
+
+  const storage=meritUsageState();
+
+  const periods=period==='chapter'
+    ? ['chapter','scene']
+    : ['scene'];
+
+  Object.keys(storage).forEach(key=>{
+    if(periods.includes(storage[key]?.reset)){
+      delete storage[key];
+    }
+  });
+
+  refreshMeritUsageControls();
+  autoSave();
+
+  showStatus(
+    period==='chapter'
+      ? 'Chapter and scene usage reset.'
+      : 'Scene usage reset.'
+  );
+
+}
+
+
+function resetMeritRitual(button){
+
+  const storage=meritUsageState();
+
+  meritUsageDefinitions({
+    name:button.dataset.meritName
+  })
+  .filter(t=>t.reset==='ritual')
+  .forEach(t=>{
+    delete storage['usage:'+t.key];
+  });
+
+  refreshMeritUsageControls();
+  autoSave();
+
+}
+
+function meritUsageRow(t){
+
+  const period=t.reset==='manual'
+    ? 'Manual reset'
+    : `${t.uses===1?'Once':t.uses+' uses'} per ${t.reset}`;
+
+  const boxes=Array.from({length:t.uses},(_,i)=>`
+
+    <input
+      type="checkbox"
+      data-usage-key="${escH(t.key)}"
+      data-usage-reset="${t.reset}"
+      data-usage-slot="${i}"
+      aria-label="${escH(t.label)}: use ${i+1}"
+      ${meritUsageChecked(t.key,t.reset,i)?'checked':''}
+      onchange="changeMeritUsage(this)"
+    >
+
+  `).join('');
+
+  return `
+    <div class="merit-usage-row">
+
+      <span title="${escH(t.label)}">
+        ${period}
+      </span>
+
+      <span class="merit-usage-boxes">
+        ${boxes} Used
+      </span>
+
+    </div>
+  `;
+
+}
+
+function renderMeritUsageBody(m,body){
+
+  const trackers=meritUsageDefinitions(m).filter(
+    t=>t.unlock_rating<=Number(m.rating||0)
+  );
+
+  if(!trackers.length)return mdH(body);
+
+  const parts=[];
+  const placed=new Set();
+
+  let lines=[];
+  let level=0;
+
+  function flush(){
+
+    const text=lines.join('\n').trim();
+
+    if(!text)return;
+
+    const attached=trackers.filter(
+      t=>t.unlock_rating===level&&!placed.has(t.key)
+    );
+
+    attached.forEach(t=>placed.add(t.key));
+
+    parts.push(`
+      <div class="merit-ability-block">
+        ${mdH(text)}
+        ${attached.map(meritUsageRow).join('')}
+      </div>
+    `);
+
+  }
+
+  for(const line of String(body||'').split('\n')){
+
+    const heading=line.match(
+      /^[ \t]*\*\*(•{1,10})\s+/
+    );
+
+    const general=/^[ \t]*\*\*(?:Progression|Bonus stacking|Protective Mark):\*\*/i.test(line);
+
+    if(heading||general){
+
+      flush();
+
+      lines=[];
+      level=heading?heading[1].length:0;
+
+    }
+
+    lines.push(line);
+
+  }
+
+  flush();
+
+  const remaining=trackers
+    .filter(t=>!placed.has(t.key))
+    .map(meritUsageRow)
+    .join('');
+
+  const ritual=trackers.some(t=>t.reset==='ritual')
+    ? `
+      <button
+        type="button"
+        class="sm merit-ritual-reset"
+        data-merit-name="${escH(m.name)}"
+        onclick="resetMeritRitual(this)"
+      >
+        Reset ritual
+      </button>
+    `
+    : '';
+
+  return parts.join('')+remaining+ritual;
+
+}
+
 function meritDescriptionHTML(m){
 
   const visible=meritDescriptionAtRating(m);
@@ -3623,7 +3933,7 @@ function meritDescriptionHTML(m){
   );
 
   if(!prerequisite){
-    return mdH(desc);
+    return renderMeritUsageBody(m,desc);
   }
 
   const requirement=prerequisite[1].trim();
@@ -3651,7 +3961,7 @@ function meritDescriptionHTML(m){
 
     </div>
 
-    ${mdH(body)}
+    ${renderMeritUsageBody(m,body)}
   `;
 }
 
