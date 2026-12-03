@@ -2784,6 +2784,7 @@ function resetDerivedOverrides(){
 }
 
 function updateDerived(){
+  updateMeritPrerequisites();
   const ov=getDerivedOverrides();
   const base={defense:calcBaseDefense(),initiative:calcBaseInitiative(),speed:calcBaseSpeed()};
   ['defense','initiative','speed'].forEach(k=>{
@@ -3514,8 +3515,105 @@ function meritDescriptionAtRating(m){
   return visible.join('\n').trim();
 }
 
+function meritPrerequisiteStatus(requirement){
+
+  const traits={};
+
+  // Read current attribute ratings
+  Object.entries(ATTR_LABELS).forEach(([key,label])=>{
+    traits[label.toLowerCase()]=
+      Number(STATE.attributes?.[key]||0);
+  });
+
+  // Read current skill ratings
+  Object.entries(SKILL_LABELS).forEach(([key,label])=>{
+    traits[label.toLowerCase()]=
+      Number(STATE.skills?.[key]?.rating||0);
+  });
+
+  // Comma-separated requirements must all be met
+  const groups=String(requirement||'')
+    .trim()
+    .split(/\s*,\s*/);
+
+  const results=[];
+
+  for(let group of groups){
+
+    group=group
+      .replace(/^and\s+/i,'')
+      .replace(/^either\s+/i,'');
+
+    const hasOr=/\s+or\s+/i.test(group);
+    const hasAnd=/\s+and\s+/i.test(group);
+
+    // Do not guess ambiguous requirements
+    if(hasOr&&hasAnd)return 'manual';
+
+    const terms=group.split(/\s+(?:or|and)\s+/i);
+    const checks=[];
+
+    for(const term of terms){
+
+      const match=term.trim().match(
+        /^([a-z][a-z ]*?)\s+(•{1,10})$/i
+      );
+
+      if(!match)return 'manual';
+
+      const key=match[1]
+        .toLowerCase()
+        .replace(/\s+/g,' ');
+
+      const required=match[2].length;
+
+      if(!Object.prototype.hasOwnProperty.call(traits,key)){
+        return 'manual';
+      }
+
+      checks.push(traits[key]>=required);
+    }
+
+    results.push(
+      hasOr
+        ? checks.some(Boolean)
+        : checks.every(Boolean)
+    );
+  }
+
+  return results.every(Boolean)?'met':'unmet';
+}
+
+
+function meritPrerequisiteLabel(status){
+  return {
+    met:'✓ Met',
+    unmet:'✕ Not met',
+    manual:'? Manual check'
+  }[status];
+}
+
+
+function updateMeritPrerequisites(){
+
+  document.querySelectorAll(
+    '#meritList .merit-prerequisite-status'
+  ).forEach(el=>{
+
+    const status=meritPrerequisiteStatus(
+      el.dataset.requirement
+    );
+
+    el.dataset.status=status;
+    el.textContent=meritPrerequisiteLabel(status);
+
+  });
+}
+
 function meritDescriptionHTML(m){
+
   const visible=meritDescriptionAtRating(m);
+
   const desc=visible===null
     ? String(m.desc||'').replace(/\\n/g,'\n')
     : visible;
@@ -3528,17 +3626,29 @@ function meritDescriptionHTML(m){
     return mdH(desc);
   }
 
+  const requirement=prerequisite[1].trim();
+  const status=meritPrerequisiteStatus(requirement);
   const body=desc.slice(prerequisite[0].length).trim();
 
   return `
     <div class="merit-prerequisite">
+
       <span class="merit-prerequisite-label">
         Prerequisite
       </span>
 
       <span class="merit-prerequisite-value">
-        ${mdH(prerequisite[1].trim())}
+        ${mdH(requirement)}
       </span>
+
+      <span
+        class="merit-prerequisite-status"
+        data-requirement="${escH(requirement)}"
+        data-status="${status}"
+      >
+        ${meritPrerequisiteLabel(status)}
+      </span>
+
     </div>
 
     ${mdH(body)}
@@ -3784,7 +3894,7 @@ function renderGenericRatedList(sd){
           }
 
         </div>
-        
+
         ${!isMerits?`
           <div class="field-wrap">
             <span class="field-lbl">Rating</span>

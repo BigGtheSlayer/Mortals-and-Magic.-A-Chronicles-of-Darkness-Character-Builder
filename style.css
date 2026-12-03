@@ -1514,17 +1514,23 @@ body.touch-device .st-mode-toggle-wrap{display:none}
 }
 
 
-/* ── Merit prerequisites ────────────────────── */
+/* ── Merit prerequisites ─────────────────── */
+
+#meritList .desc-display {
+  white-space: normal;
+}
+
 .merit-prerequisite {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
   gap: 4px 10px;
-  padding: 5px 8px;
-  margin-bottom: 10px;
-  background: var(--border-light);
-  border-left: 2px solid var(--border);
-  border-radius: 2px;
+  padding: 4px 0 8px;
+  margin: 0 0 10px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border-light);
+  border-radius: 0;
 }
 
 .merit-prerequisite-label {
@@ -1536,7 +1542,27 @@ body.touch-device .st-mode-toggle-wrap{display:none}
 }
 
 .merit-prerequisite-value {
+  flex: 1;
   font-size: .78rem;
+}
+
+.merit-prerequisite-status {
+  margin-left: auto;
+  font-size: .68rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.merit-prerequisite-status[data-status="met"] {
+  color: #47865b;
+}
+
+.merit-prerequisite-status[data-status="unmet"] {
+  color: var(--danger);
+}
+
+.merit-prerequisite-status[data-status="manual"] {
+  color: var(--muted);
 }
 
 /* ── File System Save (FSS) — v35 ────────────────────────────────────────── */
