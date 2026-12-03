@@ -1471,6 +1471,74 @@ body.touch-device .st-mode-toggle-wrap{display:none}
 
 }
 
+/* ── Merit heading layout ───────────────────── */
+#secblock-merits > .merit-toggle-hd {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+#meritReorderToggle {
+  margin-left: auto;
+}
+
+/* ── Merit description layout ───────────────── */
+
+.merit-desc-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 5px;
+}
+
+.merit-desc-heading > .field-lbl {
+  color: var(--muted);
+  margin: 0;
+}
+
+.merit-desc-edit {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: .7rem;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+  cursor: pointer;
+}
+
+.merit-desc-edit:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+
+/* ── Merit prerequisites ────────────────────── */
+.merit-prerequisite {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 5px 8px;
+  margin-bottom: 10px;
+  background: var(--border-light);
+  border-left: 2px solid var(--border);
+  border-radius: 2px;
+}
+
+.merit-prerequisite-label {
+  font-size: .65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--muted);
+}
+
+.merit-prerequisite-value {
+  font-size: .78rem;
+}
+
 /* ── File System Save (FSS) — v35 ────────────────────────────────────────── */
 .fss-row{margin-top:6px}
 .fss-hint{margin-top:3px;min-height:1em;transition:color .2s}

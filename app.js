@@ -2078,14 +2078,6 @@ function buildMeritsHTML(sd,hidden){
         Reorder
       </button>
       
-      <button
-        id="meritMaxToggle"
-        class="sm"
-        onclick="event.stopPropagation();toggleMeritMax()"
-        style="font-size:.62rem;padding:2px 7px"
-      >
-        5-dot max
-      </button>
     </div>
 
     <div class="sec-collapsible-body">
@@ -3522,38 +3514,98 @@ function meritDescriptionAtRating(m){
   return visible.join('\n').trim();
 }
 
-function meritSheetDescField(m,sk,i){
-
-  const editExpr=`STATE['${sk}'][${i}].desc=this.value`;
-
+function meritDescriptionHTML(m){
   const visible=meritDescriptionAtRating(m);
+  const desc=visible===null
+    ? String(m.desc||'').replace(/\\n/g,'\n')
+    : visible;
 
-  // Keep ordinary merits working as before
-  if(visible===null){
-    return descField(editExpr,m.desc||'');
+  const prerequisite=desc.match(
+    /^\s*\*\*Prerequisites?:\*\*[ \t]*([^\n]+)/i
+  );
+
+  if(!prerequisite){
+    return mdH(desc);
   }
 
-  const id=`merit-available-${i}`;
-
-  const updateExpr=editExpr+
-    `;document.getElementById('${id}').innerHTML=mdH(meritDescriptionAtRating(STATE['${sk}'][${i}])??this.value)`;
+  const body=desc.slice(prerequisite[0].length).trim();
 
   return `
+    <div class="merit-prerequisite">
+      <span class="merit-prerequisite-label">
+        Prerequisite
+      </span>
+
+      <span class="merit-prerequisite-value">
+        ${mdH(prerequisite[1].trim())}
+      </span>
+    </div>
+
+    ${mdH(body)}
+  `;
+}
+
+
+function toggleMeritDescriptionEdit(i){
+  const editor=document.getElementById(`merit-editor-${i}`);
+  const display=document.getElementById(`merit-available-${i}`);
+  const button=document.getElementById(`merit-edit-btn-${i}`);
+
+  if(!editor||!display||!button)return;
+
+  const opening=editor.style.display==='none';
+
+  editor.style.display=opening?'block':'none';
+  display.style.display=opening?'none':'block';
+
+  button.textContent=opening?'(Done)':'(Edit)';
+
+  if(opening){
+    editor.querySelector('textarea')?.focus();
+  }
+}
+
+function meritSheetDescField(m,sk,i){
+  return `
+    <div class="merit-desc-heading">
+
+      <span class="field-lbl">Description</span>
+
+      <button
+        type="button"
+        id="merit-edit-btn-${i}"
+        class="field-lbl merit-desc-edit"
+        onclick="toggleMeritDescriptionEdit(${i})"
+      >
+        (Edit)
+      </button>
+
+    </div>
+
     <div
-      id="${id}"
+      id="merit-available-${i}"
       class="desc-display"
       style="cursor:default"
     >
-      ${mdH(visible)}
+      ${meritDescriptionHTML(m)}
     </div>
 
-    <details style="margin-top:4px;font-size:.75rem">
-      <summary style="cursor:pointer">
-        Edit full description
-      </summary>
-
-      ${descField(updateExpr,m.desc||'')}
-    </details>
+    <div
+      id="merit-editor-${i}"
+      style="display:none"
+    >
+      <textarea
+        class="field-inp"
+        rows="8"
+        style="width:100%;resize:vertical;box-sizing:border-box"
+        onchange="
+          STATE['${sk}'][${i}].desc=this.value;
+          document.getElementById('merit-available-${i}').innerHTML=
+            meritDescriptionHTML(STATE['${sk}'][${i}]);
+          autoSave();
+        "
+      >${escH(m.desc||'')}</textarea>
+    </div>
   `;
 }
 
@@ -3725,14 +3777,14 @@ function renderGenericRatedList(sd){
       </div>
       <div class="item-body">
         <div class="field-wrap" style="margin-bottom:5px">
-           <span class="field-lbl">Description</span>
-
           ${isMerits
             ? meritSheetDescField(m,sk,i)
-           : descField(`STATE['${sk}'][${i}].desc=this.value`,m.desc||'')
-       }
+            : `<span class="field-lbl">Description</span>
+              ${descField(`STATE['${sk}'][${i}].desc=this.value`,m.desc||'')}`
+          }
 
-</div>
+        </div>
+        
         ${!isMerits?`
           <div class="field-wrap">
             <span class="field-lbl">Rating</span>
