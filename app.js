@@ -2069,6 +2069,16 @@ function buildMeritsHTML(sd,hidden){
       <span class="sec">${escH(sd.label||'Merits')}</span>
 
       <button
+        type="button"
+        id="meritReorderToggle"
+        class="sm"
+        onclick="event.stopPropagation();toggleMeritReorder()"
+        style="font-size:.62rem;padding:2px 7px"
+      >
+        Reorder
+      </button>
+      
+      <button
         id="meritMaxToggle"
         class="sm"
         onclick="event.stopPropagation();toggleMeritMax()"
@@ -3547,17 +3557,159 @@ function meritSheetDescField(m,sk,i){
   `;
 }
 
+const OPEN_MERIT_CARDS=new WeakSet();
+
+let MERIT_REORDER_STATE=null;
+
+function toggleMeritReorder(){
+
+  if(MERIT_REORDER_STATE===STATE){
+    MERIT_REORDER_STATE=null;
+  }else{
+    MERIT_REORDER_STATE=STATE;
+
+    // Collapse all merits when entering reorder mode
+    (STATE.merits||[]).forEach(m=>{
+      OPEN_MERIT_CARDS.delete(m);
+    });
+
+    closeMeritPicker();
+  }
+
+  renderMeritList();
+}
+
+function moveMerit(i,direction){
+
+  if(MERIT_REORDER_STATE!==STATE)return;
+
+  const merits=STATE.merits||[];
+  const target=i+direction;
+
+  if(i<0||i>=merits.length)return;
+  if(target<0||target>=merits.length)return;
+
+  // Swap the two merits
+  [merits[i],merits[target]]=[
+    merits[target],
+    merits[i]
+  ];
+
+  renderMeritList();
+  autoSave();
+}
+
+function rememberMeritCard(card){
+  if(!card||!card.hasAttribute('data-merit-index'))return;
+
+  const i=Number(card.dataset.meritIndex);
+  const merit=(STATE.merits||[])[i];
+
+  if(!merit)return;
+
+  if(card.classList.contains('open')){
+    OPEN_MERIT_CARDS.add(merit);
+  }else{
+    OPEN_MERIT_CARDS.delete(merit);
+  }
+}
+
 function renderGenericRatedList(sd){
   const isMerits=sd.special_renderer==='merits';
   const sk=sd.state_key||sd.key;
   const listId=isMerits?'meritList':`${sd.key}-rated-list`;
   const el=document.getElementById(listId);if(!el)return;
+    // ── Merit reorder mode ─────────────────────────────
+
+  if(isMerits){
+
+    const reordering=MERIT_REORDER_STATE===STATE;
+
+    const reorderButton=document.getElementById('meritReorderToggle');
+    const picker=document.getElementById('meritPicker');
+
+    if(reorderButton){
+      reorderButton.textContent=reordering?'Done':'Reorder';
+    }
+
+    if(picker){
+      picker.style.display=reordering?'none':'';
+    }
+
+    if(reordering){
+
+      const merits=STATE.merits||[];
+
+      el.innerHTML=merits.map((m,i)=>{
+
+        const max=meritMaxRating(m);
+        const rating=m.rating||0;
+
+        const dots=Array.from({length:max},(_,d)=>
+          `<span class="dot${rating>d?' filled':''}"
+            style="cursor:default"></span>`
+        ).join('');
+
+        return `
+          <div class="item-card">
+
+            <div class="item-hd" style="cursor:default;gap:8px">
+
+              <span style="
+                color:var(--muted);
+                font-size:.72rem;
+              ">
+                ${i+1}.
+              </span>
+
+              <span style="font-size:.8rem">
+                ${escH(m.name)}
+              </span>
+
+              <div class="dot-row">
+                ${dots}
+              </div>
+
+              <div style="flex:1"></div>
+
+              <button
+                type="button"
+                class="sm"
+                title="Move merit up"
+                onclick="moveMerit(${i},-1)"
+                ${i===0?'disabled':''}
+              >
+                ▲
+              </button>
+
+              <button
+                type="button"
+                class="sm"
+                title="Move merit down"
+                onclick="moveMerit(${i},1)"
+                ${i===merits.length-1?'disabled':''}
+              >
+                ▼
+              </button>
+
+            </div>
+
+          </div>
+        `;
+
+      }).join('');
+
+      return;
+    }
+  }
+
+  // ── End merit reorder mode ─────────────────────────
   el.innerHTML=(STATE[sk]||[]).map((m,i)=>{
   const max=isMerits?meritMaxRating(m):(sd.max_rating||5);
   const rating=m.rating||0;
     const dots=Array.from({length:max},(_,idx)=>idx+1).map(d=>
       `<span class="dot${rating>=d?' filled':''}" onclick="setGenericRatedRating('${sk}',${i},${d},'${sd.key}')"></span>`).join('');
-    return `<div class="item-card open">
+    return `<div class="item-card${(!isMerits||OPEN_MERIT_CARDS.has(m))?' open':''}" ${isMerits?`data-merit-index="${i}"`:''}>
       <div class="item-hd" onclick="toggleCard(this)">
         <span class="item-toggle">&#9654;</span>
         <input class="item-name" value="${escH(m.name||'')}" placeholder="Name"
@@ -3698,6 +3850,14 @@ function addPoolEntry(sk,listId){
 function _getMeritsSd(){return SECTION_MAP['merits']||{key:'merits',state_key:'merits',max_rating:STATE.meritMaxDots||5,special_renderer:'merits',db_key:'merits'};}
 function renderMeritList(){renderGenericRatedList(_getMeritsSd());}
 function setMeritRating(i,val){setGenericRatedRating('merits',i,val,'merits');}
+function meritAlreadyOwned(name,excludeIndex=-1){
+  const normalized=String(name||'').trim().toLowerCase();
+
+  return (STATE.merits||[]).some((m,i)=>
+    i!==excludeIndex &&
+    String(m.name||'').trim().toLowerCase()===normalized
+  );
+}
 function renderMeritPicker(open=false){
   const search=document.getElementById('meritSearch');
   const menu=document.getElementById('meritSuggestions');
@@ -3708,7 +3868,10 @@ function renderMeritPicker(open=false){
   const query=search.value.trim().toLowerCase();
 
   const matches=(DB.merits||[])
-    .filter(m=>m.name.toLowerCase().includes(query))
+    .filter(m=>
+    m.name.toLowerCase().includes(query) &&
+    !meritAlreadyOwned(m.name)
+    )
     .sort((a,b)=>a.name.localeCompare(b.name));
 
   menu.innerHTML=matches.map(m=>`
@@ -3726,7 +3889,7 @@ function renderMeritPicker(open=false){
     m=>m.name.toLowerCase()===query
   );
 
-  if(query&&!exactMatch){
+  if(query&&!exactMatch&&!meritAlreadyOwned(query)){
     menu.innerHTML+=`
       <button
         type="button"
@@ -3737,7 +3900,15 @@ function renderMeritPicker(open=false){
       </button>
     `;
   }
-
+if(!menu.innerHTML.trim()){
+  menu.innerHTML=`
+    <div style="padding:6px 8px;font-size:.75rem;color:var(--muted)">
+      ${meritAlreadyOwned(query)
+        ?'Merit already owned.'
+        :'No available merits found.'}
+    </div>
+  `;
+}
   menu.hidden=false;
 }
 
@@ -3774,6 +3945,11 @@ function addMerit(){
 
   const val=search.value.trim();
   if(!val)return;
+ 
+  if(meritAlreadyOwned(val)){
+  showStatus('This merit is already on your character sheet.');
+  return;
+  }
 
   const found=(DB.merits||[]).find(
     m=>m.name.toLowerCase()===val.toLowerCase()
@@ -3922,9 +4098,18 @@ function renderEquipList(){
 }
 function setAvailability(key,i,val,renderFn){STATE[key][i].availability=val;renderFn();}
 function removeStruct(key,i,renderFn){STATE[key].splice(i,1);renderFn();updateDerived();}
-function toggleCard(el){el.closest('.item-card').classList.toggle('open');}
+function toggleCard(el){
+  const card=el.closest('.item-card');
+  if(!card)return;
+
+  card.classList.toggle('open');
+  rememberMeritCard(card);
+}
 function collapseAll(){
-  document.querySelectorAll('.item-card').forEach(c=>c.classList.remove('open'));
+  document.querySelectorAll('.item-card').forEach(c=>{
+    c.classList.remove('open');
+    rememberMeritCard(c);
+  });
   // Also collapse all collapsible sec-blocks
   const collapsed=_getCollapsed();
   COLLAPSIBLE_ZONES.forEach(zone=>{
@@ -3939,7 +4124,10 @@ function collapseAll(){
   _saveCollapsed(collapsed);
 }
 function expandAll(){
-  document.querySelectorAll('.item-card').forEach(c=>c.classList.add('open'));
+  document.querySelectorAll('.item-card').forEach(c=>{
+    c.classList.add('open');
+    rememberMeritCard(c);
+  });
   // Also expand all collapsible sec-blocks
   const collapsed=_getCollapsed();
   COLLAPSIBLE_ZONES.forEach(zone=>{
