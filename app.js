@@ -949,13 +949,288 @@ function _applySelectedPreset(fallbackName){
   const preset=PRESETS.find(p=>p.name===(chosen||fallbackName));
   if(preset){STATE.sectionConfig={...preset.config};delete STATE.sectionConfig._zoneOrder;}
 }
+
+function renderCreationAllowances(){
+  const config=STATE.creationAllowances;
+
+  const targets=[
+    ['skillBlock','creationSpecialtyAllowance'],
+    ['meritList','creationMeritAllowance']
+  ];
+
+  if(!config){
+    targets.forEach(([,id])=>{
+      document.getElementById(id)?.remove();
+    });
+
+    return;
+  }
+
+  const merits=STATE.merits||[];
+
+  const totalSpecialties=Object.values(STATE.skills||{})
+    .reduce((sum,s)=>
+      sum+(s.specialties||[]).length,0
+    );
+
+  const grantedSpecialties=merits.reduce((sum,m)=>
+    sum+(m.trainingGrants?.specialties||[]).length,0
+  );
+
+  const purchasedSpecialties=Math.max(
+    0,totalSpecialties-grantedSpecialties
+  );
+
+  const purchasedMerits=merits
+    .filter(m=>!m.grantSource)
+    .reduce((sum,m)=>sum+Number(m.rating||0),0);
+
+  const messages=[
+    `Specialties: ${purchasedSpecialties} / ${config.specialties} starting allowance`,
+    `Merit dots: ${purchasedMerits} / ${config.merit_dots} starting allowance`
+  ];
+
+  targets.forEach(([targetId,id],i)=>{
+    const target=document.getElementById(targetId);
+
+    if(!target)return;
+
+    let display=document.getElementById(id);
+
+    if(!display){
+      display=document.createElement('div');
+
+      display.id=id;
+      display.className='creation-allowance';
+
+      target.before(display);
+    }
+
+    display.textContent=messages[i];
+  });
+}
+
+function meritGenerationConfig(){
+  const selected=document.getElementById('presetSelect')?.value;
+
+  const preset=PRESETS.find(p=>
+    p.name===(selected||'Mortal')
+  );
+
+  return {
+    attribute_spreads:[5,4,3,2],
+    skill_spreads:[11,7,4,3],
+    size:5,
+    specialties:4,
+    merit_dots:10,
+    ...(DB.mortalGeneration||{}),
+    ...(preset?.mortal_generation||{})
+  };
+}
+
+function meritCreationAllowances(gen){
+  return {
+    specialties:Math.max(
+      0,Math.floor(Number(gen.specialties)||0)
+    ),
+    merit_dots:Math.max(
+      0,Math.floor(Number(gen.merit_dots)||0)
+    )
+  };
+}
+
+function generateMortalSpecialties(count){
+  const pool=[];
+
+  ALL_SKILLS.forEach(sk=>{
+    const skill=STATE.skills[sk];
+
+    if(!skill||Number(skill.rating)<1)return;
+
+    skill.specialties=skill.specialties||[];
+
+    const options=[
+      ...new Set(SKILL_SPECIALTIES[sk]||[])
+    ];
+
+    options.forEach(sp=>{
+      if(!skill.specialties.includes(sp)){
+        pool.push({sk,sp});
+      }
+    });
+  });
+
+  let assigned=0;
+
+  while(assigned<count&&pool.length){
+    const index=Math.floor(Math.random()*pool.length);
+    const selected=pool.splice(index,1)[0];
+
+    STATE.skills[selected.sk].specialties.push(selected.sp);
+
+    assigned++;
+  }
+
+  meritSpecialtyRecords();
+
+  return assigned;
+}
+
+function meritRandomSubject(m,rating,gen){
+  const fields=meritSelectionFields(m,rating);
+
+  if(!fields.length)return {};
+
+  for(let attempt=0;attempt<12;attempt++){
+    const subject={};
+    let complete=true;
+
+    for(const [key,label,type] of fields){
+      let options=[];
+
+      if(type==='text'){
+        options=gen.subject_options?.[m.name]?.[key]||[];
+
+        options=options.filter(v=>
+          typeof v==='string'&&v.trim()
+        );
+      }else{
+        options=meritSelectionOptions(type,subject)
+          .map(([value])=>value);
+      }
+
+      if(!options.length){
+        complete=false;
+        break;
+      }
+
+      subject[key]=options[
+        Math.floor(Math.random()*options.length)
+      ];
+    }
+
+    if(!complete)return null;
+
+    if(!meritSelectionProblem(m,subject,rating)){
+      return subject;
+    }
+  }
+
+  return null;
+}
+
+function generateMortalMerits(budget,gen){
+  const clone=value=>JSON.parse(JSON.stringify(value));
+
+  const initialSkills=clone(STATE.skills);
+  const initialSpecialtyIds=clone(STATE.specialtyIds||{});
+
+  let best={
+    spent:0,
+    merits:[],
+    skills:initialSkills,
+    specialtyIds:initialSpecialtyIds
+  };
+
+  for(let attempt=0;attempt<30;attempt++){
+    STATE.merits=[];
+    STATE.skills=clone(initialSkills);
+    STATE.specialtyIds=clone(initialSpecialtyIds);
+
+    let remaining=budget;
+
+    while(remaining>0){
+      const candidates=(DB.merits||[])
+        .filter(d=>
+          !meritAlreadyOwned(d.name)
+          &&meritPrerequisiteStatus(
+            meritRequirement(d)
+          )==='met'
+        )
+        .flatMap(d=>
+          meritAllowedRatings(d)
+            .filter(rating=>rating<=remaining)
+            .map(rating=>({
+              definition:d,
+              rating
+            }))
+        );
+
+      let added=false;
+
+      while(candidates.length&&!added){
+        const index=Math.floor(
+          Math.random()*candidates.length
+        );
+
+        const selected=candidates.splice(index,1)[0];
+        const definition=selected.definition;
+
+        const m={
+          id:_uuid(),
+          name:definition.name,
+          rating:selected.rating,
+          desc:definition.desc||''
+        };
+
+        const subject=meritRandomSubject(m,m.rating,gen);
+
+        if(subject===null)continue;
+
+        m.subject=subject;
+
+        const status=meritPrerequisiteStatus(
+          meritRequirement(definition),m
+        );
+
+        if(status!=='met')continue;
+
+        try{
+          meritCommitSelection(m,m.rating,subject);
+        }catch(e){
+          // Skip candidates with conflicting grants.
+          continue;
+        }
+
+        STATE.merits.push(m);
+
+        remaining-=m.rating;
+        added=true;
+      }
+
+      if(!added)break;
+    }
+
+    const spent=budget-remaining;
+
+    if(spent>best.spent){
+      best={
+        spent,
+        merits:clone(STATE.merits),
+        skills:clone(STATE.skills),
+        specialtyIds:clone(STATE.specialtyIds||{})
+      };
+    }
+
+    if(remaining===0)break;
+  }
+
+  STATE.merits=best.merits.sort((a,b)=>
+    a.name.localeCompare(b.name)
+  );
+
+  STATE.skills=best.skills;
+  STATE.specialtyIds=best.specialtyIds;
+
+  return best.spent;
+}
+
 function generateMortal(){
   // Respect the preset selected in the dropdown; fall back to Mortal
   _applySelectedPreset('Mortal');
   // ── Mortal generation (data-driven spreads) ───────────────────────────────
   const d=window._DB_RAW||{};
-  const gen=DB.mortalGeneration||{attribute_spreads:[5,4,3,2],skill_spreads:[11,7,4,3],size:5};
-  const names=d.mortal_names||['Unnamed'];
+  const gen=meritGenerationConfig();  const names=d.mortal_names||['Unnamed'];
   const cats=Object.keys(ATTRIBUTES);
   for(let i=cats.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[cats[i],cats[j]]=[cats[j],cats[i]];}
   const attrSpreads=gen.attribute_spreads||[5,4,3,2];
@@ -985,7 +1260,29 @@ function generateMortal(){
   STATE=_baseCharacterFields(attrs,skills);
   STATE.sectionConfig=savedConfig;
   STATE.name=names[Math.random()*names.length|0];
-  patchState();currentSaveId=null;showEditor();renderEditor();
+
+  STATE.creationAllowances=meritCreationAllowances(gen);
+
+  patchState();
+  currentSaveId=null;
+
+  const specialtiesAssigned=generateMortalSpecialties(
+    STATE.creationAllowances.specialties
+  );
+
+  const meritsSpent=generateMortalMerits(
+    STATE.creationAllowances.merit_dots,
+    gen
+  );
+
+  showEditor();
+  renderEditor();
+
+  showStatus(
+    `Generated mortal — Specialties: ${specialtiesAssigned}/${STATE.creationAllowances.specialties}, Merit dots: ${meritsSpent}/${STATE.creationAllowances.merit_dots}`
+  );
+
+  autoSave();
 }
 function generateEphemeral(){
   // Apply Ephemeral Entity preset first, then generate
@@ -1069,6 +1366,9 @@ function blank(){
   STATE=_baseCharacterFields(attrs,skills);
   // Restore the applied preset config (overrides the empty sectionConfig from _baseCharacterFields)
   STATE.sectionConfig={...appliedConfig};
+  STATE.creationAllowances=meritCreationAllowances(
+  meritGenerationConfig()
+  );
   patchState();currentSaveId=null;showEditor();renderEditor();
 }
 function blankEntity(){
@@ -1125,6 +1425,7 @@ function setState(path,value){
 // overwrites existing ones. Also enforces array sizes for tracks whose `max`
 // may have changed between versions.
 function patchState(){
+  meritEnsureIdentities();
   meritUsageState();
   if(!STATE.attributes)STATE.attributes={};
   Object.values(ATTRIBUTES).flat().forEach(a=>{if(STATE.attributes[a]==null)STATE.attributes[a]=1;});
@@ -1358,6 +1659,7 @@ function renderEditor(){
   renderSheetZone('right-column','zone-right-column');
   renderSheetZone('full-width-bottom','zone-full-width-bottom');
   applySectionConfig();
+  renderCreationAllowances();
   updateLayoutLockButton();
   applyTheme(STATE.theme||'neutral');
   applyWatermark(STATE.watermark||'mortal');
@@ -2492,30 +2794,99 @@ function toggleSkillSpecialties(sk){
   renderSkillBlock();
 }
 
-function addSkillSpecialty(sk,spec){
-  if(!spec)return;
+function addSkillSpecialty(sk,specialty){
+  if(!specialty)return;
 
-  if(!STATE.skills[sk].specialties){
+  if(!STATE.skills[sk]){
+    STATE.skills[sk]={
+      rating:0,
+      rote:false,
+      specialties:[],
+      label:SKILL_LABELS[sk]
+    };
+  }
+
+  if(!Array.isArray(STATE.skills[sk].specialties)){
     STATE.skills[sk].specialties=[];
   }
 
-  if(!STATE.skills[sk].specialties.includes(spec)){
-    STATE.skills[sk].specialties.push(spec);
+  if(!STATE.skills[sk].specialties.includes(specialty)){
+    STATE.skills[sk].specialties.push(specialty);
   }
 
   OPEN_SKILL_SPECIALTIES.add(sk);
+  EDITING_SKILL_SPECIALTIES.add(sk);
+
+  meritSpecialtyRecords();
+
   renderSkillBlock();
+  updateMeritPrerequisites();
+  updateSelectedMeritPrerequisites();
+
+  if(typeof renderCreationAllowances==='function'){
+    renderCreationAllowances();
+  }
+
   autoSave();
 }
 
 function removeSkillSpecialty(sk,index){
-  if(!Array.isArray(STATE.skills[sk].specialties))return;
+  const skill=STATE.skills?.[sk];
 
-  STATE.skills[sk].specialties.splice(index,1);
+  if(!skill||!Array.isArray(skill.specialties))return;
+
+  const selectedSpecialty=skill.specialties[index];
+
+  if(selectedSpecialty===undefined)return;
+
+  if(meritSpecialtyGranted(sk,selectedSpecialty)){
+    showStatus(
+      'This Specialty is granted by Professional Training. Edit the source Merit instead.'
+    );
+    return;
+  }
+
+  skill.specialties.splice(index,1);
 
   OPEN_SKILL_SPECIALTIES.add(sk);
+  EDITING_SKILL_SPECIALTIES.add(sk);
+
+  meritSpecialtyRecords();
+
   renderSkillBlock();
+  renderMeritList();
+  updateMeritPrerequisites();
+  updateSelectedMeritPrerequisites();
+
+  if(typeof renderCreationAllowances==='function'){
+    renderCreationAllowances();
+  }
+
   autoSave();
+}
+
+function meritSpecialtyBonus(sk,specialty){
+  const record=meritSpecialtyRecords().find(s=>
+    s.sk===sk&&s.sp===specialty
+  );
+
+  if(!record)return 1;
+
+  const expertise=(STATE.merits||[]).some(m=>
+    m.name==='Area of Expertise'
+    &&Number(m.rating)>=1
+    &&m.subject?.specialty===record.id
+  );
+
+  return expertise?2:1;
+}
+
+function meritSpecialtyGranted(sk,specialty){
+  return (STATE.merits||[]).some(m=>
+    (m.trainingGrants?.specialties||[]).some(s=>
+      s.sk===sk&&s.sp===specialty
+    )
+  );
 }
 
 function renderSkillBlock(){
@@ -2595,7 +2966,10 @@ function renderSkillBlock(){
         if(!editing){
 
           const specialtyText=specialties.length
-            ? escH(specialties.join(', '))
+            ? specialties.map(spec=>
+                escH(spec)+' (+'+meritSpecialtyBonus(sk,spec)+')'
+                +(meritSpecialtyGranted(sk,spec)?' [Granted]':'')
+              ).join(', ')
             : '<span style="color:var(--faint)">No specialties</span>';
 
           specialtyPanel=`
@@ -2649,7 +3023,8 @@ function renderSkillBlock(){
               border-radius:3px;
               white-space:nowrap;
             ">
-              ${escH(spec)}
+              ${escH(spec)} (+${meritSpecialtyBonus(sk,spec)})
+              ${meritSpecialtyGranted(sk,spec)?' [Granted]':''}
 
               <button
                 type="button"
@@ -2800,6 +3175,24 @@ function toggleAllSkillSpecialties(){
 }
 
 function setSkillRating(sk,val){
+    const trainingFloor=(STATE.merits||[]).filter(m=>
+    m.trainingGrants?.skillDot===sk
+  ).length;
+
+  const currentSkillRating=Number(
+    STATE.skills?.[sk]?.rating
+  )||0;
+
+  const proposedSkillRating=Number(val)===currentSkillRating
+    ?currentSkillRating-1
+    :Number(val);
+
+  if(proposedSkillRating<trainingFloor){
+    showStatus(
+      'This Skill includes a Professional Training dot. Edit the source Merit instead.'
+    );
+    return;
+  }
   if(!STATE.skills[sk])STATE.skills[sk]={
     rating:0,
     rote:false,
@@ -2824,6 +3217,8 @@ function resetDerivedOverrides(){
 }
 
 function updateDerived(){
+  renderCreationAllowances();
+  updateSelectedMeritPrerequisites();
   updateMeritPrerequisites();
   const ov=getDerivedOverrides();
   const base={defense:calcBaseDefense(),initiative:calcBaseInitiative(),speed:calcBaseSpeed()};
@@ -3503,13 +3898,900 @@ function toggleCoverCard(id){
   if(card)card.classList.toggle('open');
 }
 
-function meritMaxRating(m){
-  const found=(DB.merits||[]).find(entry=>entry.name===m.name);
-  const max=Number(found?.max_rating);
+function meritEnsureIdentities(){
+  if(!Array.isArray(STATE.merits))STATE.merits=[];
 
-  return Number.isInteger(max)&&max>=1&&max<=10
-    ? max
-    : (STATE.meritMaxDots||5);
+  const seen=new Set();
+
+  STATE.merits.forEach(m=>{
+    if(!m.id||seen.has(m.id))m.id=_uuid();
+
+    seen.add(m.id);
+
+    if(m.name==='Firefight'){
+      m.legacy_name='Firefight';
+      m.name='Close Quarters Shooting';
+    }
+  });
+
+  meritSpecialtyRecords();
+}
+
+function meritSpecialtyRecords(){
+  STATE.specialtyIds=STATE.specialtyIds||{};
+
+  const records=[];
+
+  Object.entries(STATE.skills||{}).forEach(([sk,skill])=>{
+    const specialties=Array.isArray(skill.specialties)
+      ?skill.specialties
+      :skill.specialty?[skill.specialty]:[];
+
+    STATE.specialtyIds[sk]=STATE.specialtyIds[sk]||{};
+
+    const ids=STATE.specialtyIds[sk];
+
+    Object.keys(ids).forEach(key=>{
+      if(!specialties.some(sp=>key==='specialty:'+sp)){
+        delete ids[key];
+      }
+    });
+
+    specialties.forEach(sp=>{
+      const key='specialty:'+sp;
+
+      if(!ids[key])ids[key]=_uuid();
+
+      records.push({
+        id:ids[key],
+        sk,
+        sp,
+        label:(SKILL_LABELS[sk]||sk)+' — '+sp
+      });
+    });
+  });
+
+  return records;
+}
+
+function meritSelectionSchema(m){
+  const definitions={
+    'Language':{
+      repeat:true,
+      fields:[['language','Language','text']]
+    },
+
+    'Library':{
+      repeat:true,
+      fields:[['skill','Library Skill','mentalMagical']]
+    },
+
+    'Retainer':{
+      repeat:true,
+      fields:[
+        ['name','Retainer name','text'],
+        ['specialty','Retainer specialty','text']
+      ]
+    },
+
+    'Allies':{
+      repeat:true,
+      fields:[['group','Allied group','text']]
+    },
+
+    'Area of Expertise':{
+      repeat:true,
+      fields:[['specialty','Chosen Specialty','specialty']]
+    },
+
+    'Fighting Finesse':{
+      repeat:true,
+      fields:[['specialty','Fighting Specialty','fightingSpecialty']]
+    },
+
+    'Instructor':{
+      repeat:true,
+      fields:[['skill','Chosen Skill (3+ dots)','trainedSkill']]
+    },
+
+    'Encyclopedic Knowledge':{
+      fields:[['skill','Chosen Skill','skill']]
+    },
+
+    'Alternate Identity':{
+      fields:[['identity','Identity details','text']]
+    },
+
+    'Fame':{
+      fields:[['sphere','Sphere of fame','text']]
+    },
+
+    'Safe Place':{
+      fields:[['location','Location','text']]
+    },
+
+    'Status':{
+      fields:[['organisation','Organisation','text']]
+    },
+
+    'Mentor':{
+      fields:[
+        ['name','Mentor name','text'],
+        ['skill1','First Skill','skill'],
+        ['skill2','Second Skill','skill'],
+        ['skill3','Third Skill','skill']
+      ]
+    },
+
+    'Contacts':{
+      perDot:[['contact','Contact / sphere','text']]
+    },
+
+    'Staff':{
+      perDot:[
+        ['role','Assistant role','text'],
+        ['skill','Assistant Skill','skill']
+      ]
+    },
+
+    'Professional Training':{
+      fields:[
+        ['profession','Profession','text'],
+        ['asset1','First Asset Skill','skill'],
+        ['asset2','Second Asset Skill','skill'],
+        ['contact1','Profession-related contact 1','text'],
+        ['contact2','Profession-related contact 2','text'],
+        ['asset3','Third Asset Skill','skill',3],
+        ['specialty1','Granted Specialty 1','assetSpecialty',3],
+        ['specialty2','Granted Specialty 2','assetSpecialty',3],
+        ['skillDot','Granted Asset Skill dot','assetSkill',4]
+      ]
+    }
+  };
+
+  return (window._DB_RAW?.merit_selection_definitions||definitions)[m.name];
+}
+
+function meritSelectionFields(m,rating){
+  const schema=meritSelectionSchema(m);
+
+  if(!schema)return [];
+
+  const fields=(schema.fields||[]).filter(f=>
+    !f[3]||rating>=f[3]
+  );
+
+  for(let i=1;i<=rating;i++){
+    (schema.perDot||[]).forEach(f=>{
+      fields.push([f[0]+i,f[1]+' '+i,f[2]]);
+    });
+  }
+
+  return fields;
+}
+
+function meritSelectionOptions(type,subject){
+  if(type==='specialty'||type==='fightingSpecialty'){
+    return meritSpecialtyRecords()
+      .filter(s=>
+        type!=='fightingSpecialty'
+        ||['brawl','weaponry'].includes(s.sk)
+      )
+      .map(s=>[s.id,s.label]);
+  }
+
+  const assets=[
+    subject.asset1,
+    subject.asset2,
+    subject.asset3
+  ].filter(Boolean);
+
+  if(type==='assetSpecialty'){
+    return [...new Set(assets)].flatMap(sk=>
+      (SKILL_SPECIALTIES[sk]||[]).map(sp=>[
+        JSON.stringify([sk,sp]),
+        SKILL_LABELS[sk]+' — '+sp
+      ])
+    );
+  }
+
+  return ALL_SKILLS.filter(sk=>{
+    if(type==='mentalMagical'){
+      return (SKILLS.mental||[]).includes(sk)
+        ||(SKILLS.magical||[]).includes(sk);
+    }
+
+    if(type==='trainedSkill'){
+      return Number(STATE.skills?.[sk]?.rating)>=3;
+    }
+
+    if(type==='assetSkill'){
+      return assets.includes(sk);
+    }
+
+    return true;
+  }).map(sk=>[sk,SKILL_LABELS[sk]]);
+}
+
+function meritSelectionValue(type,value){
+  if(!value)return '';
+
+  if(type==='specialty'||type==='fightingSpecialty'){
+    return meritSpecialtyRecords().find(s=>s.id===value)?.label
+      ||'Missing Specialty';
+  }
+
+  if(type==='assetSpecialty'){
+    try{
+      const [sk,sp]=JSON.parse(value);
+      return (SKILL_LABELS[sk]||sk)+' — '+sp;
+    }catch(e){
+      return 'Invalid Specialty';
+    }
+  }
+
+  if(type.toLowerCase().includes('skill')){
+    return SKILL_LABELS[value]||value;
+  }
+
+  if(type==='mentalMagical'){
+    return SKILL_LABELS[value]||value;
+  }
+
+  return value;
+}
+
+function meritSubjectLabel(m){
+  const schema=meritSelectionSchema(m);
+  const subject=m.subject||{};
+
+  if(!schema)return '';
+
+  if(schema.perDot){
+    return Array.from({length:Number(m.rating)||0},(_,i)=>
+      subject['contact'+(i+1)]
+      ||subject['role'+(i+1)]
+      ||''
+    ).filter(Boolean).join(', ');
+  }
+
+  const field=schema.fields?.[0];
+
+  return field
+    ?meritSelectionValue(field[2],subject[field[0]])
+    :'';
+}
+
+function meritSelectionProblem(m,subject,rating){
+  const norm=s=>String(s||'').trim().toLowerCase();
+  const schema=meritSelectionSchema(m);
+  const others=(STATE.merits||[]).filter(x=>x.id!==m.id);
+
+  if(schema?.repeat){
+    const key=schema.fields[0][0];
+
+    const matching=others.filter(x=>x.name===m.name);
+
+    if(matching.some(x=>!x.subject?.[key])){
+      return 'An existing instance needs its subject selected first.';
+    }
+
+    if(matching.some(x=>
+      norm(x.subject?.[key])===norm(subject[key])
+    )){
+      return 'You already own this Merit for that subject.';
+    }
+  }
+
+  if(m.name==='Mentor'){
+    if(new Set([
+      subject.skill1,
+      subject.skill2,
+      subject.skill3
+    ]).size!==3){
+      return 'Choose three different Skills.';
+    }
+  }
+
+  if(m.name==='Contacts'){
+    const contacts=others.filter(x=>x.name==='Contacts');
+
+    const total=contacts.reduce((sum,x)=>
+      sum+Number(x.rating||0),0
+    );
+
+    if(total+rating>5){
+      return 'Contacts cannot exceed five dots in total.';
+    }
+
+    const chosen=Array.from({length:rating},(_,i)=>
+      norm(subject['contact'+(i+1)])
+    );
+
+    if(new Set(chosen).size!==chosen.length){
+      return 'Choose distinct Contacts.';
+    }
+
+    const existing=contacts.flatMap(x=>
+      Array.from({length:Number(x.rating)||0},(_,i)=>
+        norm(x.subject?.['contact'+(i+1)])
+      ).filter(Boolean)
+    );
+
+    if(chosen.some(v=>existing.includes(v))){
+      return 'This Contact is already owned.';
+    }
+  }
+
+  if(m.name==='Professional Training'){
+    const assets=[
+      subject.asset1,
+      subject.asset2,
+      ...(rating>=3?[subject.asset3]:[])
+    ];
+
+    if(new Set(assets).size!==assets.length){
+      return 'Choose different Asset Skills.';
+    }
+
+    if(norm(subject.contact1)===norm(subject.contact2)){
+      return 'Choose different Contacts.';
+    }
+
+    if(rating>=3&&subject.specialty1===subject.specialty2){
+      return 'Choose two different Specialties.';
+    }
+
+    if(rating>=4&&!assets.includes(subject.skillDot)){
+      return 'Choose an Asset Skill for the granted dot.';
+    }
+  }
+
+  return '';
+}
+
+function meritOpenSelection(m,rating,onSave){
+  const fields=meritSelectionFields(m,rating);
+
+  if(!fields.length){
+    onSave(m.subject||{});
+    return;
+  }
+
+  const subject={...(m.subject||{})};
+  const dialog=document.createElement('dialog');
+
+  dialog.className='merit-selection-dialog';
+
+  const form=document.createElement('form');
+  const heading=document.createElement('h3');
+
+  heading.textContent=m.name+' — Selections';
+
+  form.append(heading);
+
+  const controls=new Map();
+
+  fields.forEach(([key,label,type])=>{
+    const wrapper=document.createElement('label');
+    const title=document.createElement('span');
+
+    title.textContent=label;
+
+    const input=document.createElement(
+      type==='text'?'input':'select'
+    );
+
+    input.required=true;
+    input.value=subject[key]||'';
+
+    controls.set(key,{input,type});
+
+    wrapper.append(title,input);
+    form.append(wrapper);
+
+    input.addEventListener('input',()=>{
+      subject[key]=input.value;
+
+      if(['asset1','asset2','asset3'].includes(key)){
+        populateOptions(true);
+      }
+    });
+  });
+
+  function populateOptions(dependentOnly=false){
+    controls.forEach(({input,type},key)=>{
+      if(type==='text')return;
+
+      if(dependentOnly&&
+        !['assetSkill','assetSpecialty'].includes(type))return;
+
+      const selected=subject[key]||'';
+
+      input.replaceChildren(new Option('— Choose —',''));
+
+      meritSelectionOptions(type,subject).forEach(([value,label])=>{
+        input.add(new Option(label,value));
+      });
+
+      input.value=selected;
+      subject[key]=input.value;
+    });
+  }
+
+  populateOptions();
+
+  const error=document.createElement('div');
+  error.className='merit-selection-error';
+
+  const buttons=document.createElement('div');
+  buttons.className='merit-selection-buttons';
+
+  const cancel=document.createElement('button');
+  cancel.type='button';
+  cancel.textContent='Cancel';
+  cancel.onclick=()=>dialog.close();
+
+  const save=document.createElement('button');
+  save.type='submit';
+  save.textContent='Save';
+
+  buttons.append(cancel,save);
+  form.append(error,buttons);
+
+  form.addEventListener('submit',event=>{
+    event.preventDefault();
+
+    controls.forEach(({input},key)=>{
+      subject[key]=input.value.trim();
+    });
+
+    if(fields.some(([key])=>!subject[key])){
+      error.textContent='Complete all selections.';
+      return;
+    }
+
+    const problem=meritSelectionProblem(m,subject,rating);
+
+    if(problem){
+      error.textContent=problem;
+      return;
+    }
+
+    try{
+      onSave({...subject});
+      dialog.close();
+    }catch(e){
+      error.textContent=e.message;
+    }
+  });
+
+  dialog.append(form);
+  document.body.append(dialog);
+
+  dialog.addEventListener('close',()=>{
+    dialog.remove();
+  },{once:true});
+
+  dialog.showModal();
+}
+
+function meritRefresh(){
+  renderMeritList();
+  renderSkillBlock();
+  updateDerived();
+  autoSave();
+}
+
+function meritReleaseTraining(m,keep={}){
+  const grants=m.trainingGrants||{};
+
+  (grants.specialties||[]).forEach(s=>{
+    const retained=(keep.specialties||[]).some(k=>
+      k.sk===s.sk&&k.sp===s.sp
+    );
+
+    if(retained)return;
+
+    const skill=STATE.skills?.[s.sk];
+    const ids=STATE.specialtyIds?.[s.sk];
+
+    if(!skill||!ids)return;
+
+    const key='specialty:'+s.sp;
+
+    if(ids[key]!==s.id)return;
+
+    const index=skill.specialties.indexOf(s.sp);
+
+    if(index>=0){
+      skill.specialties.splice(index,1);
+    }
+
+    delete ids[key];
+  });
+
+  if(grants.skillDot&&grants.skillDot!==keep.skillDot){
+    const skill=STATE.skills?.[grants.skillDot];
+
+    if(skill){
+      skill.rating=Math.max(0,Number(skill.rating)-1);
+    }
+  }
+
+  if(!keep.contacts){
+    STATE.merits=(STATE.merits||[]).filter(x=>
+      x.grantSource!==m.id
+    );
+  }
+
+  delete m.trainingGrants;
+}
+
+function meritApplyTraining(m,subject,rating){
+  const previous=m.trainingGrants||{};
+
+  const assets=[
+    subject.asset1,
+    subject.asset2,
+    ...(rating>=3?[subject.asset3]:[])
+  ];
+
+  if(assets.some(sk=>!STATE.skills?.[sk])){
+    throw Error('One of the selected Asset Skills is unavailable.');
+  }
+
+  const norm=s=>String(s||'').trim().toLowerCase();
+
+  const independentContacts=(STATE.merits||[]).filter(x=>
+    x.name==='Contacts'&&x.grantSource!==m.id
+  );
+
+  const contactTotal=independentContacts.reduce((sum,x)=>
+    sum+Number(x.rating||0),0
+  );
+
+  if(contactTotal+2>5){
+    throw Error(
+      'Professional Training would exceed the five-dot Contacts cap.'
+    );
+  }
+
+  const newContacts=[
+    norm(subject.contact1),
+    norm(subject.contact2)
+  ];
+
+  const existingContacts=independentContacts.flatMap(x=>
+    Array.from({length:Number(x.rating)||0},(_,i)=>
+      norm(x.subject?.['contact'+(i+1)])
+    )
+  );
+
+  if(existingContacts.some(c=>!c)){
+    throw Error(
+      'Complete the selections for your existing Contacts first.'
+    );
+  }
+
+  if(newContacts.some(c=>existingContacts.includes(c))){
+    throw Error(
+      'A profession-related Contact is already independently owned.'
+    );
+  }
+
+  const specialties=rating>=3
+    ?[subject.specialty1,subject.specialty2].map(v=>{
+      const [sk,sp]=JSON.parse(v);
+      return {sk,sp};
+    })
+    :[];
+
+  for(const s of specialties){
+    if(!assets.includes(s.sk)){
+      throw Error('Granted Specialties must belong to Asset Skills.');
+    }
+
+    if(!(SKILL_SPECIALTIES[s.sk]||[]).includes(s.sp)){
+      throw Error('A selected Specialty is unavailable.');
+    }
+
+    const alreadyOwned=(STATE.skills[s.sk].specialties||[])
+      .includes(s.sp);
+
+    const previouslyGranted=(previous.specialties||[]).some(g=>
+      g.sk===s.sk&&g.sp===s.sp
+    );
+
+    if(alreadyOwned&&!previouslyGranted){
+      throw Error(
+        'A granted Specialty is already independently owned. Choose another.'
+      );
+    }
+  }
+
+  const skillDot=rating>=4?subject.skillDot:null;
+
+  if(skillDot){
+    if(!assets.includes(skillDot)){
+      throw Error('The granted dot must belong to an Asset Skill.');
+    }
+
+    const current=Number(STATE.skills[skillDot].rating)||0;
+    const existingGrant=previous.skillDot===skillDot?1:0;
+
+    if(current-existingGrant>=5){
+      throw Error(
+        'That Skill cannot receive another dot. Choose another Asset Skill.'
+      );
+    }
+  }
+
+  const existingGrant=(STATE.merits||[]).find(x=>
+    x.name==='Contacts'&&x.grantSource===m.id
+  );
+
+  // Validation complete. Apply the changes.
+
+  meritReleaseTraining(m,{
+    specialties,
+    skillDot,
+    contacts:true
+  });
+
+  const grantedSpecialties=[];
+
+  specialties.forEach(s=>{
+    const skill=STATE.skills[s.sk];
+
+    skill.specialties=skill.specialties||[];
+
+    if(!skill.specialties.includes(s.sp)){
+      skill.specialties.push(s.sp);
+    }
+
+    const record=meritSpecialtyRecords().find(r=>
+      r.sk===s.sk&&r.sp===s.sp
+    );
+
+    grantedSpecialties.push({
+      sk:s.sk,
+      sp:s.sp,
+      id:record.id
+    });
+  });
+
+  if(skillDot&&previous.skillDot!==skillDot){
+    STATE.skills[skillDot].rating=
+      Number(STATE.skills[skillDot].rating)+1;
+  }
+
+  const definition=meritDefinition({name:'Contacts'});
+
+  const grantedContacts=existingGrant||{
+    id:_uuid(),
+    name:'Contacts',
+    rating:2,
+    desc:definition?.desc||'',
+    grantSource:m.id
+  };
+
+  grantedContacts.subject={
+    contact1:subject.contact1,
+    contact2:subject.contact2
+  };
+
+  if(!existingGrant){
+    STATE.merits.push(grantedContacts);
+  }
+
+  m.trainingGrants={
+    contacts:grantedContacts.id,
+    specialties:grantedSpecialties,
+    skillDot
+  };
+}
+
+function meritCommitSelection(m,rating,subject){
+  if(m.name==='Professional Training'){
+    if(typeof meritApplyTraining!=='function'){
+      throw Error('Professional Training support is not installed yet.');
+    }
+
+    meritApplyTraining(m,subject,rating);
+  }
+
+  m.rating=rating;
+  m.subject=subject;
+}
+
+function decorateMeritSubject(card,m,index){
+  const body=card.querySelector('.item-body');
+
+  if(!body)return;
+
+  const schema=meritSelectionSchema(m);
+
+  if(!schema&&!m.legacy_name&&!m.grantSource)return;
+
+  const container=document.createElement('div');
+  container.className='merit-subject-details';
+
+  if(m.legacy_name){
+    const note=document.createElement('div');
+
+    note.className='merit-legacy-warning';
+    note.textContent=
+      'Previously '+m.legacy_name+'. Saved description retained.';
+
+    container.append(note);
+  }
+
+  if(schema){
+    const fields=meritSelectionFields(m,Number(m.rating)||1);
+
+    fields.forEach(([key,label,type])=>{
+      const line=document.createElement('div');
+      const value=meritSelectionValue(type,m.subject?.[key]);
+
+      line.textContent=label+': '+(value||'Not selected');
+
+      container.append(line);
+    });
+
+    if(!m.grantSource){
+      const edit=document.createElement('button');
+
+      edit.type='button';
+      edit.className='sm';
+      edit.textContent='Edit selections';
+
+      edit.onclick=()=>{
+        meritOpenSelection(m,Number(m.rating)||1,subject=>{
+          meritCommitSelection(m,Number(m.rating)||1,subject);
+          meritRefresh();
+        });
+      };
+
+      container.append(edit);
+    }
+  }
+
+  if(m.grantSource){
+    const notice=document.createElement('div');
+    notice.textContent='Granted by Professional Training';
+    container.append(notice);
+
+    card.querySelectorAll('.item-hd .dot').forEach(dot=>{
+      dot.removeAttribute('onclick');
+      dot.classList.add('merit-rating-disabled');
+    });
+  }
+
+  if(schema){
+    const status=document.createElement('div');
+
+    status.dataset.meritInstanceStatus=m.id;
+    container.append(status);
+  }
+
+  if(m.name==='Professional Training'&&m.subject?.asset1){
+    const notes=document.createElement('div');
+
+    notes.className='merit-training-notes';
+
+    const assets=[
+      m.subject.asset1,
+      m.subject.asset2,
+      ...(m.rating>=3?[m.subject.asset3]:[])
+    ].map(sk=>SKILL_LABELS[sk]||sk);
+
+    const lines=[
+      'Asset Skills: '+assets.join(', ')
+    ];
+
+    if(m.rating>=2){
+      lines.push('Asset Skill rolls gain 9-again.');
+    }
+
+    if(m.rating>=4){
+      lines.push(
+        'Gain one Beat when subsequently purchasing an Asset Skill dot.'
+      );
+    }
+
+    if(m.rating>=5){
+      lines.push(
+        'Spend 1 Willpower for a rote Asset Skill roll.'
+      );
+    }
+
+    lines.forEach(text=>{
+      const line=document.createElement('div');
+      line.textContent=text;
+      notes.append(line);
+    });
+
+    container.append(notes);
+  }
+
+  body.prepend(container);
+
+  if(typeof updateSelectedMeritPrerequisites==='function'){
+    updateSelectedMeritPrerequisites();
+  }
+}
+
+function updateSelectedMeritPrerequisites(){
+  document.querySelectorAll('[data-merit-instance-status]').forEach(el=>{
+    const m=(STATE.merits||[]).find(x=>
+      x.id===el.dataset.meritInstanceStatus
+    );
+
+    if(!m)return;
+
+    const requirement=meritRequirement(meritDefinition(m)||m);
+    const status=meritPrerequisiteStatus(requirement,m);
+
+    el.textContent='Selected prerequisites: '+(
+      status==='met'?'Met':
+      status==='unmet'?'Not met':'Manual check'
+    );
+
+    el.className='merit-selected-status';
+    el.dataset.status=status;
+  });
+}
+
+function meritDefinition(m){
+  const name=String(m.name||'').trim().toLowerCase();
+
+  return (DB.merits||[]).find(d=>
+    String(d.name||'').trim().toLowerCase()===name
+  );
+}
+
+function meritAllowedRatings(m){
+  const definition=meritDefinition(m);
+
+  if(!definition){
+    const max=STATE.meritMaxDots||5;
+    return Array.from({length:max},(_,i)=>i+1);
+  }
+
+  const min=Number(definition.min_rating||definition.rating||1);
+  const max=Number(definition.max_rating||min);
+
+  if(Array.isArray(definition.allowed_ratings)){
+    const ratings=[...new Set(definition.allowed_ratings)]
+      .filter(r=>Number.isInteger(r)&&r>=min&&r<=max)
+      .sort((a,b)=>a-b);
+
+    if(ratings.length)return ratings;
+  }
+
+  return Array.from({length:max-min+1},(_,i)=>min+i);
+}
+
+function meritMaxRating(m){
+  const allowed=meritAllowedRatings(m);
+
+  return Math.max(...allowed,Number(m.rating)||0);
+}
+
+function meritRatingLabel(m){
+  const ratings=meritAllowedRatings(m);
+  const dots=n=>'●'.repeat(n);
+
+  if(ratings.length===1)return dots(ratings[0]);
+
+  const sparse=ratings.some((r,i)=>
+    i>0&&r!==ratings[i-1]+1
+  );
+
+  if(sparse)return ratings.map(dots).join(' / ');
+
+  return dots(ratings[0])+' – '+dots(ratings[ratings.length-1]);
 }
 
 function meritDescriptionAtRating(m){
@@ -3555,73 +4837,218 @@ function meritDescriptionAtRating(m){
   return visible.join('\n').trim();
 }
 
-function meritPrerequisiteStatus(requirement){
+function meritRequirement(m){
+  const desc=String(m.desc||'').replace(/\\n/g,'\n').trim();
 
-  const traits={};
+  const match=desc.match(
+    /^\s*\*\*Prerequisites?:\*\*[ \t]*([^\n]+)/i
+  );
 
-  // Read current attribute ratings
-  Object.entries(ATTR_LABELS).forEach(([key,label])=>{
-    traits[label.toLowerCase()]=
-      Number(STATE.attributes?.[key]||0);
-  });
+  if(match)return match[1].trim();
 
-  // Read current skill ratings
-  Object.entries(SKILL_LABELS).forEach(([key,label])=>{
-    traits[label.toLowerCase()]=
-      Number(STATE.skills?.[key]?.rating||0);
-  });
+  const legacy=desc.match(
+    /^(?:Requires\b|Available only\b)[^\n.]*/i
+  );
 
-  // Comma-separated requirements must all be met
-  const groups=String(requirement||'')
-    .trim()
-    .split(/\s*,\s*/);
+  return legacy?legacy[0]:'';
+}
 
-  const results=[];
+function meritPrerequisiteStatus(requirement,instance=null){
+  const norm=s=>String(s??'').trim().toLowerCase();
 
-  for(let group of groups){
+  if(!String(requirement||'').trim())return 'met';
 
-    group=group
-      .replace(/^and\s+/i,'')
-      .replace(/^either\s+/i,'');
+  const owned=STATE.merits||[];
 
-    const hasOr=/\s+or\s+/i.test(group);
-    const hasAnd=/\s+and\s+/i.test(group);
+  function andStatus(a,b){
+    if(a==='unmet'||b==='unmet')return 'unmet';
+    if(a==='met'&&b==='met')return 'met';
+    return 'manual';
+  }
 
-    // Do not guess ambiguous requirements
-    if(hasOr&&hasAnd)return 'manual';
+  function orStatus(a,b){
+    if(a==='met'||b==='met')return 'met';
+    if(a==='unmet'&&b==='unmet')return 'unmet';
+    return 'manual';
+  }
 
-    const terms=group.split(/\s+(?:or|and)\s+/i);
-    const checks=[];
+  function checkTerm(term){
+    const text=norm(term);
 
-    for(const term of terms){
+    if(text==='none'||text==='no prerequisites')return 'met';
 
-      const match=term.trim().match(
-        /^([a-z][a-z ]*?)\s+(•{1,10})$/i
-      );
+    const excluded=text.match(/^cannot have (.+)$/);
 
-      if(!match)return 'manual';
-
-      const key=match[1]
-        .toLowerCase()
-        .replace(/\s+/g,' ');
-
-      const required=match[2].length;
-
-      if(!Object.prototype.hasOwnProperty.call(traits,key)){
-        return 'manual';
-      }
-
-      checks.push(traits[key]>=required);
+    if(excluded){
+      return owned.some(m=>
+        norm(m.name)===excluded[1]
+        &&Number(m.rating)>0
+      )?'unmet':'met';
     }
 
-    results.push(
-      hasOr
-        ? checks.some(Boolean)
-        : checks.every(Boolean)
+    if(text==='one skill specialty'||text==='fighting specialty'){
+      let available=[];
+
+      Object.entries(STATE.skills||{}).forEach(([sk,skill])=>{
+        if(text==='fighting specialty'&&
+          !['brawl','weaponry'].includes(sk))return;
+
+        const specs=skill.specialties||[];
+
+        specs.forEach(sp=>available.push({sk,sp}));
+      });
+
+      if(!available.length)return 'unmet';
+
+      if(instance&&instance.subject?.specialty){
+        if(typeof meritSpecialtyRecords!=='function')return 'manual';
+
+        const selected=meritSpecialtyRecords().find(s=>
+          s.id===instance.subject.specialty
+        );
+
+        if(!selected)return 'unmet';
+
+        return available.some(s=>
+          s.sk===selected.sk&&s.sp===selected.sp
+        )?'met':'unmet';
+      }
+
+      return instance?'manual':'met';
+    }
+
+    const rated=text.match(/^(.+?)\s+(•+)$/);
+
+    if(!rated)return 'manual';
+
+    const name=rated[1].trim();
+    const required=rated[2].length;
+
+    if(name==='the chosen skill'||name==='chosen skill'){
+      const selected=instance?.subject?.skill;
+
+      if(selected){
+        return Number(STATE.skills?.[selected]?.rating)>=required
+          ?'met':'unmet';
+      }
+
+      const possible=Object.values(STATE.skills||{}).some(s=>
+        Number(s.rating)>=required
+      );
+
+      return possible
+        ?(instance?'manual':'met')
+        :'unmet';
+    }
+
+    const attribute=Object.keys(ATTR_LABELS).find(k=>
+      norm(ATTR_LABELS[k])===name
+    );
+
+    if(attribute){
+      const value=STATE.attributes?.[attribute];
+
+      if(value==null)return 'manual';
+
+      return Number(value)>=required?'met':'unmet';
+    }
+
+    const skill=Object.keys(SKILL_LABELS).find(k=>
+      norm(SKILL_LABELS[k])===name
+    );
+
+    if(skill){
+      const value=STATE.skills?.[skill]?.rating;
+
+      if(value==null)return 'manual';
+
+      return Number(value)>=required?'met':'unmet';
+    }
+
+    const merit=(DB.merits||[]).find(m=>
+      norm(m.name)===name
+    );
+
+    if(merit){
+      return owned.some(m=>
+        norm(m.name)===name
+        &&Number(m.rating)>=required
+      )?'met':'unmet';
+    }
+
+    return 'manual';
+  }
+
+  let input=String(requirement).trim();
+
+  // Preserve the grouping in the original magical merits.
+  const legacy=input.match(/^(.*?),\s*and either\s+(.+)$/i);
+
+  if(legacy){
+    return andStatus(
+      meritPrerequisiteStatus(legacy[1],instance),
+      meritPrerequisiteStatus(legacy[2],instance)
     );
   }
 
-  return results.every(Boolean)?'met':'unmet';
+  input=input
+    .replace(/\ba Specialty in Brawl or Weaponry\b/gi,
+      'fighting specialty')
+    .replace(/,\s*and\b/gi,',')
+    .replace(/\beither\s+/gi,'');
+
+  const tokens=input
+    .split(/(\(|\)|,|\band\b|\bor\b)/i)
+    .map(t=>t.trim())
+    .filter(Boolean);
+
+  let pos=0;
+  let valid=true;
+
+  function atom(){
+    const token=tokens[pos++];
+
+    if(token==='('){
+      const value=parseOr();
+
+      if(tokens[pos++]!==')')valid=false;
+
+      return value;
+    }
+
+    if(!token||[')',',','and','or'].includes(norm(token))){
+      valid=false;
+      return 'manual';
+    }
+
+    return checkTerm(token);
+  }
+
+  function parseAnd(){
+    let result=atom();
+
+    while([',','and'].includes(norm(tokens[pos]))){
+      pos++;
+      result=andStatus(result,atom());
+    }
+
+    return result;
+  }
+
+  function parseOr(){
+    let result=parseAnd();
+
+    while(norm(tokens[pos])==='or'){
+      pos++;
+      result=orStatus(result,parseAnd());
+    }
+
+    return result;
+  }
+
+  const result=parseOr();
+
+  return valid&&pos===tokens.length?result:'manual';
 }
 
 
@@ -3653,6 +5080,38 @@ function updateMeritPrerequisites(){
 // ── Merit usage tracking ─────────────────────────────
 
 function meritUsageDefinitions(m){
+  const trackers=meritUsageDefinitionsBase(m);
+
+  if(!m.id||!meritSelectionSchema(m)?.repeat){
+    return trackers;
+  }
+
+  STATE.meritUsage=STATE.meritUsage||{};
+
+  const sameMerit=(STATE.merits||[]).filter(x=>
+    x.name===m.name
+  );
+
+  return trackers.map(t=>{
+    const key=t.key+'_'+m.id.replace(/-/g,'');
+
+    const oldKey='usage:'+t.key;
+    const newKey='usage:'+key;
+
+    if(
+      sameMerit.length===1
+      &&STATE.meritUsage[oldKey]
+      &&!STATE.meritUsage[newKey]
+    ){
+      STATE.meritUsage[newKey]=STATE.meritUsage[oldKey];
+      delete STATE.meritUsage[oldKey];
+    }
+
+    return {...t,key};
+  });
+}
+
+function meritUsageDefinitionsBase(m){
 
   const name=String(m.name||'').trim().toLowerCase();
 
@@ -4087,6 +5546,86 @@ function rememberMeritCard(card){
 }
 
 function renderGenericRatedList(sd){
+  const result=renderGenericRatedListBase(sd);
+
+  if(sd.special_renderer==='merits'){
+    decorateMeritCards();
+  }
+
+  return result;
+}
+
+function decorateMeritCards(){
+  const cards=document.querySelectorAll('#meritList .item-card');
+  const merits=STATE.merits||[];
+
+  if(cards.length!==merits.length)return;
+
+  cards.forEach((card,i)=>{
+    const m=merits[i];
+    const definition=meritDefinition(m);
+    const row=card.querySelector('.item-hd .dot-row');
+
+    if(!row)return;
+
+    if(definition){
+      const allowed=meritAllowedRatings(m);
+      const dots=row.querySelectorAll('.dot');
+
+      dots.forEach((dot,index)=>{
+        const rating=index+1;
+
+        const enabled=allowed.includes(rating)
+          &&(allowed.length>1||!allowed.includes(Number(m.rating)));
+
+        if(!enabled){
+          dot.removeAttribute('onclick');
+          dot.classList.add('merit-rating-disabled');
+
+          if(rating>=allowed[0]&&!allowed.includes(rating)){
+            dot.classList.add('merit-rating-skipped');
+          }
+
+          dot.title=allowed.length===1
+            ?'Fixed-cost merit'
+            :'Not a selectable rating';
+        }
+      });
+
+      if(!allowed.includes(Number(m.rating))){
+        const warning=document.createElement('div');
+        warning.className='merit-legacy-warning';
+        warning.textContent=
+          'Legacy rating retained. Valid ratings: '+allowed.join(', ');
+
+        row.parentElement.after(warning);
+      }
+
+        if(String(m.desc||'')!==String(definition.desc||'')){
+          const note=document.createElement('div');
+
+          note.className='merit-legacy-warning';
+          note.textContent=
+            'Saved description differs from the current library definition.';
+
+          row.parentElement.after(note);
+        }
+
+      const name=card.querySelector('.item-name');
+      if(name)name.readOnly=true;
+    }
+
+    if(typeof decorateMeritSubject==='function'){
+      decorateMeritSubject(card,m,i);
+    }
+  });
+
+  if(typeof renderCreationAllowances==='function'){
+    renderCreationAllowances();
+  }
+}
+
+function renderGenericRatedListBase(sd){
   const isMerits=sd.special_renderer==='merits';
   const sk=sd.state_key||sd.key;
   const listId=isMerits?'meritList':`${sd.key}-rated-list`;
@@ -4215,16 +5754,68 @@ function renderGenericRatedList(sd){
   }).join('');
 }
 function setGenericRatedRating(sk,i,val,sdKey){
-  const m=STATE[sk][i];
-  const cur=m.rating||0;
-
-  let next=Math.max(0,val===cur?val-1:val);
-
   if(sk==='merits'){
-    next=Math.min(next,meritMaxRating(m));
+    const merit=STATE.merits[i];
+
+    if(!merit||merit.grantSource)return;
+
+    const definition=meritDefinition(merit);
+
+    if(definition){
+      const allowed=meritAllowedRatings(merit);
+      const rating=Number(val);
+
+      if(!allowed.includes(rating))return;
+
+      if(rating===Number(merit.rating))return;
+
+      if(meritSelectionSchema(merit)){
+        meritOpenSelection(merit,rating,subject=>{
+          meritCommitSelection(merit,rating,subject);
+          meritRefresh();
+        });
+      }else{
+        merit.rating=rating;
+        meritRefresh();
+      }
+
+      return;
+    }
   }
 
-  m.rating=next;
+  const cur=STATE[sk][i].rating||0;
+  STATE[sk][i].rating=Math.max(0,val===cur?val-1:val);
+  renderGenericRatedList(SECTION_MAP[sdKey]||{key:sdKey,state_key:sk,max_rating:5});
+}
+
+function removeGenericRated(sk,i,sdKey){
+  if(sk==='merits'){
+    const m=STATE.merits[i];
+
+    if(!m)return;
+
+    if(m.grantSource){
+      showStatus(
+        'This Merit is granted by Professional Training. Remove the source Merit instead.'
+      );
+      return;
+    }
+
+    if(m.trainingGrants){
+      meritReleaseTraining(m);
+    }
+
+    const index=STATE.merits.indexOf(m);
+
+    if(index>=0){
+      STATE.merits.splice(index,1);
+    }
+
+    meritRefresh();
+    return;
+  }
+
+  STATE[sk].splice(i,1);
 
   renderGenericRatedList(
     SECTION_MAP[sdKey]||{
@@ -4234,7 +5825,7 @@ function setGenericRatedRating(sk,i,val,sdKey){
     }
   );
 }
-function removeGenericRated(sk,i,sdKey){STATE[sk].splice(i,1);renderGenericRatedList(SECTION_MAP[sdKey]||{key:sdKey,state_key:sk,max_rating:5});}
+
 function addGenericRated(sk,sId,dId,listId,max,dbList,sdKey){
   const drop=document.getElementById(dId),search=document.getElementById(sId);
   const val=(drop.value&&drop.value!=='')?drop.value:search.value.trim();if(!val)return;
@@ -4322,12 +5913,16 @@ function addPoolEntry(sk,listId){
 function _getMeritsSd(){return SECTION_MAP['merits']||{key:'merits',state_key:'merits',max_rating:STATE.meritMaxDots||5,special_renderer:'merits',db_key:'merits'};}
 function renderMeritList(){renderGenericRatedList(_getMeritsSd());}
 function setMeritRating(i,val){setGenericRatedRating('merits',i,val,'merits');}
-function meritAlreadyOwned(name,excludeIndex=-1){
-  const normalized=String(name||'').trim().toLowerCase();
+function meritAlreadyOwned(name){
+  const value=typeof name==='string'?name:name?.name;
 
-  return (STATE.merits||[]).some((m,i)=>
-    i!==excludeIndex &&
-    String(m.name||'').trim().toLowerCase()===normalized
+  if(meritSelectionSchema({name:value})?.repeat)return false;
+
+  const normalised=String(value||'').trim().toLowerCase();
+
+  return (STATE.merits||[]).some(m=>
+    !m.grantSource
+    &&String(m.name||'').trim().toLowerCase()===normalised
   );
 }
 function renderMeritPicker(open=false){
@@ -4413,6 +6008,52 @@ document.addEventListener('click',e=>{
 });
 function addMerit(){
   const search=document.getElementById('meritSearch');
+  const drop=document.getElementById('meritDrop');
+
+  const name=String(
+    drop?.value||search?.value||''
+  ).trim();
+
+  if(!name)return;
+
+  const definition=meritDefinition({name});
+
+  if(!definition||!meritSelectionSchema(definition)){
+    addMeritBase();
+    meritEnsureIdentities();
+    autoSave();
+    return;
+  }
+
+  if(meritAlreadyOwned(definition.name)){
+    showStatus('Merit already owned.');
+    return;
+  }
+
+  const m={
+    id:_uuid(),
+    name:definition.name,
+    rating:meritAllowedRatings(definition)[0],
+    desc:definition.desc||''
+  };
+
+  meritOpenSelection(m,m.rating,subject=>{
+    meritCommitSelection(m,m.rating,subject);
+
+    STATE.merits.push(m);
+
+    if(search)search.value='';
+    if(drop)drop.value='';
+
+    if(typeof closeMeritPicker==='function'){
+      closeMeritPicker();
+    }
+
+    meritRefresh();
+  });
+}
+function addMeritBase(){
+  const search=document.getElementById('meritSearch');
   if(!search)return;
 
   const val=search.value.trim();
@@ -4435,6 +6076,7 @@ function addMerit(){
   if(!STATE.merits)STATE.merits=[];
 
   STATE.merits.push({
+    id:_uuid(),
     name:found?found.name:val,
     rating:found?found.rating:1,
     desc:found?found.desc:''
@@ -4472,93 +6114,61 @@ let MC_SORT_ASC=true;
 
 
 function meritCompendiumInfo(m){
-
   const normalise=s=>String(s||'').trim().toLowerCase();
 
   const name=String(m.name||'Unnamed');
+  const desc=String(m.desc||'').replace(/\\n/g,'\n').trim();
 
-  const desc=String(m.desc||'')
-    .replace(/\\n/g,'\n')
-    .trim();
+  const ratings=meritAllowedRatings(m);
+  const min=ratings[0];
+  const max=ratings[ratings.length-1];
 
-  const min=Math.min(10,Math.max(
-    1,Math.floor(Number(m.min_rating||m.rating)||1)
-  ));
+  const costLabel=meritRatingLabel(m);
+  const prerequisite=meritRequirement(m);
 
-  const max=Math.min(10,Math.max(
-    min,Math.floor(Number(m.max_rating)||min)
-  ));
+  const hasCharacter=Object.keys(STATE.attributes||{}).length>0;
 
-  const costLabel=min===max
-    ? '●'.repeat(min)
-    : '●'.repeat(min)+' – '+'●'.repeat(max);
+  let status='no-character';
 
-  // Extract formatted prerequisites
-  const explicit=desc.match(
-    /^\s*\*\*Prerequisites?(?:\(s\))?:\*\*[ \t]*([^\n]+)/i
-  );
-
-  // Support older merit descriptions
-  const legacy=desc.match(
-    /^\s*((?:Requires\b|Available only\b)[^.\n]*)(?:\.|\n|$)/i
-  );
-
-  const prerequisite=explicit
-    ? explicit[1].trim()
-    : legacy
-      ? legacy[1].trim()
-      : '';
-
-  let status='manual';
-
-  const hasCharacter=Object.keys(
-    STATE.attributes||{}
-  ).length>0;
-
-  if(!hasCharacter){
-
-    status='no-character';
-
-  }else if(/^(none|no prerequisites?)\.?$/i.test(prerequisite)){
-
-    status='met';
-
-  }else if(prerequisite&&typeof meritPrerequisiteStatus==='function'){
-
+  if(hasCharacter){
     status=meritPrerequisiteStatus(prerequisite);
-
   }
 
-  // Read the currently loaded character's owned rating
-  const owned=(STATE.merits||[]).find(
-    entry=>normalise(entry.name)===normalise(name)
+  const owned=(STATE.merits||[]).filter(entry=>
+    normalise(entry.name)===normalise(name)
   );
 
-  const ownedRating=owned
-    ? Math.max(0,Math.floor(Number(owned.rating)||0))
-    : 0;
+  const ownedRating=owned.reduce((sum,entry)=>
+    sum+(Number(entry.rating)||0),0
+  );
 
-  const ownedDots=ownedRating>0
-    ? '●'.repeat(Math.min(10,ownedRating))+
-      '○'.repeat(Math.max(0,max-ownedRating))
-    : '';
+  const ownedDots=owned.map(entry=>{
+    const rating=Math.max(0,Math.min(10,Number(entry.rating)||0));
 
-  // Keep the complete rules text
+    const subject=typeof meritSubjectLabel==='function'
+      ?meritSubjectLabel(entry)
+      :'';
+
+    return (subject?subject+': ':'')+'●'.repeat(rating);
+  }).join(' | ');
+
+  const explicit=desc.match(
+    /^\s*\*\*Prerequisites?:\*\*[ \t]*([^\n]+)/i
+  );
+
   const body=explicit
-    ? desc.slice(explicit[0].length).trim()
-    : desc;
+    ?desc.slice(explicit[0].length).trim()
+    :desc;
 
   const tags=Array.isArray(m.tags)
-    ? [...new Set(
-        m.tags
-          .filter(t=>typeof t==='string')
-          .map(t=>t.trim())
-          .filter(Boolean)
-      )].sort((a,b)=>a.localeCompare(b))
-    : [];
+    ?[...new Set(m.tags
+      .filter(t=>typeof t==='string')
+      .map(t=>t.trim())
+      .filter(Boolean))]
+      .sort((a,b)=>a.localeCompare(b))
+    :[];
 
   return {
-
     name,
     desc,
     body,
@@ -4572,9 +6182,7 @@ function meritCompendiumInfo(m){
     hasCharacter,
     tags,
     summary:String(m.summary||'').trim()
-
   };
-
 }
 
 
@@ -4972,7 +6580,7 @@ function renderMeritCompendium(){
 
           <span class="mc-prerequisite">
 
-            ${escH(m.prerequisite||'Prerequisites not specified')}
+            ${escH(m.prerequisite||'No prerequisites')}
 
           </span>
 
@@ -5003,10 +6611,7 @@ function renderMeritCompendium(){
 
         <div class="mc-expanded-cost">
 
-          Merit · ${m.min===m.max
-            ? m.min
-            : m.min+'–'+m.max
-          } ${m.max===1?'dot':'dots'}
+          Merit · ${escH(m.costLabel)}
 
         </div>
 
@@ -5014,7 +6619,7 @@ function renderMeritCompendium(){
 
           <strong>Prerequisites:</strong>
 
-          ${mdH(m.prerequisite||'Not specified')}
+          ${mdH(m.prerequisite||'None')}
 
         </div>
 
@@ -6426,6 +8031,34 @@ function libSyncFromState(dbKey,stateKey,idx,btn){
 }
 // _libSync — unconditional write to supplement
 function _libSync(dbKey,entry,btn){
+    if(dbKey==='merits'){
+    if(entry.grantSource){
+      showStatus(
+        'Granted Merits cannot be synced to the library.'
+      );
+      return;
+    }
+
+    const existing=meritDefinition(entry);
+
+    const canonical=(window._DB_RAW?.merits||[]).find(m=>
+      m.name===entry.name
+    );
+
+    entry={
+      ...(canonical||{}),
+      ...(existing||{}),
+      name:entry.name,
+      rating:canonical?.rating??existing?.rating??entry.rating,
+      desc:entry.desc||''
+    };
+
+    delete entry.id;
+    delete entry.subject;
+    delete entry.trainingGrants;
+    delete entry.grantSource;
+    delete entry.legacy_name;
+  }
   const stripped={...entry};
   delete stripped.equipped;
   if(!stripped.name){showStatus('Entry needs a name first.');return;}
@@ -6813,6 +8446,15 @@ function libEditorSaveNew(key){
   const entry=_libEditorReadForm(key);if(!entry)return;
   entry._added=Date.now();
   const arr=_suppGetArray(key);
+    if(key==='merits'){
+    const base=(window._DB_RAW?.merits||[]).find(m=>
+      m.name===entry.name
+    );
+
+    if(base){
+      Object.assign(entry,{...base,...entry});
+    }
+  }
   arr.push(entry);
   _suppSaveArray(key,arr);
   _reloadDBFromSupplement();
@@ -6823,6 +8465,21 @@ function libEditorSaveNew(key){
 function libEditorSaveEdit(key,i){
   const entry=_libEditorReadForm(key);if(!entry)return;
   const arr=_suppGetArray(key);
+    if(key==='merits'){
+    const base=(window._DB_RAW?.merits||[]).find(m=>
+      m.name===entry.name
+    );
+
+    const previous=arr[i]?.name===entry.name
+      ?arr[i]
+      :{};
+
+    Object.assign(entry,{
+      ...(base||{}),
+      ...previous,
+      ...entry
+    });
+  }
   arr[i]=entry;
   _suppSaveArray(key,arr);
   _reloadDBFromSupplement();

@@ -2110,8 +2110,105 @@ body.touch-device .st-mode-toggle-wrap{display:none}
   }
 
 }
-
 /* ── End Merit Compendium ───────────────────────── */
+
+.merit-rating-disabled {
+  cursor: default !important;
+  pointer-events: none;
+}
+
+.merit-rating-skipped {
+  opacity: 0.35;
+}
+
+.merit-legacy-warning {
+  margin-top: 5px;
+  font-size: 0.72rem;
+  color: var(--danger, #b45309);
+}
+
+.merit-selection-dialog {
+  width: min(480px, 90vw);
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 20px;
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.merit-selection-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.merit-selection-dialog form {
+  display: grid;
+  gap: 12px;
+}
+
+.merit-selection-dialog label {
+  display: grid;
+  gap: 5px;
+  font-size: 0.8rem;
+}
+
+.merit-selection-dialog input,
+.merit-selection-dialog select {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.merit-selection-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.merit-selection-error {
+  color: var(--danger, #b33);
+  font-size: 0.75rem;
+}
+
+.merit-subject-details {
+  display: grid;
+  gap: 5px;
+  padding: 8px;
+  margin-bottom: 8px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  font-size: 0.75rem;
+}
+
+.merit-subject-details button {
+  justify-self: start;
+}
+
+.merit-selected-status[data-status="met"] {
+  color: #27864b;
+}
+
+.merit-selected-status[data-status="unmet"] {
+  color: #b33;
+}
+
+.merit-selected-status[data-status="manual"] {
+  color: var(--muted);
+}
+
+.merit-training-notes {
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+  display: grid;
+  gap: 4px;
+  font-size: 0.72rem;
+}
+
+.creation-allowance {
+  font-size: 0.72rem;
+  color: var(--muted);
+  padding: 5px 0 8px;
+}
 
 /* ── File System Save (FSS) — v35 ────────────────────────────────────────── */
 .fss-row{margin-top:6px}

@@ -3256,18 +3256,335 @@
   "_mortal_content_comment": "── Mortal ──────────────────────────────────────────────────────────────────",
   "merits": [
   {
+    "name": "Allies",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 5,
+    "summary": "Call on an allied group for favours and influence.",
+    "tags": [
+      "Social",
+      "Resources"
+    ],
+    "desc": "Each instance represents a specific group willing to help your character. Rating 1 provides small favours; 3 provides significant influence; 5 provides major influence. Per chapter, request favours up to the Ally’s rating without a roll. To extend influence beyond the rating, roll Manipulation + Persuasion + Allies, penalised by the difficulty of the favour. Success: the favour is granted. Failure: lose one dot of Allies, potentially restored by chapter end. Dramatic failure: the ally turns against you. Exceptional success: do not lose a dot."
+  },
+  {
+    "name": "Alternate Identity",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 3,
+    "summary": "Maintain an alias or a convincing fabricated identity.",
+    "tags": [
+      "Social",
+      "Deception",
+      "Stealth"
+    ],
+    "desc": "Your character has developed a separate identity.\n\n**• Alias:** Maintain an alias and gain +1 die on appropriate Subterfuge rolls to sustain it.\n\n**•• Established Identity:** The identity has a believable history, supporting records, possessions and acquaintances appropriate to the setting.\n\n**••• Comprehensive Identity:** The identity is comprehensive enough to withstand investigation. Increase the relevant Subterfuge bonus to +2 instead of +1."
+  },
+  {
     "name": "Ambidextrous",
-    "rating": 3,
-    "summary": "Remove penalties for using your off hand.",
-    "tags": ["Combat", "Utility"],
-    "desc": "Available only at character creation. Your character does not suffer the -2 penalty for using his off hand in combat or to perform other actions."
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 1,
+    "summary": "Ignore the ordinary off-hand penalty.",
+    "tags": [
+      "Combat",
+      "Utility"
+    ],
+    "desc": "Your character is equally capable with either hand. Ignore the ordinary -2 off-hand penalty when using the non-dominant hand. This does not grant an additional action or attack."
+  },
+  {
+    "name": "Analytical Mind",
+    "rating": 2,
+    "min_rating": 2,
+    "max_rating": 2,
+    "summary": "Ask an extra question or obtain an extra clue element.",
+    "tags": [
+      "Investigation"
+    ],
+    "desc": "**Prerequisites:** Intelligence •••\n\nOnce per scene, after a successful relevant Mental Skill roll, ask the Storyteller one additional question about the information uncovered. Where appropriate, you may instead record one additional clue element.",
+    "trackers": [
+      {
+        "key": "analytical_mind_question",
+        "label": "Additional question or clue",
+        "unlock_rating": 2,
+        "uses": 1,
+        "reset": "scene"
+      }
+    ]
+  },
+  {
+    "name": "Anonymity",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 5,
+    "summary": "Penalise attempts to trace or locate your character.",
+    "tags": [
+      "Stealth",
+      "Social"
+    ],
+    "desc": "**Prerequisites:** Cannot have Fame\n\nReduce attempts to trace or locate your character by one die per dot. Your character avoids official and financial records or their setting-appropriate equivalents. You cannot purchase Fame."
+  },
+  {
+    "name": "Appraisal",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 1,
+    "summary": "Evaluate quality, authenticity, value and provenance.",
+    "tags": [
+      "Investigation",
+      "Crafting",
+      "Utility"
+    ],
+    "desc": "**Prerequisites:** Crafts •• or Expression •• or Academics ••\n\nGain +2 dice on appropriate rolls to determine an object’s quality, authenticity, value, cultural or historical significance, or creator or origin, where the available evidence permits."
+  },
+  {
+    "name": "Arcane Resilience",
+    "rating": 2,
+    "min_rating": 2,
+    "max_rating": 2,
+    "summary": "Reroll a failed hostile magical resistance roll once per scene.",
+    "tags": [
+      "Magic",
+      "Defence"
+    ],
+    "desc": "**Prerequisites:** Fortitude •••\n\nOnce per scene, when you fail a roll to resist a hostile magical effect, spend 1 Willpower to reroll that resistance roll. Accept the second result. Does not apply to ordinary Defence or damage from successful magical attacks.",
+    "trackers": [
+      {
+        "key": "arcane_resilience_reroll",
+        "label": "Arcane Resilience",
+        "unlock_rating": 2,
+        "uses": 1,
+        "reset": "scene"
+      }
+    ]
   },
   {
     "name": "Area of Expertise",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 1,
+    "summary": "Improve one chosen Specialty from +1 to +2.",
+    "tags": [
+      "Utility",
+      "Specialty"
+    ],
+    "desc": "**Prerequisites:** (Resolve •• or Fortitude ••), and one Skill Specialty\n\nChoose one Skill Specialty, including a Magical Skill Specialty. When that Specialty applies, its normal +1 dice bonus becomes +2 instead. This Merit can be purchased for different Specialties; bonuses for the same Specialty do not stack."
+  },
+  {
+    "name": "Aura Reading",
     "rating": 2,
-    "summary": "Increase the bonus from a selected Skill Specialty.",
-    "tags": ["Utility"],
-    "desc": "Requires 2 Resolve and 1 Skill Specialty. Choose a Specialty to assign to this Merit. Forgo the +1 bonus afforded by a Specialty, in exchange for a +2."
+    "min_rating": 2,
+    "max_rating": 2,
+    "summary": "Read an emotion or detect supernatural mental influence.",
+    "tags": [
+      "Magic",
+      "Investigation",
+      "Social"
+    ],
+    "desc": "**Prerequisites:** Sensing ••, Empathy •\n\nSpend 1 Willpower and perform a magical action contested by the target’s Resolve + Composure. On success, determine their strongest current emotion or whether they are affected by supernatural mental influence. This does not reveal specific thoughts or memories."
+  },
+  {
+    "name": "Bowmanship",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 4,
+    "summary": "Master archery range, precision, surprise and arcing shots.",
+    "tags": [
+      "Combat",
+      "Damage",
+      "Stealth"
+    ],
+    "desc": "**Prerequisites:** Dexterity •••, Weaponry ••\n\nYour character is trained in archery.\n\n**• Arcing Fire:** Double the range increments for bows.\n\n**•• Bullseye:** When targeting a specific body part, reduce bow damage by one to gain +1 die and 8-again on the attack roll.\n\n**••• Out of Nowhere:** After attacking an unaware target, roll Dexterity + Stealth as a reflexive action against the target’s Wits + Composure. If you win, the target gains Shaken.\n\n**•••• Death from Above:** Arc a shot to bypass horizontal cover, taking a -2 penalty. Overhead protection still applies normally."
+  },
+  {
+    "name": "Boxing",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 5,
+    "summary": "Master boxing techniques and close-range retaliation.",
+    "tags": [
+      "Combat",
+      "Damage",
+      "Defence"
+    ],
+    "desc": "**Prerequisites:** Strength ••, Dexterity ••, Stamina ••, Brawl ••, Athletics ••\n\nYour character excels in boxing styles.\n\n**• Head Protection:** Gain +1 Defence against unarmed attacks. Attackers targeting your head suffer a -1 penalty.\n\n**•• Defensive Jab:** Once per turn, when an opponent within reach misses an attack, deal 1 Bashing damage ignoring armour. If Dodging, instead deal 1 Bashing per two extra successes over the opponent’s attack roll.\n\n**••• Knockout Artist:** Where a Size-based threshold is used to apply Stunned, treat the target’s Size as one lower, or two lower when aiming for the head.\n\n**•••• Combination:** On a successful Brawl attack, roll Dexterity as a bonus dice pool and add those successes to damage.\n\n**••••• Out for the Count:** When you inflict Stunned, it lasts as many turns as the damage inflicted, to a maximum of three turns, unless the victim spends Willpower to recover.",
+    "trackers": [
+      {
+        "key": "boxing_defensive_jab",
+        "label": "Defensive Jab",
+        "unlock_rating": 2,
+        "uses": 1,
+        "reset": "turn"
+      }
+    ]
+  },
+  {
+    "name": "Close Quarters Shooting",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 3,
+    "summary": "Use firearms effectively in immediate danger.",
+    "tags": [
+      "Combat",
+      "Defence",
+      "Damage"
+    ],
+    "desc": "**Prerequisites:** Composure ••, Dexterity •••, Firearms ••\n\nYour character specialises in practical, high-pressure firearms use.\n\n**• Shoot First:** If your gun is drawn, add Firearms to Initiative. With Quick Draw, you can draw and fire using this enhanced Initiative during the first combat turn.\n\n**•• Suppressive Fire:** When using Covering Fire, opponents cannot benefit from aiming against you. You may apply Defence to incoming Firearms attacks in addition to cover bonuses. This can be used with semi-automatic weapons.\n\n**••• Secondary Target:** Use objects or ricochets instead of directly aiming at the target. The attack deals Bashing damage, ignores cover penalties and does not add the weapon’s damage rating."
+  },
+  {
+    "name": "Combat Awareness",
+    "rating": 2,
+    "min_rating": 2,
+    "max_rating": 2,
+    "summary": "Ignore the first cumulative Defence reduction each turn.",
+    "tags": [
+      "Combat",
+      "Defence"
+    ],
+    "desc": "**Prerequisites:** Wits •••, and (Brawl •• or Weaponry •• or Firearms ••)\n\nIgnore the first point of cumulative Defence reduction from successive attacks each turn."
+  },
+  {
+    "name": "Combat Medic",
+    "rating": 2,
+    "min_rating": 2,
+    "max_rating": 2,
+    "summary": "Stabilise injured characters more effectively under danger.",
+    "tags": [
+      "Combat",
+      "Healing",
+      "Support"
+    ],
+    "desc": "**Prerequisites:** Medicine ••, Wits ••\n\nGain +2 dice on appropriate Medicine rolls to stabilise someone under immediate danger. Ignore ordinary combat stress penalties on those rolls, but not penalties from missing tools, injury or environmental hazards. This does not itself heal damage."
+  },
+  {
+    "name": "Commanding Presence",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 1,
+    "summary": "Gain attention and address distracted or disorderly groups.",
+    "tags": [
+      "Social",
+      "Support"
+    ],
+    "desc": "**Prerequisites:** Presence •••\n\nAutomatically gain the attention of a group where reasonable. Gain +2 dice on appropriate rolls when addressing a distracted, distressed or disorderly group. This does not compel obedience."
+  },
+  {
+    "name": "Contacts",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 5,
+    "summary": "Use informational contacts in specific spheres.",
+    "tags": [
+      "Social",
+      "Investigation",
+      "Resources"
+    ],
+    "desc": "Each dot represents a distinct contact in a specific sphere or organisation who provides information, not services. Roll Manipulation + an appropriate Social Skill with modifiers from -3 to +3 based on relationship and difficulty. Successful rolls can discover another character’s Social Merits or relevant Conditions. Contacts cannot exceed five dots and are subject to opposition from Allies or Status."
+  },
+  {
+    "name": "Counterattack",
+    "rating": 3,
+    "min_rating": 3,
+    "max_rating": 3,
+    "summary": "Once per scene, retaliate reflexively against a missed close attack.",
+    "tags": [
+      "Combat",
+      "Damage"
+    ],
+    "desc": "**Prerequisites:** Dexterity •••, and (Brawl ••• or Weaponry •••)\n\nOnce per scene, when an opponent within reach fails a close attack against you, spend 1 Willpower to make a reflexive close attack against that opponent. A counterattack cannot trigger another counterattack, and the same incoming attack cannot trigger both this Merit and another automatic retaliation such as Defensive Jab.",
+    "trackers": [
+      {
+        "key": "counterattack_retaliate",
+        "label": "Counterattack",
+        "unlock_rating": 3,
+        "uses": 1,
+        "reset": "scene"
+      }
+    ]
+  },
+  {
+    "name": "Counterspell",
+    "rating": 2,
+    "min_rating": 2,
+    "max_rating": 2,
+    "summary": "Reflexively interrupt a perceived magical action once per scene.",
+    "tags": [
+      "Magic",
+      "Control",
+      "Defence"
+    ],
+    "desc": "**Prerequisites:** Control ••, Disjunction ••\n\nOnce per scene, when you perceive another character performing a magical action, spend 1 Willpower to attempt to interfere reflexively. Make an appropriate magical action using Disjunction, contested by the opposing magical action. If you achieve more successes, the opposing action fails. You must be capable of perceiving and interfering with the magic. This does not affect abilities that cannot reasonably be interrupted.",
+    "trackers": [
+      {
+        "key": "counterspell_interrupt",
+        "label": "Counterspell",
+        "unlock_rating": 2,
+        "uses": 1,
+        "reset": "scene"
+      }
+    ]
+  },
+  {
+    "name": "Crack Driver",
+    "rating": 2,
+    "min_rating": 2,
+    "max_rating": 3,
+    "summary": "Gain enhanced driving and reflexive vehicle control.",
+    "tags": [
+      "Exploration",
+      "Combat",
+      "Utility"
+    ],
+    "desc": "**Prerequisites:** Drive •••\n\nYour character is an exceptionally skilled operator of vehicles appropriate to the setting. Available ratings are two or three dots.\n\n**•• Steady Driver:** When focusing solely on driving, add Composure to Drive rolls. Attempts to disable the vehicle suffer a penalty equal to Composure.\n\n**••• Quick Response:** Once per turn, take a Drive action reflexively.",
+    "trackers": [
+      {
+        "key": "crack_driver_quick_response",
+        "label": "Quick Response",
+        "unlock_rating": 3,
+        "uses": 1,
+        "reset": "turn"
+      }
+    ],
+    "allowed_ratings": [
+      2,
+      3
+    ]
+  },
+  {
+    "name": "Direction Sense",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 1,
+    "summary": "Always know your direction and navigate without ordinary penalties.",
+    "tags": [
+      "Exploration",
+      "Utility"
+    ],
+    "desc": "Your character always knows which direction they face, never suffers ordinary navigation penalties and can find their way without a roll unless extraordinary circumstances apply, such as magical interference."
+  },
+  {
+    "name": "Double Jointed",
+    "rating": 2,
+    "min_rating": 2,
+    "max_rating": 2,
+    "summary": "Escape ordinary restraints and resist being overpowered.",
+    "tags": [
+      "Physical",
+      "Utility"
+    ],
+    "desc": "**Prerequisites:** Dexterity •••\n\nAutomatically escape mundane restraints without a roll. When grappled, subtract your Dexterity from an opponent’s rolls to overpower you, provided you are not making aggressive actions."
+  },
+  {
+    "name": "Eidetic Memory",
+    "rating": 2,
+    "min_rating": 2,
+    "max_rating": 2,
+    "summary": "Recall relevant experiences perfectly and gain +2 to complex recall.",
+    "tags": [
+      "Investigation",
+      "Utility"
+    ],
+    "desc": "Automatically recall relevant experiences without a roll. Gain +2 dice on Intelligence + Composure or other appropriate rolls to recall obscure or complex information."
   },
   {
     "name": "Elemental Magic",
@@ -3276,7 +3593,11 @@
     "max_rating": 5,
     "category": "Magical",
     "summary": "Manipulate natural elements.",
-    "tags": ["Magic", "Damage", "Utility"],
+    "tags": [
+      "Magic",
+      "Damage",
+      "Utility"
+    ],
     "desc": "**Prerequisite:** Potency •••\n\nYour character can exert magical control over natural elements, including fire and heat, cold and ice, electricity, air, water, and earth.\n\n**• Minor Influence:** Create tiny, harmless elemental changes. Warm or cool an object slightly, produce sparks, stir water, create a faint breeze, shift loose dirt, or influence a tiny existing flame. These effects cannot deal damage or impose Conditions.\n\n**•• Moderate Influence:** Produce small but useful elemental effects. Light or extinguish a small flame, noticeably chill an object, move a small quantity of water, create a strong localized gust, shift loose earth, or produce a noticeable electrical discharge. These effects cannot directly deal damage.\n\n**••• Greater Influence:** Produce greater but contained effects. Freeze a small surface, shape an ordinary fire, forcefully move loose material, or produce a painful electrical discharge. A direct offensive use can inflict 1 Bashing damage.\n\n**•••• Major Influence:** A direct elemental attack deals Bashing damage equal to successes, with no additional weapon modifier. Instead of damage, an appropriate effect may knock a target Prone or apply a -1 penalty to an appropriate action for one turn.\n\n**••••• Elemental Mastery:** You can manipulate roughly human-sized quantities of appropriate elemental material and maintain particularly difficult effects. Spend 1 Willpower before a direct elemental attack to make its damage Lethal instead of Bashing."
   },
   {
@@ -3286,8 +3607,72 @@
     "max_rating": 4,
     "category": "Magical",
     "summary": "Influence emotions and intentions.",
-    "tags": ["Magic", "Social", "Control"],
+    "tags": [
+      "Magic",
+      "Social",
+      "Control"
+    ],
     "desc": "**Prerequisites:** Control ••, Attunement ••, Empathy •\n\nYour character can magically influence emotions, attitudes, and intentions. Enchantment cannot force someone to knowingly cause themselves serious harm, betray a deeply held conviction, or perform an action completely contrary to their established interests.\n\n**• Emotional Nudge:** Subtly strengthen or weaken an emotion already present in a character. This does not force the target to take any particular action.\n\n**•• Beguile:** Make a magical action contested by the target's Resolve + Composure. On a success, positively or negatively influence the target's attitude towards a person, group, or subject for the remainder of the scene. Appropriate social actions that exploit this altered attitude gain +2 dice.\n\n**••• Suggestion:** Spend 1 Willpower and make a magical action contested by the target's Resolve + Composure. On a success, give the target a brief and reasonable instruction they are magically inclined to follow. This cannot require serious self-harm, significant personal sacrifice, or an action strongly opposed to their Aspirations or established interests.\n\n**•••• Emotional Manipulation:** Spend 1 Willpower and make a magical action contested by the target's Resolve + Composure. On a success, instil a powerful emotion in the target, even if that emotion was not previously present. The target suffers a -2 penalty to actions directly opposed to that emotion for the remainder of the scene."
+  },
+  {
+    "name": "Encyclopedic Knowledge",
+    "rating": 2,
+    "min_rating": 2,
+    "max_rating": 2,
+    "summary": "Recall facts relating to a chosen field of knowledge.",
+    "tags": [
+      "Investigation",
+      "Utility"
+    ],
+    "desc": "Choose a Skill, including a Magical Skill. Your character has extensive factual knowledge about that topic, even without dots in the Skill. Roll Intelligence + Wits when dealing with that field. On success, the Storyteller provides a relevant fact or detail. Your backstory must justify this knowledge."
+  },
+  {
+    "name": "Environmental Adaptation",
+    "rating": 2,
+    "min_rating": 2,
+    "max_rating": 2,
+    "summary": "Endure environmental hardships longer and reduce their penalties.",
+    "tags": [
+      "Exploration",
+      "Defence"
+    ],
+    "desc": "**Prerequisites:** Stamina ••, Survival ••\n\nDouble the duration of exposure to environmental hardships before harm occurs or a resistance roll becomes necessary. Reduce associated environmental action penalties by two, to a minimum of zero. This does not grant immunity. Applies generally rather than being purchased separately for each environment."
+  },
+  {
+    "name": "Eye for the Strange",
+    "rating": 2,
+    "min_rating": 2,
+    "max_rating": 2,
+    "summary": "Identify supernatural involvement and one relevant detail from evidence.",
+    "tags": [
+      "Investigation",
+      "Supernatural"
+    ],
+    "desc": "**Prerequisites:** Wits ••, and (Occult • or Investigation •)\n\nWhen successfully examining evidence with an appropriate Investigation or Occult roll, determine whether supernatural activity was involved and uncover one detail about its nature, method or effect that can reasonably be inferred. This does not directly perceive supernatural phenomena."
+  },
+  {
+    "name": "Fame",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 3,
+    "summary": "Gain social influence through recognition, at the cost of scrutiny.",
+    "tags": [
+      "Social",
+      "Resources"
+    ],
+    "desc": "**Prerequisites:** Cannot have Anonymity\n\nChoose the sphere in which you are known: 1 local or subcultural recognition; 2 regional recognition; 3 global fame within that sphere. Gain +1 die per dot on Social rolls involving those impressed by your fame. Attempts to track or recognise you also gain +1 per dot. You cannot purchase Anonymity."
+  },
+  {
+    "name": "Fighting Finesse",
+    "rating": 2,
+    "min_rating": 2,
+    "max_rating": 2,
+    "summary": "Use Dexterity instead of Strength for a chosen fighting Specialty.",
+    "tags": [
+      "Combat",
+      "Specialty"
+    ],
+    "desc": "**Prerequisites:** Dexterity •••, and a Specialty in Brawl or Weaponry\n\nChoose an existing Brawl or Weaponry Specialty. Substitute Dexterity for Strength when making rolls with that Specialty. Purchase separately for different Specialties."
   },
   {
     "name": "Force",
@@ -3296,8 +3681,25 @@
     "max_rating": 4,
     "category": "Magical",
     "summary": "Move objects and exert kinetic force.",
-    "tags": ["Magic", "Damage", "Control", "Utility"],
+    "tags": [
+      "Magic",
+      "Damage",
+      "Control",
+      "Utility"
+    ],
     "desc": "**Prerequisites:** Potency •• or Strength •••\n\nYour character can exert magical kinetic force without physically touching an object, allowing them to push, pull, lift, or suspend things at a distance.\n\n**• Invisible Hand:** Move extremely light unattended objects such as paper, coins, keys, or utensils over a short distance. Simple unopposed movements do not normally require a roll.\n\n**•• Telekinesis:** Manipulate unattended objects that could comfortably be carried in one hand. Retrieve objects from across a room, open unlocked doors, pull levers, or hold small items suspended.\n\n**••• Kinetic Push:** Exert enough force to noticeably affect a person or move heavier objects. An offensive use can inflict 1 Bashing damage, or push an unwilling target a short distance if the magical action overcomes their resistance.\n\n**•••• Impact:** Manipulate roughly human-sized loads for brief periods. On a successful opposed magical action against a person, choose one of the following:\n\n- Deal Bashing damage equal to successes.\n- Knock the target Prone.\n- Push the target a short distance appropriate to the scene."
+  },
+  {
+    "name": "Giant",
+    "rating": 3,
+    "min_rating": 3,
+    "max_rating": 3,
+    "summary": "Increase Size by one above the adult species baseline.",
+    "tags": [
+      "Physical",
+      "Defence"
+    ],
+    "desc": "**Prerequisites:** Stamina •••\n\nYour character is unusually large for their species. Increase Size by one above the adult species baseline, with the corresponding increase to Health."
   },
   {
     "name": "Glamour",
@@ -3306,8 +3708,301 @@
     "max_rating": 4,
     "category": "Magical",
     "summary": "Create illusions and sensory deceptions.",
-    "tags": ["Magic", "Deception", "Utility"],
+    "tags": [
+      "Magic",
+      "Deception",
+      "Utility"
+    ],
     "desc": "**Prerequisite:** Control ••\n\nYour character can magically manipulate light, appearance, sound, and sensory perception, creating illusions and disguising the appearance of real things. Characters with reason to doubt a Glamour may attempt to see through it with Wits + Composure, contested by the magical action that created it.\n\n**• Trick of the Light:** Create minor sensory alterations. Change colour or brightness, produce a faint sound, cause shadows to move strangely, create harmless light, or alter another similarly insignificant sensory detail.\n\n**•• Simple Illusion:** Create a convincing illusion affecting one sense and no larger than a small object. This could create a false voice, small image, magical light source, or make an object appear to be made from another material.\n\n**••• Deception:** Create a person-sized illusion affecting one sense, or a smaller illusion affecting two senses. When another character acts on false information created by the Glamour, they suffer a -1 penalty to the relevant action.\n\n**•••• Greater Glamour:** Create a convincing person-sized illusion incorporating several senses, or substantially disguise a person or object. Glamour cannot create true invisibility, but when used for concealment it imposes a -2 penalty on attempts to notice or identify the subject. Physical interaction may reveal inconsistencies."
+  },
+  {
+    "name": "Good Time Management",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 1,
+    "summary": "Halve intervals between Extended Action rolls.",
+    "tags": [
+      "Utility",
+      "Crafting",
+      "Ritual"
+    ],
+    "desc": "**Prerequisites:** Academics •• or Science •• or Crafts ••\n\nWhen performing an Extended Action, including a magical ritual, halve the time between rolls unless its interval is explicitly fixed."
+  },
+  {
+    "name": "Hardy",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 3,
+    "summary": "Add rating to relevant physical resistance rolls.",
+    "tags": [
+      "Defence",
+      "Exploration"
+    ],
+    "desc": "**Prerequisites:** Stamina •••\n\nAdd the Merit’s rating to rolls to resist disease, poison, deprivation, unconsciousness and suffocation."
+  },
+  {
+    "name": "Heavy Weapons",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 5,
+    "summary": "Master heavy two-handed weapons and threatening stances.",
+    "tags": [
+      "Combat",
+      "Damage",
+      "Defence"
+    ],
+    "desc": "**Prerequisites:** Stamina •••, Strength •••, Athletics ••, Weaponry ••\n\nYour character is trained in heavy two-handed weapons.\n\n**• Sure Strike:** Reflexively remove three dice from the attack pool, after penalties, to increase the weapon damage rating by one for the turn. Minimum pool zero.\n\n**•• Threat Range:** If stationary and not Dodging, one enemy entering your reach per turn suffers 1 Lethal damage and a Defence penalty equal to your weapon’s damage rating for the next turn.\n\n**••• Bring the Pain:** Sacrifice Defence to make a standard attack. Damage dealt imposes an action penalty on the victim’s next turn equal to that damage, capped at three.\n\n**•••• Warding Stance:** Spend 1 Willpower to add the weapon’s damage rating as armour for the turn. Does not protect against Firearms attacks.\n\n**••••• Rending:** Spend 1 Willpower before attacking to inflict one additional Aggravated damage if the attack succeeds. The Willpower does not also add dice to that attack.",
+    "trackers": [
+      {
+        "key": "heavy_weapons_threat_range",
+        "label": "Threat Range",
+        "unlock_rating": 2,
+        "uses": 1,
+        "reset": "turn"
+      }
+    ]
+  },
+  {
+    "name": "Holistic Awareness",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 1,
+    "summary": "Find materials for basic treatment without conventional equipment.",
+    "tags": [
+      "Healing",
+      "Exploration",
+      "Utility"
+    ],
+    "desc": "**Prerequisites:** Medicine • or Survival ••\n\nRoll Wits + Survival to obtain suitable materials for basic medical treatment when conventional equipment is unavailable. The Storyteller determines whether appropriate materials exist in the environment."
+  },
+  {
+    "name": "Improvisation",
+    "rating": 2,
+    "min_rating": 2,
+    "max_rating": 2,
+    "summary": "Reduce penalties from improvised or unsuitable equipment.",
+    "tags": [
+      "Utility",
+      "Crafting"
+    ],
+    "desc": "**Prerequisites:** Wits ••• or Crafts ••• or Synthesis •••\n\nReduce penalties caused by improvised or unsuitable equipment by two, to a minimum of zero, where improvisation is reasonably possible."
+  },
+  {
+    "name": "Infiltrator",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 3,
+    "summary": "Move quietly, identify security openings and infiltrate effectively.",
+    "tags": [
+      "Stealth",
+      "Investigation",
+      "Utility"
+    ],
+    "desc": "**Prerequisites:** Dexterity ••, Stealth ••\n\nYour character specialises in covert access.\n\n**• Silent Movement:** Reduce Stealth penalties caused by noisy or difficult surfaces by two, to a minimum of zero.\n\n**•• Identify Opening:** Once per scene, after successfully observing a guarded location, ask the Storyteller for one opening, blind spot or weakness, if one exists.\n\n**••• Covert Entry:** Once per scene, spend 1 Willpower to treat a Stealth roll for entering, moving through or leaving a restricted location as a rote action.",
+    "trackers": [
+      {
+        "key": "infiltrator_opening",
+        "label": "Identify Opening",
+        "unlock_rating": 2,
+        "uses": 1,
+        "reset": "scene"
+      },
+      {
+        "key": "infiltrator_covert_entry",
+        "label": "Covert Entry",
+        "unlock_rating": 3,
+        "uses": 1,
+        "reset": "scene"
+      }
+    ]
+  },
+  {
+    "name": "Instructor",
+    "rating": 2,
+    "min_rating": 2,
+    "max_rating": 2,
+    "summary": "Contribute an extra success to Teamwork in a chosen Skill.",
+    "tags": [
+      "Support",
+      "Utility",
+      "Professional"
+    ],
+    "desc": "**Prerequisites:** Expression ••, and the chosen Skill •••\n\nChoose a Skill in which your character has at least three dots, including Magical Skills. When successfully contributing as a secondary participant in a Teamwork action involving the selected Skill, add one automatic success to your contribution. Purchase separately for different Skills."
+  },
+  {
+    "name": "Iron Will",
+    "rating": 2,
+    "min_rating": 2,
+    "max_rating": 2,
+    "summary": "Use Resolve as the Willpower bonus against social influence.",
+    "tags": [
+      "Social",
+      "Defence"
+    ],
+    "desc": "**Prerequisites:** Resolve •••\n\nWhen spending Willpower to contest or resist social influence, use your Resolve rating instead of the ordinary Willpower dice bonus. For a contested action, the resistance roll also gains 8-again."
+  },
+  {
+    "name": "Language",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 1,
+    "summary": "Gain fluency in one additional language.",
+    "tags": [
+      "Social",
+      "Utility"
+    ],
+    "desc": "Your character can speak, read and write fluently in one chosen language beyond their native tongue. Each purchase grants a different language."
+  },
+  {
+    "name": "Library",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 3,
+    "summary": "Add Library rating to related Extended Action rolls.",
+    "tags": [
+      "Investigation",
+      "Resources",
+      "Utility"
+    ],
+    "desc": "Choose a Mental or Magical Skill. Your character has access to extensive knowledge and resources relating to that Skill. Add this Library’s rating to Extended Action rolls involving the chosen Skill where access to the Library is relevant. Other characters may use it with your permission. Purchase separately for different Skills."
+  },
+  {
+    "name": "Light Weapons",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 3,
+    "summary": "Trade damage or Defence for speed and exploit feints.",
+    "tags": [
+      "Combat",
+      "Damage",
+      "Defence"
+    ],
+    "desc": "**Prerequisites:** (Wits ••• or Fighting Finesse ••), Dexterity •••, Athletics ••, Weaponry ••\n\nYour character specialises in small, one-handed weapons with a damage rating of two or lower.\n\n**• Rapidity:** Sacrifice weapon damage for the turn to add Weaponry to Initiative. The weapon counts as +0 damage for the turn.\n\n**•• Thrust:** Trade Defence one-for-one for attack dice. Cannot be used after Defence has been used earlier in the turn, or with an all-out attack.\n\n**••• Feint:** On a successful attack, deal no damage. Your next attack against that target by the end of your next turn ignores up to three points of Defence and deals two additional damage if successful."
+  },
+  {
+    "name": "Marksmanship",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 4,
+    "summary": "Improve aiming, called shots and firing from concealment.",
+    "tags": [
+      "Combat",
+      "Damage",
+      "Stealth"
+    ],
+    "desc": "**Prerequisites:** (Composure ••• or Resolve •••), and (Firearms •• or Weaponry ••)\n\nYour character has mastered precise ranged weapons. Use the relevant Skill, with at least two dots in that Skill. These manoeuvres require aiming and sacrificing Defence for the turn.\n\n**• Through the Crosshairs:** Maximum aiming bonus becomes the higher of Composure or Resolve plus the relevant ranged weapon Skill, rather than the ordinary +3.\n\n**•• Precision Shot:** For a called shot, reduce weapon damage by one for each point of called-shot penalty removed.\n\n**••• A Shot Rings Out:** Shoot into crowds without risk of accidentally hitting unintended targets; a miss goes wide.\n\n**•••• Ghost:** Apply the relevant ranged weapon Skill rating as a penalty to rolls to notice or investigate your vantage point."
+  },
+  {
+    "name": "Martial Arts",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 5,
+    "summary": "Master unarmed precision, Defence and damaging strikes.",
+    "tags": [
+      "Combat",
+      "Defence",
+      "Damage"
+    ],
+    "desc": "**Prerequisites:** Resolve •••, Dexterity •••, Athletics ••, Brawl ••\n\nYour character is skilled in unarmed martial arts.\n\n**• Focused Attack:** Reduce called-shot penalties by one and ignore one point of armour.\n\n**•• Defensive Strike:** Add one or two points to Defence and subtract the same amount from your attack roll. Cannot be used with Dodge.\n\n**••• Whirlwind Strike:** While Defence is active, deal 1 Bashing damage to each enemy within reach each turn they remain close. Spend 1 Willpower to increase this to 2 Bashing for one turn.\n\n**•••• The Hand as Weapon:** Your unarmed strikes deal Lethal damage.\n\n**••••• The Touch of Death:** Your strikes count as weapons with a damage rating of 2."
+  },
+  {
+    "name": "Meditative Mind",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 4,
+    "summary": "Improve meditation and its benefits.",
+    "tags": [
+      "Utility",
+      "Mental"
+    ],
+    "desc": "Your character gains increased benefits from meditation. Available ratings are one, two or four dots; the higher ratings retain the earlier benefits.\n\n**• Meditative Focus:** Ignore environmental penalties and wound penalties while meditating.\n\n**•• Inner Calm:** After successful meditation, gain +3 dice on Resolve + Composure rolls for the rest of the day.\n\n**•••• Deep Meditation:** A single success is sufficient to gain the daily meditation benefits instead of the usual four.",
+    "allowed_ratings": [
+      1,
+      2,
+      4
+    ]
+  },
+  {
+    "name": "Mental Communication",
+    "rating": 2,
+    "min_rating": 2,
+    "max_rating": 2,
+    "summary": "Communicate mentally with a willing individual in sight.",
+    "tags": [
+      "Magic",
+      "Social",
+      "Utility"
+    ],
+    "desc": "**Prerequisites:** Control ••, Attunement ••\n\nYour character can communicate mentally with a willing individual within sight. Neither participant can read the other’s thoughts."
+  },
+  {
+    "name": "Mental Fortitude",
+    "rating": 2,
+    "min_rating": 2,
+    "max_rating": 2,
+    "summary": "Reduce psychological dice penalties by two.",
+    "tags": [
+      "Defence",
+      "Mental"
+    ],
+    "desc": "**Prerequisites:** Composure ••• or Fortitude •••\n\nReduce dice penalties caused by fear, panic or psychological distress by two, to a minimum of zero. Examples include penalties associated with Shaken, Spooked or Broken. This does not remove Conditions or grant a bonus to resist supernatural effects."
+  },
+  {
+    "name": "Mentor",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 5,
+    "summary": "Receive guidance and favours from a mentor.",
+    "tags": [
+      "Social",
+      "Resources",
+      "Support"
+    ],
+    "desc": "Choose a mentor and three Skills they can assist with. Once per session, request a favour involving those Skills or resources. The mentor’s effective successes equal the rating. They may act independently to help you and expect favours in return, with higher-rated mentors demanding more significant favours.",
+    "trackers": [
+      {
+        "key": "mentor_session_favour",
+        "label": "Mentor favour (reset each session)",
+        "unlock_rating": 1,
+        "uses": 1,
+        "reset": "manual"
+      }
+    ]
+  },
+  {
+    "name": "Methodical",
+    "rating": 2,
+    "min_rating": 2,
+    "max_rating": 2,
+    "summary": "Reroll one failed Extended Action roll.",
+    "tags": [
+      "Utility",
+      "Crafting",
+      "Ritual"
+    ],
+    "desc": "**Prerequisites:** Intelligence •• or Resolve ••• or Fortitude •••\n\nOnce per Extended Action, reroll a failed roll and accept the second result.",
+    "trackers": [
+      {
+        "key": "methodical_extended_reroll",
+        "label": "Reroll (reset each Extended Action)",
+        "unlock_rating": 2,
+        "uses": 1,
+        "reset": "manual"
+      }
+    ]
+  },
+  {
+    "name": "Minor Imbuement",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 3,
+    "summary": "Give objects minor, conditional or longer-lasting magical properties.",
+    "tags": [
+      "Magic",
+      "Crafting",
+      "Utility"
+    ],
+    "desc": "**Prerequisites:** Infusion ••, Crafts •\n\nTemporarily imbue ordinary objects with minor magical properties. Each object may hold only one imbuement from this Merit at a time. Imbuements cannot directly inflict damage, improve equipment ratings or perform complex independent actions. The following examples are illustrative rather than exhaustive.\n\n**• Minor Property:** Imbue a touched object with a harmless magical property for the remainder of the scene. Examples: a stone that glows enough to illuminate a room; a comfortably warm blanket; a container that keeps its contents cool; an object emitting a scent or quiet repetitive sound; a surface that changes colour.\n\n**•• Conditional Imbuement:** Imbue an object with a minor property that activates when a simple specified physical condition is met. Examples: a bell rings when a chest opens; a handle glows when touched; a marker changes colour when moved; a stone lights up in darkness; a container sounds when contents are removed.\n\n**••• Lasting Imbuement:** Spend 1 Willpower to extend a minor or conditional imbuement until the end of the chapter instead of the scene. Examples: a chapter-long light source, an overnight alarm within the chapter’s duration, or supplies kept cool during a journey lasting no longer than the chapter."
   },
   {
     "name": "Nature Magic",
@@ -3316,8 +4011,220 @@
     "max_rating": 5,
     "category": "Magical",
     "summary": "Communicate with animals and manipulate plants.",
-    "tags": ["Magic", "Control", "Exploration"],
+    "tags": [
+      "Magic",
+      "Control",
+      "Exploration"
+    ],
     "desc": "**Prerequisites:** Attunement ••, and either Animal Ken • or Survival •\n\nYour character possesses a supernatural connection to plants and mundane animals, allowing them to communicate with, influence, and manipulate living nature. Nature Magic does not control elemental forces such as fire, stone, or water.\n\n**• Green Sense:** Sense the health and condition of nearby plants and the broad emotional state of mundane animals. Recognize whether a plant is diseased, dying, poisoned, or flourishing. Gain +2 dice on appropriate Animal Ken or Survival rolls involving living plants or animals.\n\n**•• Natural Communion:** Communicate simple intentions, emotions, and questions to mundane animals and understand their responses. You may also rapidly encourage the growth of small plants, including germinating viable seeds.\n\n**••• Wild Growth:** Rapidly manipulate existing vegetation, creating dense growth, thorns, vines, or roots. A successful offensive magical action can inflict 1 Bashing damage or impose a -2 penalty on a target's movement-related actions for one turn.\n\nAlternatively, gain +2 dice on Animal Ken rolls made to persuade a mundane animal to perform an action it would ordinarily be willing to undertake.\n\n**•••• Bind and Command:** Use existing vegetation to restrain a single target through a successful magical action. The target remains restrained until they succeed on a Strength + Athletics roll meeting the successes of the original magical action.\n\nAlternatively, gain +2 dice on Animal Ken rolls made to command a mundane animal, even if the animal would not ordinarily be willing to perform the action. On a successful roll, the animal follows your commands for the remainder of the scene.\n\nThis may include attacking, defending, following, scouting, or retrieving an object. Your character may only command one animal at a time. Commanding another animal releases the previous one. An animal cannot be commanded to perform a knowingly suicidal action.\n\n**••••• Nature's Dominion:** Spend 1 Willpower to rapidly transform existing vegetation across a localized area, creating difficult terrain, living cover, or barriers of tangled growth.\n\nAlternatively, spend 1 Willpower to extend your Bind and Command ability to a small group of mundane animals. Make a single Animal Ken roll with the existing +2 bonus. On a success, the animals perform a shared task for the remainder of the scene.\n\n**Bonus stacking:** The +2 dice bonuses at the first, third and fourth dots are not intended to stack with one another when performing the same action."
+  },
+  {
+    "name": "Negotiator",
+    "rating": 2,
+    "min_rating": 2,
+    "max_rating": 2,
+    "summary": "Gain +2 when negotiating mutually beneficial agreements.",
+    "tags": [
+      "Social"
+    ],
+    "desc": "**Prerequisites:** Persuasion •••\n\nGain +2 dice on appropriate Persuasion rolls when negotiating a mutually beneficial agreement between willing participants. Does not apply to coercion or deception."
+  },
+  {
+    "name": "Parkour",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 5,
+    "summary": "Master running, climbing, falling and foot chases.",
+    "tags": [
+      "Exploration",
+      "Movement",
+      "Utility"
+    ],
+    "desc": "**Prerequisites:** Dexterity •••, Athletics ••\n\nYour character is skilled in free running and agile movement.\n\n**• Flow:** Reduce the successes required in foot chases by your Parkour rating, to a minimum of one. Ignore environmental penalties to Athletics rolls equal to your Parkour rating.\n\n**•• Cat Leap:** When able to control your landing, reduce Bashing damage from falling by your Parkour rating, to a minimum of zero. This does not reduce Lethal or Aggravated falling damage.\n\n**••• Wall Run:** Instantly scale 10 feet plus 5 feet per Athletics dot on a suitable surface without rolling.\n\n**•••• Expert Traceur:** Spend 1 Willpower to treat an Athletics roll for running, jumping or climbing as a rote action. You cannot apply Defence that turn.\n\n**••••• Freeflow:** Once per turn, perform an Athletics action for running, jumping or climbing reflexively. In a foot chase, spend 1 Willpower for three automatic successes instead of the ordinary Willpower dice bonus. This does not grant additional attacks or unrestricted movement.",
+    "trackers": [
+      {
+        "key": "parkour_freeflow",
+        "label": "Freeflow",
+        "unlock_rating": 5,
+        "uses": 1,
+        "reset": "turn"
+      }
+    ]
+  },
+  {
+    "name": "Physical Alteration",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 3,
+    "summary": "Change appearance, develop a task-specific adaptation or impersonate another person.",
+    "tags": [
+      "Magic",
+      "Stealth",
+      "Exploration",
+      "Utility"
+    ],
+    "desc": "**Prerequisites:** Fortitude ••, Synthesis •\n\nYour character can magically manipulate their own physical appearance and biological characteristics.\n\n**• Alter Appearance:** Perform an instant action to change minor physical characteristics, such as hair colour, skin pigmentation, eye colour, minor facial features or voice, for the remainder of the scene. Gain +2 dice on appropriate Subterfuge rolls to disguise your identity. This does not allow precise impersonation or alter fingerprints, significant facial structure, height or build.\n\n**•• Biological Adaptation:** Spend 1 Willpower and perform an instant action to develop a physical adaptation suited to a particular task or environmental challenge. Gain +2 dice on rolls where the chosen biological adaptation provides a direct physical or sensory advantage for the remainder of the scene. The player describes the adaptation and the Storyteller determines its applications. Only one may be active at a time; activating another replaces it and costs another Willpower. Adaptations cannot directly alter Attributes, Skills or derived Traits, grant additional attacks, natural weapons, armour or entirely new movement capabilities such as flight.\n\n**••• Transformation:** Spend 1 Willpower and perform an instant action to substantially alter your physical appearance for the remainder of the scene, including facial structure, apparent age, height, build, voice and fingerprints within reasonable humanoid limits. Gain +3 dice on appropriate Subterfuge rolls to conceal your identity or impersonate a person whose appearance you know. This replaces rather than stacks with Alter Appearance’s +2. Size, Attributes and derived Traits are unchanged; clothing and equipment are unaffected. You do not gain the other person’s memories, knowledge, Skills, supernatural abilities or mannerisms."
+  },
+  {
+    "name": "Physician",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 2,
+    "summary": "Improve First Aid and shorten natural Lethal recovery through care.",
+    "tags": [
+      "Healing",
+      "Support"
+    ],
+    "desc": "**Prerequisites:** Intelligence ••, Medicine •••\n\nYour character is trained in medical treatment.\n\n**• Effective Treatment:** A successful First Aid action that restores Bashing damage restores two points instead of one.\n\n**•• Medical Care:** With regular appropriate medical care, halve the patient’s natural Lethal recovery time."
+  },
+  {
+    "name": "Powerful Build",
+    "rating": 2,
+    "min_rating": 2,
+    "max_rating": 2,
+    "summary": "Improve lifting, carrying and feats of physical power.",
+    "tags": [
+      "Physical",
+      "Utility"
+    ],
+    "desc": "**Prerequisites:** Strength •••\n\nTreat Strength as one higher for lifting and carrying capacity. Gain +2 dice on appropriate feats of strength involving inanimate objects. This does not increase attack pools, damage, Speed or other derived Traits."
+  },
+  {
+    "name": "Professional Training",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 5,
+    "summary": "Gain profession-related Contacts, Asset Skills and advanced dice qualities.",
+    "tags": [
+      "Professional",
+      "Utility",
+      "Social"
+    ],
+    "desc": "Choose a profession and two relevant Asset Skills, which may include Magical Skills. Higher ratings retain earlier benefits.\n\n**• Networking:** Gain two dots of Contacts relevant to the profession.\n\n**•• Continuing Education:** Rolls using Asset Skills gain the 9-again quality.\n\n**••• Breadth of Knowledge:** Choose a third Asset Skill and gain two Specialties in Asset Skills.\n\n**•••• On-the-Job Training:** Gain one dot in an Asset Skill. Whenever you subsequently purchase an Asset Skill dot, earn one Beat.\n\n**••••• The Routine:** Spend 1 Willpower to treat an Asset Skill roll as a rote action, rerolling failed dice once."
+  },
+  {
+    "name": "Protective Instinct",
+    "rating": 2,
+    "min_rating": 2,
+    "max_rating": 2,
+    "summary": "Intercept an adjacent ally’s incoming attack.",
+    "tags": [
+      "Combat",
+      "Defence",
+      "Support"
+    ],
+    "desc": "**Prerequisites:** Wits ••, Athletics ••\n\nOnce per turn, spend 1 Willpower before an incoming attack is rolled to intercept an attack against an adjacent ally, where physically possible. You become the target and use your own Defence and armour.",
+    "trackers": [
+      {
+        "key": "protective_instinct_intercept",
+        "label": "Intercept attack",
+        "unlock_rating": 2,
+        "uses": 1,
+        "reset": "turn"
+      }
+    ]
+  },
+  {
+    "name": "Psychometry",
+    "rating": 2,
+    "min_rating": 2,
+    "max_rating": 2,
+    "summary": "Perceive a significant past impression from a touched object.",
+    "tags": [
+      "Magic",
+      "Investigation"
+    ],
+    "desc": "**Prerequisites:** Sensing ••, Attunement •\n\nBy touching an object and performing a successful magical action, perceive an impression of a significant past event associated with it. The impression is fragmentary and does not necessarily reveal the identities of those involved."
+  },
+  {
+    "name": "Quick Draw",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 1,
+    "summary": "Retrieve accessible equipment reflexively once per turn.",
+    "tags": [
+      "Combat",
+      "Utility"
+    ],
+    "desc": "**Prerequisites:** Wits ••• or Dexterity •••\n\nOnce per turn, reflexively retrieve a weapon, tool or other accessible piece of equipment when physically possible. This does not allow inaccessible items to be retrieved or reduce the time required to use them.",
+    "trackers": [
+      {
+        "key": "quick_draw_retrieve",
+        "label": "Quick Draw",
+        "unlock_rating": 1,
+        "uses": 1,
+        "reset": "turn"
+      }
+    ]
+  },
+  {
+    "name": "Quick Recovery",
+    "rating": 2,
+    "min_rating": 2,
+    "max_rating": 2,
+    "summary": "Halve natural Bashing recovery time.",
+    "tags": [
+      "Healing",
+      "Physical"
+    ],
+    "desc": "**Prerequisites:** Stamina •••\n\nHalve the time required to recover Bashing damage naturally. This does not affect Lethal or Aggravated recovery or magical or medical healing."
+  },
+  {
+    "name": "Read the Room",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 1,
+    "summary": "Gain an insight into social atmosphere or group dynamics.",
+    "tags": [
+      "Social",
+      "Investigation"
+    ],
+    "desc": "**Prerequisites:** Empathy ••\n\nOn a successful appropriate roll, gain one insight into the atmosphere or dynamics of a group or social situation. This does not reveal thoughts or automatically detect lies."
+  },
+  {
+    "name": "Relentless",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 1,
+    "summary": "Opponents need two additional successes in chases.",
+    "tags": [
+      "Exploration",
+      "Movement"
+    ],
+    "desc": "**Prerequisites:** Athletics ••, Stamina •••\n\nIn a chase, opponents must obtain two additional successes beyond the normal threshold to catch or escape your character."
+  },
+  {
+    "name": "Repair Specialist",
+    "rating": 2,
+    "min_rating": 2,
+    "max_rating": 2,
+    "summary": "Identify mechanical faults and repair equipment more efficiently.",
+    "tags": [
+      "Crafting",
+      "Utility"
+    ],
+    "desc": "**Prerequisites:** Crafts •• or Drive •••\n\nEach successful roll in an Extended Action to repair equipment gains one additional success. Automatically identify ordinary mechanical faults when performing an appropriate inspection of familiar equipment."
+  },
+  {
+    "name": "Resources",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 5,
+    "summary": "Use disposable wealth to obtain equipment and services.",
+    "tags": [
+      "Resources",
+      "Utility"
+    ],
+    "desc": "Ratings indicate increasing disposable wealth: 1 small extra money; 2 middle-class income; 3 upper-middle-class or well-off; 4 wealthy; 5 extremely wealthy. Once per chapter, procure an item with Availability equal to or lower than Resources. Obtaining an item one Availability above Resources reduces Resources by one for a month. Items two Availability below Resources may be purchased without limit, within reason.",
+    "trackers": [
+      {
+        "key": "resources_chapter_purchase",
+        "label": "Chapter purchase",
+        "unlock_rating": 1,
+        "uses": 1,
+        "reset": "chapter"
+      }
+    ]
   },
   {
     "name": "Restoration",
@@ -3326,8 +4233,25 @@
     "max_rating": 4,
     "category": "Magical",
     "summary": "Heal injuries and alleviate exhaustion.",
-    "tags": ["Magic", "Healing", "Support"],
+    "tags": [
+      "Magic",
+      "Healing",
+      "Support"
+    ],
     "desc": "**Prerequisites:** Fortitude ••, Infusion ••, Medicine •\n\nYour character can channel magic into a living body to stabilize injuries and accelerate its natural healing processes. Restoration cannot regrow lost body parts, reverse death, heal Aggravated damage, or instantly eliminate serious illnesses.\n\n**• Healing Touch:** Gain +2 dice on Medicine rolls to perform First Aid or stabilize an injured character while using Restoration as part of the treatment.\n\n**•• Mend:** With at least one minute of uninterrupted treatment, heal 1 Bashing damage. A character can benefit from Mend only once per scene. No roll is required.\n\n**••• Revitalize:** Spend 1 Willpower to reduce a character's wound penalties by 1 for the remainder of the scene. Alternatively, suppress the mechanical effects of ordinary physical exhaustion for the remainder of the scene. This does not remove the underlying damage or exhaustion. No roll is required.\n\n**•••• Restore:** With ten minutes of uninterrupted treatment, spend 1 Willpower to heal 1 Lethal damage. A character can benefit from Restore only once per chapter. No roll is required."
+  },
+  {
+    "name": "Retainer",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 5,
+    "summary": "Gain a loyal assistant with rating-based dice pools.",
+    "tags": [
+      "Social",
+      "Resources",
+      "Support"
+    ],
+    "desc": "Your character has a loyal assistant or follower. Rating 1 is a simple helper; 3 is a professional; 5 is a top-tier expert. For actions within their specialty, use twice the Merit rating as the dice pool. For other actions use the rating itself. This Merit can be purchased multiple times for separate retainers."
   },
   {
     "name": "Ritual Adept",
@@ -3336,7 +4260,11 @@
     "max_rating": 3,
     "category": "Magical",
     "summary": "Improve extended magical rituals.",
-    "tags": ["Magic", "Ritual", "Utility"],
+    "tags": [
+      "Magic",
+      "Ritual",
+      "Utility"
+    ],
     "trackers": [
       {
         "key": "ritual_adept_salvage_working",
@@ -3356,13 +4284,204 @@
     "desc": "**Prerequisites:** Arcana ••, Ritual ••\n\nYour character has extensive training in structured magical rituals and understands how to maintain complicated workings over long periods. This Merit applies only to magical Rituals performed as Extended Actions.\n\n**• Careful Preparation:** When beginning a magical Ritual with appropriate tools, time, and components, gain +1 die on the first roll of the Extended Action.\n\n**•• Salvage the Working:** Once per Ritual, when you fail an Extended Action roll and choose to take a Condition rather than abandon the action, you do not lose your accumulated successes. All other consequences still apply.\n\n**••• Practiced Working:** Once per Ritual, spend 1 Willpower before making a roll to treat that roll as a rote action, allowing you to reroll failed dice once."
   },
   {
+    "name": "Safe Place",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 5,
+    "summary": "Secure a location with Initiative and intrusion benefits.",
+    "tags": [
+      "Resources",
+      "Defence"
+    ],
+    "desc": "Gain an Initiative bonus equal to the Merit rating inside your Safe Place. Attempts to breach it suffer a penalty equal to the rating. With Crafts 1 or higher, the Safe Place may have traps that deal Lethal damage up to its rating; avoid them with Dexterity + Larceny penalised by the Safe Place rating. Multiple characters may pool dots into one Safe Place."
+  },
+  {
+    "name": "Security Specialist",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 2,
+    "summary": "Identify and circumvent conventional or magical security.",
+    "tags": [
+      "Investigation",
+      "Stealth",
+      "Utility"
+    ],
+    "desc": "**Prerequisites:** Wits ••, and (Larceny •• or Disjunction ••)\n\nYour character understands conventional or magical security mechanisms. Use the appropriate Skill for the mechanism involved.\n\n**• Security Assessment:** Gain +2 dice on appropriate rolls to identify security measures, traps and weaknesses, including magical security mechanisms.\n\n**•• Circumvention:** Reduce penalties from complex locks, traps and conventional or magical security mechanisms by two when attempting to bypass or disable them."
+  },
+  {
+    "name": "Silver Tongue",
+    "rating": 2,
+    "min_rating": 2,
+    "max_rating": 2,
+    "summary": "Gain +2 when responding to unexpected social challenges.",
+    "tags": [
+      "Social",
+      "Deception"
+    ],
+    "desc": "**Prerequisites:** Manipulation ••, Wits ••\n\nGain +2 dice on appropriate Persuasion or Subterfuge rolls when responding to unexpected questions, challenges or accusations without preparation. This does not apply to speeches, rehearsed lies or ordinary negotiations."
+  },
+  {
+    "name": "Small-Framed",
+    "rating": 2,
+    "min_rating": 2,
+    "max_rating": 2,
+    "summary": "Reduce Size by one and gain +2 where being smaller helps.",
+    "tags": [
+      "Physical",
+      "Stealth",
+      "Utility"
+    ],
+    "desc": "**Prerequisites:** Stamina •••\n\nYour character is unusually small for their species. Reduce Size by one below the adult species baseline, with the corresponding decrease to Health. Gain +2 dice to hide, go unnoticed or perform other actions where being smaller is a genuine advantage."
+  },
+  {
+    "name": "Social Chameleon",
+    "rating": 2,
+    "min_rating": 2,
+    "max_rating": 2,
+    "summary": "Blend into reasonable social gatherings and resist being identified as an outsider.",
+    "tags": [
+      "Social",
+      "Stealth",
+      "Deception"
+    ],
+    "desc": "**Prerequisites:** Socialize ••\n\nBlend into a social gathering without a roll where it is reasonable to do so. Attempts to identify you as an outsider suffer a penalty equal to Socialize. This does not grant access to restricted areas or allow impersonation of a specific person."
+  },
+  {
+    "name": "Spirit Sight",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 2,
+    "summary": "Perceive and communicate with spiritual entities.",
+    "tags": [
+      "Magic",
+      "Supernatural",
+      "Investigation"
+    ],
+    "desc": "**Prerequisites:** Sensing ••\n\nYour character possesses an unusual connection to spiritual and incorporeal entities.\n\n**• Spirit Sight:** Perceive nearby spiritual or incorporeal entities that would ordinarily be invisible. This does not automatically reveal their nature, intentions or capabilities.\n\n**•• Spirit Communion:** Communicate with spiritual entities you can perceive, even when they cannot ordinarily communicate with the physical world. This does not compel a response, cooperation or truthfulness."
+  },
+  {
+    "name": "Staff",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 5,
+    "summary": "Employ assistants for routine non-contested tasks.",
+    "tags": [
+      "Social",
+      "Resources",
+      "Support"
+    ],
+    "desc": "For each dot, choose one type of assistant and one Skill they specialise in. Staff actions automatically gain one success for non-contested tasks using that Skill. Staff are not useful for contested actions but guarantee routine successes for minor tasks."
+  },
+  {
+    "name": "Staff Fighting",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 4,
+    "summary": "Master staff grips, disarming, defensive vaults and sweeping attacks.",
+    "tags": [
+      "Combat",
+      "Defence",
+      "Damage"
+    ],
+    "desc": "**Prerequisites:** Strength ••, Dexterity •••, Weaponry ••\n\nYour character specialises in staff-like weapons.\n\n**• Short Grip:** Gain +1 die to attack rolls, but lose the staff’s +1 Defence bonus. Change grip reflexively once per turn.\n\n**•• Thwack Weapon:** Contest Strength + Weaponry against the opponent’s Strength + Athletics. Winning disarms the opponent. On an exceptional success the weapon flies a number of metres equal to your successes.\n\n**••• Vaulting Defence:** Spend 1 Willpower to add Weaponry to Defence against one attack, once per turn.\n\n**•••• Tornado Strike:** Spend 1 Willpower and an instant action to make separate attacks against up to three targets within reach. No additional multi-target penalty applies.",
+    "trackers": [
+      {
+        "key": "staff_fighting_grip",
+        "label": "Change grip",
+        "unlock_rating": 1,
+        "uses": 1,
+        "reset": "turn"
+      },
+      {
+        "key": "staff_fighting_vault",
+        "label": "Vaulting Defence",
+        "unlock_rating": 3,
+        "uses": 1,
+        "reset": "turn"
+      }
+    ]
+  },
+  {
+    "name": "Status",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 5,
+    "summary": "Gain organisational rank, influence and access.",
+    "tags": [
+      "Social",
+      "Resources"
+    ],
+    "desc": "Choose an organisation. Rating 1 indicates basic membership or respect; 3 authority to command; 5 leadership or high influence. Add rating to relevant Social rolls within the organisation and gain access to its resources, subject to protocols. Once per chapter, block another Merit lower than your Status if appropriate. Neglecting duties may temporarily remove access to Status.",
+    "trackers": [
+      {
+        "key": "status_block_merit",
+        "label": "Block another Merit",
+        "unlock_rating": 1,
+        "uses": 1,
+        "reset": "chapter"
+      }
+    ]
+  },
+  {
+    "name": "Striking Looks",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 2,
+    "summary": "Gain a bonus when appearance influences Social actions.",
+    "tags": [
+      "Social"
+    ],
+    "desc": "Gain +1 die at rating one or +2 dice at rating two on relevant Social rolls influenced by appearance, including Expression, Intimidation, Persuasion or Subterfuge. Attempts to notice or identify your character gain +1 die, and unwanted attention may cause complications."
+  },
+  {
+    "name": "Thrown Weapons",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 3,
+    "summary": "Reduce thrown-weapon range and called-shot penalties.",
+    "tags": [
+      "Combat",
+      "Damage"
+    ],
+    "desc": "**Prerequisites:** Dexterity •••, and (Athletics •• or Weaponry ••)\n\nYour character is skilled in throwing weapons accurately.\n\n**• Range Control:** Reduce range penalties for thrown weapons by one.\n\n**•• Precision Throw:** Reduce called-shot penalties with thrown weapons by one.\n\n**••• Deadly Throw:** Spend 1 Willpower to gain 8-again and reduce the called-shot penalty by one additional point."
+  },
+  {
+    "name": "Tracker",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 3,
+    "summary": "Find trails, overcome tracking penalties and interpret evidence.",
+    "tags": [
+      "Exploration",
+      "Investigation"
+    ],
+    "desc": "**Prerequisites:** Wits ••, Survival ••\n\nYour character is experienced in following physical tracks.\n\n**• Trail Sense:** Gain +2 dice to locate or follow physical tracks.\n\n**•• Persistent Trail:** Reduce tracking penalties from weather, terrain or age by two, to a minimum of zero.\n\n**••• Read the Trail:** On a successful roll examining a trail, determine two additional pieces of information about it where the evidence permits."
+  },
+  {
+    "name": "Two-Weapon Fighting",
+    "rating": 1,
+    "min_rating": 1,
+    "max_rating": 4,
+    "summary": "Coordinate two weapons for Defence and multiple attacks.",
+    "tags": [
+      "Combat",
+      "Defence",
+      "Damage"
+    ],
+    "desc": "**Prerequisites:** Wits •••, Weaponry •••, and (Ambidextrous • or Fighting Finesse ••)\n\nYour character fights with a weapon in each hand.\n\n**• Balanced Grip:** Ignore the additional off-hand Initiative penalty if it is equal to or lower than the main weapon’s penalty. The main weapon’s penalty remains.\n\n**•• Protective Striking:** Add the off-hand weapon’s Defence bonus against the first attack each turn, or +1 Defence if it provides no such bonus.\n\n**••• Dual Swipe:** Perform an all-out attack, adding the off-hand weapon’s bonus to the attack roll and reducing the target’s Defence by one.\n\n**•••• Double Strike:** Spend 1 Willpower and an instant action to make separate attacks against two targets within reach. No additional multi-target penalty applies."
+  },
+  {
     "name": "Warding",
     "rating": 1,
     "min_rating": 1,
     "max_rating": 4,
     "category": "Magical",
     "summary": "Protect characters, objects and locations.",
-    "tags": ["Magic", "Defence", "Support"],
+    "tags": [
+      "Magic",
+      "Defence",
+      "Support"
+    ],
     "trackers": [
       {
         "key": "warding_arcane_shield",
@@ -3959,17 +5078,11 @@
   ],
   "_mortal_generation_comment": "mortal_generation: drives Generate Baseline for mortal characters. Edit to change creation spreads.",
   "mortal_generation": {
-    "attribute_spreads": [
-      5,
-      4,
-      3
-    ],
-    "skill_spreads": [
-      11,
-      7,
-      4
-    ],
-    "size": 5
+  "attribute_spreads": [5, 4, 3, 2],
+  "skill_spreads": [11, 7, 4, 3],
+  "size": 5,
+  "specialties": 4,
+  "merit_dots": 10
   },
   "_rank_stats_comment": "rank_stats: per-rank stat ranges for Ephemeral Entity generation. Keys are rank numbers as strings.",
   "rank_stats": {
