@@ -4211,16 +4211,6 @@ function meritSelectionProblem(m,subject,rating){
     if(new Set(chosen).size!==chosen.length){
       return 'Choose distinct Contacts.';
     }
-
-    const existing=contacts.flatMap(x=>
-      Array.from({length:Number(x.rating)||0},(_,i)=>
-        norm(x.subject?.['contact'+(i+1)])
-      ).filter(Boolean)
-    );
-
-    if(chosen.some(v=>existing.includes(v))){
-      return 'This Contact is already owned.';
-    }
   }
 
   if(m.name==='Professional Training'){
@@ -4457,29 +4447,6 @@ function meritApplyTraining(m,subject,rating){
     );
   }
 
-  const newContacts=[
-    norm(subject.contact1),
-    norm(subject.contact2)
-  ];
-
-  const existingContacts=independentContacts.flatMap(x=>
-    Array.from({length:Number(x.rating)||0},(_,i)=>
-      norm(x.subject?.['contact'+(i+1)])
-    )
-  );
-
-  if(existingContacts.some(c=>!c)){
-    throw Error(
-      'Complete the selections for your existing Contacts first.'
-    );
-  }
-
-  if(newContacts.some(c=>existingContacts.includes(c))){
-    throw Error(
-      'A profession-related Contact is already independently owned.'
-    );
-  }
-
   const specialties=rating>=3
     ?[subject.specialty1,subject.specialty2].map(v=>{
       const [sk,sp]=JSON.parse(v);
@@ -4658,9 +4625,22 @@ function decorateMeritSubject(card,m,index){
   }
 
   if(m.grantSource){
-    const notice=document.createElement('div');
-    notice.textContent='Granted by Professional Training';
-    container.append(notice);
+  const notice=document.createElement('div');
+
+  notice.textContent=
+    'Granted by Professional Training — no additional Merit cost.';
+
+  container.append(notice);
+
+  if(m.name==='Contacts'){
+    const nameInput=card.querySelector('.item-name');
+
+    if(nameInput){
+      nameInput.value='Contacts (Training)';
+      nameInput.readOnly=true;
+      nameInput.style.width='20ch';
+    }
+  }
 
     card.querySelectorAll('.item-hd .dot').forEach(dot=>{
       dot.removeAttribute('onclick');
@@ -5770,14 +5750,57 @@ function setGenericRatedRating(sk,i,val,sdKey){
       if(rating===Number(merit.rating))return;
 
       if(meritSelectionSchema(merit)){
+      const fields=meritSelectionFields(merit,rating);
+
+      const previousFields=meritSelectionFields(
+        merit,Number(merit.rating)||1
+      );
+
+      const subject=Object.fromEntries(
+        fields.map(([key])=>[
+          key,merit.subject?.[key]||''
+        ])
+      );
+
+      const newFields=fields.some(([key])=>
+        !previousFields.some(f=>f[0]===key)
+      );
+
+      const missingFields=fields.some(([key,,type])=>{
+        if(!String(subject[key]||'').trim())return true;
+
+        if(type==='text')return false;
+
+        return !meritSelectionOptions(type,subject)
+          .some(([value])=>value===subject[key]);
+      });
+
+      const needsSelection=
+        newFields
+        ||missingFields
+        ||!!meritSelectionProblem(merit,subject,rating)
+        ||(
+          merit.name==='Professional Training'
+          &&!merit.trainingGrants
+        );
+
+      if(needsSelection){
         meritOpenSelection(merit,rating,subject=>{
           meritCommitSelection(merit,rating,subject);
           meritRefresh();
         });
       }else{
-        merit.rating=rating;
-        meritRefresh();
+        try{
+          meritCommitSelection(merit,rating,subject);
+          meritRefresh();
+        }catch(e){
+          showStatus(e.message);
+        }
       }
+    }else{
+      merit.rating=rating;
+      meritRefresh();
+    }
 
       return;
     }

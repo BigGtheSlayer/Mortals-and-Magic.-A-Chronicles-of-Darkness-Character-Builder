@@ -3265,7 +3265,7 @@
       "Social",
       "Resources"
     ],
-    "desc": "Each instance represents a specific group willing to help your character. Rating 1 provides small favours; 3 provides significant influence; 5 provides major influence. Per chapter, request favours up to the Ally’s rating without a roll. To extend influence beyond the rating, roll Manipulation + Persuasion + Allies, penalised by the difficulty of the favour. Success: the favour is granted. Failure: lose one dot of Allies, potentially restored by chapter end. Dramatic failure: the ally turns against you. Exceptional success: do not lose a dot."
+    "desc": "Each instance represents a specific group willing to help your character. Per chapter, request favours up to the Ally’s rating without a roll. To extend influence beyond the rating, roll Manipulation + Persuasion + Allies, penalised by the difficulty of the favour. Success: the favour is granted. Failure: lose one dot of Allies, potentially restored by chapter end. Dramatic failure: the ally turns against you. Exceptional success: do not lose a dot.\n\nThe following are rating benchmarks; ratings two and four fall between them.\n\n**• Small favours**\n\n**••• Significant influence**\n\n**••••• Major influence**"
   },
   {
     "name": "Alternate Identity",
@@ -3322,7 +3322,7 @@
       "Stealth",
       "Social"
     ],
-    "desc": "**Prerequisites:** Cannot have Fame\n\nReduce attempts to trace or locate your character by one die per dot. Your character avoids official and financial records or their setting-appropriate equivalents. You cannot purchase Fame."
+    "desc": "**Prerequisites:** Cannot have Fame\n\nReduce attempts to trace or locate your character by one die per dot. Your character avoids official and financial records or their setting-appropriate equivalents."
   },
   {
     "name": "Appraisal",
@@ -3479,7 +3479,7 @@
       "Investigation",
       "Resources"
     ],
-    "desc": "Each dot represents a distinct contact in a specific sphere or organisation who provides information, not services. Roll Manipulation + an appropriate Social Skill with modifiers from -3 to +3 based on relationship and difficulty. Successful rolls can discover another character’s Social Merits or relevant Conditions. Contacts cannot exceed five dots and are subject to opposition from Allies or Status."
+    "desc": "Each dot represents a contact in a specific sphere or organisation who provides information, not services. Choose distinct contacts within each purchase. Contacts granted by Professional Training may overlap with independently purchased Contacts, but this does not grant a stacking dice bonus. Roll Manipulation + an appropriate Social Skill with modifiers from -3 to +3 based on relationship and difficulty. Successful rolls can discover another character’s Social Merits or relevant Conditions. Contacts cannot exceed five dots in total, including granted dots, and are subject to opposition from Allies or Status."
   },
   {
     "name": "Counterattack",
@@ -3660,7 +3660,7 @@
       "Social",
       "Resources"
     ],
-    "desc": "**Prerequisites:** Cannot have Anonymity\n\nChoose the sphere in which you are known: 1 local or subcultural recognition; 2 regional recognition; 3 global fame within that sphere. Gain +1 die per dot on Social rolls involving those impressed by your fame. Attempts to track or recognise you also gain +1 per dot. You cannot purchase Anonymity."
+    "desc": "**Prerequisites:** Cannot have Anonymity\n\nChoose the sphere in which you are known. Gain +1 die per dot on Social rolls involving those impressed by your fame. Attempts to track or recognise you also gain +1 per dot.\n\n**• Local or subcultural recognition**\n\n**•• Regional recognition**\n\n**••• Global fame within the chosen sphere**"
   },
   {
     "name": "Fighting Finesse",
@@ -4215,7 +4215,7 @@
       "Resources",
       "Utility"
     ],
-    "desc": "Ratings indicate increasing disposable wealth: 1 small extra money; 2 middle-class income; 3 upper-middle-class or well-off; 4 wealthy; 5 extremely wealthy. Once per chapter, procure an item with Availability equal to or lower than Resources. Obtaining an item one Availability above Resources reduces Resources by one for a month. Items two Availability below Resources may be purchased without limit, within reason.",
+    "desc": "Your Resources rating represents your disposable wealth. Once per chapter, procure an item with Availability equal to or lower than your Resources. Obtaining an item one Availability above your Resources reduces Resources by one for a month. Items two Availability below your Resources may be purchased without limit, within reason.\n\n**• Small amount of extra money**\n\n**•• Middle-class income**\n\n**••• Upper-middle-class income or equivalent wealth**\n\n**•••• Wealthy**\n\n**••••• Extremely wealthy**",
     "trackers": [
       {
         "key": "resources_chapter_purchase",
@@ -4251,7 +4251,7 @@
       "Resources",
       "Support"
     ],
-    "desc": "Your character has a loyal assistant or follower. Rating 1 is a simple helper; 3 is a professional; 5 is a top-tier expert. For actions within their specialty, use twice the Merit rating as the dice pool. For other actions use the rating itself. This Merit can be purchased multiple times for separate retainers."
+    "desc": "Your character has a loyal assistant or follower. For actions within their specialty, use twice the Merit rating as the dice pool. For other actions use the rating itself. This Merit can be purchased multiple times for separate retainers.\n\nThe following are rating benchmarks; ratings two and four fall between them.\n\n**• Simple helper**\n\n**••• Professional**\n\n**••••• Top-tier expert**"
   },
   {
     "name": "Ritual Adept",
@@ -4357,7 +4357,7 @@
       "Supernatural",
       "Investigation"
     ],
-    "desc": "**Prerequisites:** Sensing ••\n\nYour character possesses an unusual connection to spiritual and incorporeal entities.\n\n**• Spirit Sight:** Perceive nearby spiritual or incorporeal entities that would ordinarily be invisible. This does not automatically reveal their nature, intentions or capabilities.\n\n**•• Spirit Communion:** Communicate with spiritual entities you can perceive, even when they cannot ordinarily communicate with the physical world. This does not compel a response, cooperation or truthfulness."
+    "desc": "**Prerequisites:** Sensing ••\n\nYour character possesses an unusual connection to spiritual and incorporeal entities.\n\n**• Spiritual Perception:** Perceive nearby spiritual or incorporeal entities that would ordinarily be invisible. This does not automatically reveal their nature, intentions or capabilities.\n\n**•• Spirit Communion:** Communicate with spiritual entities you can perceive, even when they cannot ordinarily communicate with the physical world. This does not compel a response, cooperation or truthfulness."
   },
   {
     "name": "Staff",
@@ -4370,7 +4370,7 @@
       "Resources",
       "Support"
     ],
-    "desc": "For each dot, choose one type of assistant and one Skill they specialise in. Staff actions automatically gain one success for non-contested tasks using that Skill. Staff are not useful for contested actions but guarantee routine successes for minor tasks."
+    "desc": "For each dot, choose one type of assistant and one Skill they specialise in. Staff automatically gain one success on non-contested tasks using that Skill, guaranteeing success on minor routine tasks. They do not assist with contested actions."
   },
   {
     "name": "Staff Fighting",
@@ -4411,7 +4411,7 @@
       "Social",
       "Resources"
     ],
-    "desc": "Choose an organisation. Rating 1 indicates basic membership or respect; 3 authority to command; 5 leadership or high influence. Add rating to relevant Social rolls within the organisation and gain access to its resources, subject to protocols. Once per chapter, block another Merit lower than your Status if appropriate. Neglecting duties may temporarily remove access to Status.",
+    "desc": "Choose an organisation. Add rating to relevant Social rolls within the organisation and gain access to its resources, subject to protocols. Once per chapter, block another Merit lower than your Status if appropriate. Neglecting duties may temporarily remove access to Status.\n\nThe following are rating benchmarks; ratings two and four fall between them.\n\n**• Basic membership or respect**\n\n**••• Authority to command**\n\n**••••• Leadership or high influence**",
     "trackers": [
       {
         "key": "status_block_merit",
@@ -4431,7 +4431,7 @@
     "tags": [
       "Social"
     ],
-    "desc": "Gain +1 die at rating one or +2 dice at rating two on relevant Social rolls influenced by appearance, including Expression, Intimidation, Persuasion or Subterfuge. Attempts to notice or identify your character gain +1 die, and unwanted attention may cause complications."
+    "desc": "Apply the bonus below to relevant Social rolls influenced by appearance, including Expression, Intimidation, Persuasion or Subterfuge. Attempts to notice or identify your character gain +1 die, and unwanted attention may cause complications.\n\n**• +1 die**\n\n**•• +2 dice instead of +1**"
   },
   {
     "name": "Thrown Weapons",

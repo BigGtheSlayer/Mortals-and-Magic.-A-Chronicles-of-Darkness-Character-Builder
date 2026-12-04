@@ -2128,9 +2128,16 @@ body.touch-device .st-mode-toggle-wrap{display:none}
 }
 
 .merit-selection-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+
   width: min(480px, 90vw);
+  height: fit-content;
   max-height: 85vh;
   overflow-y: auto;
+  box-sizing: border-box;
+
   padding: 20px;
   border: 2px solid var(--border);
   border-radius: 6px;
