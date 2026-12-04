@@ -19,331 +19,520 @@
     "Skills are shown in the order listed here."
   ],
 
- "skill_definitions": [
-  {
-    "key": "academics",
-    "label": "Academics",
-    "category": "mental",
-    "specialties": [
-      "Ancient History",
-      "Legal Codes",
-      "Theology"
-    ]
-  },
-  {
-    "key": "computer",
-    "label": "Computer",
-    "category": "mental",
-    "specialties": [
-      "Hacking",
-      "Data Mining",
-      "Graphic Design"
-    ]
-  },
-  {
-    "key": "crafts",
-    "label": "Crafts",
-    "category": "mental",
-    "specialties": [
-      "Carpentry",
-      "Jewelry Making",
-      "Weapon Crafting"
-    ]
-  },
-  {
-    "key": "investigation",
-    "label": "Investigation",
-    "category": "mental",
-    "specialties": [
-      "Forensics",
-      "Crime Scenes",
-      "Surveillance"
-    ]
-  },
-  {
-    "key": "medicine",
-    "label": "Medicine",
-    "category": "mental",
-    "specialties": [
-      "Emergency Care",
-      "Surgery",
-      "Toxicology"
-    ]
-  },
-  {
-    "key": "occult",
-    "label": "Occult",
-    "category": "mental",
-    "specialties": [
-      "Demons",
-      "Rituals",
-      "Spirits"
-    ]
-  },
-  {
-    "key": "politics",
-    "label": "Politics",
-    "category": "mental",
-    "specialties": [
-      "Lobbying",
-      "Intrigue",
-      "Diplomacy"
-    ]
-  },
-  {
-    "key": "science",
-    "label": "Science",
-    "category": "mental",
-    "specialties": [
-      "Chemistry",
-      "Physics",
-      "Genetics"
-    ]
-  },
-
-  {
-    "key": "athletics",
-    "label": "Athletics",
-    "category": "physical",
-    "specialties": [
-      "Swimming",
-      "Parkour",
-      "Climbing"
-    ],
-    "_note": "athletics key is used in the Defense formula — renaming the label is safe, but do not change the key"
-  },
-  {
-    "key": "brawl",
-    "label": "Brawl",
-    "category": "physical",
-    "specialties": [
-      "Grappling",
-      "Dirty Fighting",
-      "Boxing"
-    ]
-  },
-  {
-    "key": "drive",
-    "label": "Drive",
-    "category": "physical",
-    "specialties": [
-      "High-Speed Driving",
-      "Motorcycles",
-      "Stunt Driving"
-    ]
-  },
-  {
-    "key": "firearms",
-    "label": "Firearms",
-    "category": "physical",
-    "specialties": [
-      "Sniping",
-      "Handguns",
-      "Shotguns"
-    ]
-  },
-  {
-    "key": "larceny",
-    "label": "Larceny",
-    "category": "physical",
-    "specialties": [
-      "Lockpicking",
-      "Pickpocketing",
-      "Forgery"
-    ]
-  },
-  {
-    "key": "stealth",
-    "label": "Stealth",
-    "category": "physical",
-    "specialties": [
-      "Urban Environments",
-      "Camouflage",
-      "Shadowing"
-    ]
-  },
-  {
-    "key": "survival",
-    "label": "Survival",
-    "category": "physical",
-    "specialties": [
-      "Foraging",
-      "Tracking",
-      "Navigation"
-    ]
-  },
-  {
-    "key": "weaponry",
-    "label": "Weaponry",
-    "category": "physical",
-    "specialties": [
-      "Bows",
-      "Improvised Weapons",
-      "Knives"
-    ]
-  },
-
-  {
-    "key": "animal_ken",
-    "label": "Animal Ken",
-    "category": "social",
-    "specialties": [
-      "Horses",
-      "Guard Dogs",
-      "Falconry"
-    ]
-  },
-  {
-    "key": "empathy",
-    "label": "Empathy",
-    "category": "social",
-    "specialties": [
-      "Detecting Lies",
-      "Counseling",
-      "First Impressions"
-    ]
-  },
-  {
-    "key": "expression",
-    "label": "Expression",
-    "category": "social",
-    "specialties": [
-      "Acting",
-      "Poetry",
-      "Public Speaking"
-    ]
-  },
-  {
-    "key": "intimidation",
-    "label": "Intimidation",
-    "category": "social",
-    "specialties": [
-      "Physical Presence",
-      "Veiled Threats",
-      "Interrogation"
-    ]
-  },
-  {
-    "key": "persuasion",
-    "label": "Persuasion",
-    "category": "social",
-    "specialties": [
-      "Negotiation",
-      "Flirting",
-      "Debate"
-    ]
-  },
-  {
-    "key": "socialize",
-    "label": "Socialize",
-    "category": "social",
-    "specialties": [
-      "High Society",
-      "Small Talk",
-      "Hosting"
-    ]
-  },
-  {
-    "key": "streetwise",
-    "label": "Streetwise",
-    "category": "social",
-    "specialties": [
-      "Black Markets",
-      "Gang Culture",
-      "Scouting"
-    ]
-  },
-  {
-    "key": "subterfuge",
-    "label": "Subterfuge",
-    "category": "social",
-    "specialties": [
-      "Lying",
-      "Misdirection",
-      "Con Jobs"
-    ]
-  },
-
-  {
-    "key": "arcana",
-    "label": "Arcana",
-    "category": "magical",
-    "specialties": [
-      "Theory",
-      "Mechanics",
-      "History"
-    ]
-  },
-  {
-    "key": "sensing",
-    "label": "Sensing",
-    "category": "magical",
-    "specialties": [
-      "Detection",
-      "Appraisal",
-      "Tracking"
-    ]
-  },
-  {
-    "key": "attunement",
-    "label": "Attunement",
-    "category": "magical",
-    "specialties": [
-      "Connection",
-      "Resonance",
-      "Synchronization"
-    ]
-  },
-  {
-    "key": "projection",
-    "label": "Projection",
-    "category": "magical",
-    "specialties": [
-      "Distance",
-      "Area",
-      "Duration"
-    ]
-  },
-  {
-    "key": "infusion",
-    "label": "Infusion",
-    "category": "magical",
-    "specialties": [
-      "Augmentation",
-      "Transfer",
-      "Overcharge"
-    ]
-  },
-  {
-    "key": "synthesis",
-    "label": "Synthesis",
-    "category": "magical",
-    "specialties": [
-      "Combination",
-      "Integration",
-      "Harmony"
-    ]
-  },
-  {
-    "key": "ritual",
-    "label": "Ritual",
-    "category": "magical",
-    "specialties": [
-      "Preparation",
-      "Components",
-      "Complexity"
-    ]
-  },
-  {
-    "key": "disjunction",
-    "label": "Disjunction",
-    "category": "magical",
-    "specialties": [
-      "Effects",
-      "Enchantments",
-      "Connections"
-    ]
-  }
+  "skill_definitions": [
+    {
+      "key": "academics",
+      "label": "Academics",
+      "category": "mental",
+      "specialties": [
+        "History",
+        "Law",
+        "Theology"
+      ],
+      "description": "Humanities, scholarly knowledge and established bodies of learning.",
+      "specialty_descriptions": {
+        "History": "Knowledge of historical events, societies and developments.",
+        "Law": "Understanding legal systems, regulations and legal procedures.",
+        "Theology": "Knowledge of religious beliefs, doctrines and traditions."
+      }
+    },
+    {
+      "key": "computer",
+      "label": "Computer",
+      "category": "mental",
+      "specialties": [
+        "Hacking",
+        "Data Analysis",
+        "Digital Forensics"
+      ],
+      "description": "Operation and understanding of computer systems and digital information.",
+      "specialty_descriptions": {
+        "Hacking": "Gaining or manipulating access to computer systems.",
+        "Data Analysis": "Interpreting datasets, patterns and digital information.",
+        "Digital Forensics": "Recovering and examining digital evidence."
+      }
+    },
+    {
+      "key": "crafts",
+      "label": "Crafts",
+      "category": "mental",
+      "specialties": [
+        "Repair",
+        "Fine Craftsmanship",
+        "Improvisation"
+      ],
+      "description": "Creating, maintaining and modifying physical objects.",
+      "specialty_descriptions": {
+        "Repair": "Restoring damaged or malfunctioning objects.",
+        "Fine Craftsmanship": "Producing precise, detailed or high-quality work.",
+        "Improvisation": "Creating practical solutions using available materials."
+      }
+    },
+    {
+      "key": "investigation",
+      "label": "Investigation",
+      "category": "mental",
+      "specialties": [
+        "Forensics",
+        "Scene Examination",
+        "Surveillance"
+      ],
+      "description": "Gathering evidence and drawing conclusions.",
+      "specialty_descriptions": {
+        "Forensics": "Analysing physical evidence to establish what occurred.",
+        "Scene Examination": "Systematically searching locations for clues.",
+        "Surveillance": "Observing subjects, locations and activities."
+      }
+    },
+    {
+      "key": "medicine",
+      "label": "Medicine",
+      "category": "mental",
+      "specialties": [
+        "Emergency Care",
+        "Surgery",
+        "Diagnosis"
+      ],
+      "description": "Understanding and treating injury, illness and medical conditions.",
+      "specialty_descriptions": {
+        "Emergency Care": "Providing immediate treatment and stabilisation.",
+        "Surgery": "Performing medical procedures requiring surgical intervention.",
+        "Diagnosis": "Identifying injuries, illnesses and their underlying causes."
+      }
+    },
+    {
+      "key": "occult",
+      "label": "Occult",
+      "category": "mental",
+      "specialties": [
+        "Supernatural Creatures",
+        "Rituals",
+        "Spirits"
+      ],
+      "description": "Knowledge of supernatural phenomena, beliefs and traditions.",
+      "specialty_descriptions": {
+        "Supernatural Creatures": "Identifying and understanding supernatural beings.",
+        "Rituals": "Recognising and interpreting occult ceremonies and practices.",
+        "Spirits": "Knowledge of spiritual entities and associated traditions."
+      }
+    },
+    {
+      "key": "politics",
+      "label": "Politics",
+      "category": "mental",
+      "specialties": [
+        "Lobbying",
+        "Intrigue",
+        "Diplomacy"
+      ],
+      "description": "Understanding power, institutions and political relationships.",
+      "specialty_descriptions": {
+        "Lobbying": "Influencing political or institutional decision-makers.",
+        "Intrigue": "Recognising and navigating political schemes and rivalries.",
+        "Diplomacy": "Managing relationships between factions and institutions."
+      }
+    },
+    {
+      "key": "science",
+      "label": "Science",
+      "category": "mental",
+      "specialties": [
+        "Chemistry",
+        "Physics",
+        "Biology"
+      ],
+      "description": "Understanding natural phenomena through systematic knowledge.",
+      "specialty_descriptions": {
+        "Chemistry": "Understanding substances, compositions and reactions.",
+        "Physics": "Understanding forces, energy and physical phenomena.",
+        "Biology": "Understanding living organisms and biological processes."
+      }
+    },
+    {
+      "key": "athletics",
+      "label": "Athletics",
+      "category": "physical",
+      "_note": "athletics key is used in the Defense formula — renaming the label is safe, but do not change the key",
+      "specialties": [
+        "Swimming",
+        "Acrobatics",
+        "Climbing"
+      ],
+      "description": "Physical movement, coordination and exertion.",
+      "specialty_descriptions": {
+        "Swimming": "Moving effectively through water.",
+        "Acrobatics": "Balancing, tumbling and performing agile movements.",
+        "Climbing": "Ascending or traversing difficult surfaces."
+      }
+    },
+    {
+      "key": "brawl",
+      "label": "Brawl",
+      "category": "physical",
+      "specialties": [
+        "Grappling",
+        "Dirty Fighting",
+        "Boxing"
+      ],
+      "description": "Unarmed combat.",
+      "specialty_descriptions": {
+        "Grappling": "Restraining, controlling or wrestling opponents.",
+        "Dirty Fighting": "Using opportunistic and unconventional unarmed techniques.",
+        "Boxing": "Trained punching techniques and associated footwork."
+      }
+    },
+    {
+      "key": "drive",
+      "label": "Drive",
+      "category": "physical",
+      "specialties": [
+        "High-Speed Driving",
+        "Heavy Vehicles",
+        "Stunt Driving"
+      ],
+      "description": "Operating vehicles.",
+      "specialty_descriptions": {
+        "High-Speed Driving": "Maintaining control while travelling at high speeds.",
+        "Heavy Vehicles": "Operating large or cumbersome vehicles.",
+        "Stunt Driving": "Executing difficult or unusual vehicle manoeuvres."
+      }
+    },
+    {
+      "key": "firearms",
+      "label": "Firearms",
+      "category": "physical",
+      "specialties": [
+        "Long-Range Shooting",
+        "Handguns",
+        "Long Guns"
+      ],
+      "description": "Operating firearms.",
+      "specialty_descriptions": {
+        "Long-Range Shooting": "Accurate shooting over extended distances.",
+        "Handguns": "Operating and firing pistol-type weapons.",
+        "Long Guns": "Operating rifles, shotguns and comparable shoulder-fired weapons."
+      }
+    },
+    {
+      "key": "larceny",
+      "label": "Larceny",
+      "category": "physical",
+      "specialties": [
+        "Lockpicking",
+        "Pickpocketing",
+        "Forgery"
+      ],
+      "description": "Covert acquisition, unlawful access and related practical techniques.",
+      "specialty_descriptions": {
+        "Lockpicking": "Opening locks without their intended keys.",
+        "Pickpocketing": "Removing possessions without their owner's awareness.",
+        "Forgery": "Producing convincing false documents or credentials."
+      }
+    },
+    {
+      "key": "stealth",
+      "label": "Stealth",
+      "category": "physical",
+      "specialties": [
+        "Camouflage",
+        "Shadowing",
+        "Evasion"
+      ],
+      "description": "Avoiding detection.",
+      "specialty_descriptions": {
+        "Camouflage": "Blending into surroundings to avoid visual detection.",
+        "Shadowing": "Following a subject without being noticed.",
+        "Evasion": "Avoiding active searches and attempts to locate the character."
+      }
+    },
+    {
+      "key": "survival",
+      "label": "Survival",
+      "category": "physical",
+      "specialties": [
+        "Foraging",
+        "Tracking",
+        "Navigation"
+      ],
+      "description": "Remaining safe and resourceful in challenging environments.",
+      "specialty_descriptions": {
+        "Foraging": "Finding food and useful natural resources.",
+        "Tracking": "Following physical traces left by creatures or people.",
+        "Navigation": "Determining routes and maintaining orientation."
+      }
+    },
+    {
+      "key": "weaponry",
+      "label": "Weaponry",
+      "category": "physical",
+      "specialties": [
+        "Melee",
+        "Ranged",
+        "Improvised"
+      ],
+      "description": "Using weapons governed by the Weaponry Skill.",
+      "specialty_descriptions": {
+        "Melee": "Using weapons designed for close combat.",
+        "Ranged": "Using ranged weapons governed by Weaponry rather than Firearms or other Skills.",
+        "Improvised": "Using objects not originally designed as weapons."
+      }
+    },
+    {
+      "key": "animal_ken",
+      "label": "Animal Ken",
+      "category": "social",
+      "specialties": [
+        "Handling",
+        "Training",
+        "Behaviour"
+      ],
+      "description": "Understanding and interacting with animals.",
+      "specialty_descriptions": {
+        "Handling": "Safely and effectively working with animals.",
+        "Training": "Teaching animals behaviours and responses.",
+        "Behaviour": "Interpreting animal intentions and behavioural signals."
+      }
+    },
+    {
+      "key": "empathy",
+      "label": "Empathy",
+      "category": "social",
+      "specialties": [
+        "Detecting Lies",
+        "Counselling",
+        "First Impressions"
+      ],
+      "description": "Understanding emotions and interpersonal behaviour.",
+      "specialty_descriptions": {
+        "Detecting Lies": "Recognising indications of dishonesty.",
+        "Counselling": "Providing emotional guidance and support.",
+        "First Impressions": "Assessing people during initial encounters."
+      }
+    },
+    {
+      "key": "expression",
+      "label": "Expression",
+      "category": "social",
+      "specialties": [
+        "Acting",
+        "Writing",
+        "Public Speaking"
+      ],
+      "description": "Communicating ideas through creative or expressive methods.",
+      "specialty_descriptions": {
+        "Acting": "Portraying characters and performing convincingly.",
+        "Writing": "Communicating through creative or effective written work.",
+        "Public Speaking": "Addressing audiences clearly and effectively."
+      }
+    },
+    {
+      "key": "intimidation",
+      "label": "Intimidation",
+      "category": "social",
+      "specialties": [
+        "Physical Presence",
+        "Veiled Threats",
+        "Interrogation"
+      ],
+      "description": "Influencing others through fear or pressure.",
+      "specialty_descriptions": {
+        "Physical Presence": "Using appearance, posture and physical bearing to intimidate.",
+        "Veiled Threats": "Communicating implied threats.",
+        "Interrogation": "Applying pressure to obtain information."
+      }
+    },
+    {
+      "key": "persuasion",
+      "label": "Persuasion",
+      "category": "social",
+      "specialties": [
+        "Negotiation",
+        "Flirting",
+        "Debate"
+      ],
+      "description": "Influencing opinions and decisions through communication.",
+      "specialty_descriptions": {
+        "Negotiation": "Reaching agreements and compromises.",
+        "Flirting": "Building attraction or romantic rapport.",
+        "Debate": "Presenting and defending arguments."
+      }
+    },
+    {
+      "key": "socialize",
+      "label": "Socialize",
+      "category": "social",
+      "specialties": [
+        "High Society",
+        "Small Talk",
+        "Hosting"
+      ],
+      "description": "Navigating social occasions and relationships.",
+      "specialty_descriptions": {
+        "High Society": "Interacting within prestigious or elite social circles.",
+        "Small Talk": "Establishing rapport through casual conversation.",
+        "Hosting": "Organising and facilitating social gatherings."
+      }
+    },
+    {
+      "key": "streetwise",
+      "label": "Streetwise",
+      "category": "social",
+      "specialties": [
+        "Black Markets",
+        "Criminal Organisations",
+        "Local Knowledge"
+      ],
+      "description": "Understanding informal social networks and underground communities.",
+      "specialty_descriptions": {
+        "Black Markets": "Locating and navigating illicit trade networks.",
+        "Criminal Organisations": "Understanding criminal groups and their structures.",
+        "Local Knowledge": "Obtaining practical information through local communities and informal networks."
+      }
+    },
+    {
+      "key": "subterfuge",
+      "label": "Subterfuge",
+      "category": "social",
+      "specialties": [
+        "Lying",
+        "Misdirection",
+        "Impersonation"
+      ],
+      "description": "Deception and concealment of intentions.",
+      "specialty_descriptions": {
+        "Lying": "Communicating false information convincingly.",
+        "Misdirection": "Diverting attention or encouraging false conclusions.",
+        "Impersonation": "Convincingly presenting oneself as another person or identity."
+      }
+    },
+    {
+      "key": "arcana",
+      "label": "Arcana",
+      "category": "magical",
+      "specialties": [
+        "Theory",
+        "Mechanics",
+        "History"
+      ],
+      "description": "Understanding magic itself.",
+      "specialty_descriptions": {
+        "Theory": "Understanding underlying magical principles.",
+        "Mechanics": "Understanding how magical effects function and interact.",
+        "History": "Knowledge of magical discoveries, traditions and developments."
+      }
+    },
+    {
+      "key": "sensing",
+      "label": "Sensing",
+      "category": "magical",
+      "specialties": [
+        "Detection",
+        "Identification",
+        "Tracking"
+      ],
+      "description": "Magically perceiving and interpreting information.",
+      "specialty_descriptions": {
+        "Detection": "Discovering the presence of magic or magical phenomena.",
+        "Identification": "Determining the nature or properties of detected magic.",
+        "Tracking": "Following magical traces or signatures."
+      }
+    },
+    {
+      "key": "attunement",
+      "label": "Attunement",
+      "category": "magical",
+      "specialties": [
+        "Living Beings",
+        "Objects",
+        "Spirits"
+      ],
+      "description": "Establishing magical connections with subjects.",
+      "specialty_descriptions": {
+        "Living Beings": "Attuning to living people and creatures.",
+        "Objects": "Attuning to physical objects and materials.",
+        "Spirits": "Attuning to spiritual or incorporeal entities."
+      }
+    },
+    {
+      "key": "projection",
+      "label": "Projection",
+      "category": "magical",
+      "specialties": [
+        "Distance",
+        "Area",
+        "Duration"
+      ],
+      "description": "Extending and directing magical effects.",
+      "specialty_descriptions": {
+        "Distance": "Directing magical effects across applicable distances.",
+        "Area": "Directing magical effects over applicable areas.",
+        "Duration": "Sustaining or controlling the duration of magical effects."
+      }
+    },
+    {
+      "key": "infusion",
+      "label": "Infusion",
+      "category": "magical",
+      "specialties": [
+        "Augmentation",
+        "Transfer",
+        "Imbuement"
+      ],
+      "description": "Channeling magical energy into or between subjects.",
+      "specialty_descriptions": {
+        "Augmentation": "Enhancing existing properties or capabilities.",
+        "Transfer": "Moving magical energy between subjects.",
+        "Imbuement": "Bestowing magical properties upon objects."
+      }
+    },
+    {
+      "key": "synthesis",
+      "label": "Synthesis",
+      "category": "magical",
+      "specialties": [
+        "Integration",
+        "Combination",
+        "Harmony"
+      ],
+      "description": "Combining and reconciling properties through magic.",
+      "specialty_descriptions": {
+        "Integration": "Incorporating magical effects or properties into an existing subject or structure.",
+        "Combination": "Bringing separate magical effects or properties together.",
+        "Harmony": "Reconciling properties or effects so they function compatibly."
+      }
+    },
+    {
+      "key": "ritual",
+      "label": "Ritual",
+      "category": "magical",
+      "specialties": [
+        "Preparation",
+        "Components",
+        "Complexity"
+      ],
+      "description": "Performing structured magical workings.",
+      "specialty_descriptions": {
+        "Preparation": "Establishing the arrangements required for a ritual.",
+        "Components": "Selecting and incorporating appropriate ritual materials.",
+        "Complexity": "Managing elaborate or intricate ritual procedures."
+      }
+    },
+    {
+      "key": "disjunction",
+      "label": "Disjunction",
+      "category": "magical",
+      "specialties": [
+        "Effects",
+        "Enchantments",
+        "Connections"
+      ],
+      "description": "Interfering with or dismantling magic.",
+      "specialty_descriptions": {
+        "Effects": "Interfering with active magical phenomena.",
+        "Enchantments": "Disrupting established enchantments and imbued effects.",
+        "Connections": "Severing or weakening magical links between subjects."
+      }
+    }
   ],
   
   "_sections_comment": [
@@ -1279,7 +1468,7 @@
     {
       "key": "touchstones",
       "label": "Touchstones",
-      "group": "Hunter",
+      "group": "Mortal",
       "zone": "right-column",
       "order": 7,
       "type": "line-list",
@@ -2649,6 +2838,7 @@
         "tilts": true,
         "conditions": true,
         "aspirations": true,
+        "touchstones": true,
         "merits": true,
         "weapons": true,
         "armor": true,
@@ -5415,6 +5605,89 @@
     }
   },
   "_help_comment": "── HELP ──────────────────────────────────────────────────────────────────────",
+  "rules_sections": [
+    {
+      "key": "character_creation",
+      "title": "Character Creation",
+      "description": "Starting allocations and character creation requirements.",
+      "entries": [
+        {
+          "key": "attributes",
+          "title": "Attributes",
+          "content": "Characters have four Attribute categories: Mental, Physical, Social and Magical.\n\nEach Attribute begins at one dot and has a normal maximum rating of five. Prioritise the four categories and distribute additional dots according to the following table.\n\nThe Magical Attributes are Potency, Control and Fortitude.",
+          "columns": [
+            "Priority",
+            "Additional dots"
+          ],
+          "rows": [
+            ["Primary", 5],
+            ["Secondary", 4],
+            ["Tertiary", 3],
+            ["Quaternary", 2]
+          ],
+          "example": "A character prioritising Physical Attributes assigns five additional dots between Strength, Dexterity and Stamina.",
+          "keywords": [
+            "character creation",
+            "attributes",
+            "potency",
+            "control",
+            "fortitude"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "skills_specialties",
+      "title": "Skills and Specialties",
+      "description": "Skill ratings, expertise and applicable dice bonuses.",
+      "entries": [
+        {
+          "key": "specialty_bonuses",
+          "title": "Specialty Bonuses",
+          "content": "An applicable Specialty grants +1 die. Area of Expertise increases the bonus of its selected Specialty to +2 instead of +1.\n\nSpecialty bonuses do not stack. When multiple Specialties are relevant, the Storyteller determines which applies. The highest available bonus is not automatically selected.",
+          "example": "A character with an applicable Specialty normally receives +1 die. If that Specialty is linked to Area of Expertise, the character receives +2 dice instead.",
+          "keywords": [
+            "specialty",
+            "specialties",
+            "area of expertise",
+            "dice bonus",
+            "stacking"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "experience_advancement",
+      "title": "Experience and Advancement",
+      "description": "Beats, Experience and character improvement.",
+      "entries": [
+        {
+          "key": "experience_costs",
+          "title": "Experience Costs",
+          "content": "Five Beats automatically convert into one Experience.\n\nImprovement costs are flat rather than increasing with the rating purchased. Magical and mundane improvements cost the same.",
+          "columns": [
+            "Improvement",
+            "Experience cost"
+          ],
+          "rows": [
+            ["Attribute dot", 4],
+            ["Skill dot", 2],
+            ["Merit dot", 1],
+            ["Specialty", 1],
+            ["Integrity dot", 2]
+          ],
+          "example": "Increasing a Skill from two dots to three costs two Experiences. Increasing it from three dots to four also costs two Experiences.",
+          "keywords": [
+            "experience",
+            "xp",
+            "beats",
+            "advancement",
+            "purchase"
+          ]
+        }
+      ]
+    }
+  ],
   "help_sections": [
     {
       "title": "Getting Started",

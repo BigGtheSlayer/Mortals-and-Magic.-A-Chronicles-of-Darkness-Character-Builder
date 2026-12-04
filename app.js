@@ -124,6 +124,7 @@ async function loadDB(){
   DB.rankStats=d.rank_stats||{};
   DB.mortalGeneration=d.mortal_generation||{attribute_spreads:[5,4,3,2],skill_spreads:[11,7,4,3],size:5};
   DB.helpSections=d.help_sections||[];
+  DB.rulesSections=d.rules_sections||[];
 
   buildCfgPanel();
   // Auto-open help modal for first-time visitors
@@ -828,11 +829,16 @@ function _refreshDrawerSaveList(rawList,list,folders){
 // so instances can calculate their own derived stats without touching STATE.
 function getAttr(k,char){return((char||STATE).attributes||{})[k]||0;}
 function getSkill(k,char){const s=((char||STATE).skills||{})[k];return s?s.rating||0:0;}
+function getUntrainedSkillPenalty(sk,char=STATE){
+  if(!ALL_SKILLS.includes(sk))return 0;
+
+  return Number(getSkill(sk,char))===0?-2:0;
+}
 function calcBaseHealth(char){char=char||STATE;return getAttr('stamina',char)+(char.size||5);}
 function calcBaseWillpower(char){char=char||STATE;return getAttr('resolve',char)+getAttr('composure',char);}
 function calcBaseDefense(char){char=char||STATE;return Math.min(getAttr('dexterity',char),getAttr('wits',char))+getSkill('athletics',char);}
 function calcBaseInitiative(char){char=char||STATE;return getAttr('dexterity',char)+getAttr('composure',char);}
-function calcBaseSpeed(char){char=char||STATE;return getAttr('strength',char)+getAttr('dexterity',char)+5;}
+function calcBaseSpeed(char){char=char||STATE;return getAttr('strength',char)+getAttr('dexterity',char)+(char.size||5);}
 function getHealthMax(char){char=char||STATE;return Math.max(1,calcBaseHealth(char)+((char.derivedOverrides||{}).health||0));}
 function getWpMax(char){char=char||STATE;return char.willpower_max_override!=null?char.willpower_max_override:calcBaseWillpower(char);}
 function calcGearMods(char){
@@ -921,7 +927,7 @@ function _baseCharacterFields(attrs,skills){
     attributes:attrs,skills,size,
     health_track:Array(stamina+size).fill(''),
     willpower_spent:0,willpower_max_override:null,
-    defense:Math.min(dexterity,wits)+athletics,initiative:dexterity+composure,speed:strength+dexterity+5,
+    defense:Math.min(dexterity,wits)+athletics,initiative:dexterity+composure,speed:strength+dexterity+size,
     derivedOverrides:{},
     meritMaxDots:5,sectionConfig:{},...base,layoutLocked:true,theme:'neutral',watermark:'mortal',watermark_opacity:0.035,
     resource_track_maxes:{},
@@ -1761,7 +1767,7 @@ function buildSectionHTML(sd){
     <div class="sec-collapsible-body"><div id="attrBlock"></div></div></div>`;
 
   if(t==='skills')return `<div class="sec-block ${hidden}" id="secblock-skills">
-    <div class="sec">Skills <span style="font-weight:400;font-size:.6rem;color:var(--faint)">(0–5 · ◆ = rote)</span></div>
+    <div class="sec">Skills <span style="font-weight:400;font-size:.6rem;color:var(--faint)">(0–5 · Untrained −2 · ◆ = rote)</span></div>
     <div class="sec-collapsible-body"><div id="skillBlock"></div></div></div>`;
 
   if(t==='derived-traits')return `<div class="sec-block ${hidden}" id="secblock-other-traits">
@@ -2796,6 +2802,19 @@ function toggleSkillSpecialties(sk){
 
 function addSkillSpecialty(sk,specialty){
   if(!specialty)return;
+  if(Number(STATE.skills?.[sk]?.rating||0)<1){
+    showStatus(
+      'You need at least one dot in this Skill before selecting a Specialty.'
+    );
+    return;
+  }
+
+  if(!(SKILL_SPECIALTIES[sk]||[]).includes(specialty)){
+    showStatus(
+      'Choose a Specialty from the approved library.'
+    );
+    return;
+  }
 
   if(!STATE.skills[sk]){
     STATE.skills[sk]={
@@ -2865,7 +2884,39 @@ function removeSkillSpecialty(sk,index){
   autoSave();
 }
 
+function isApprovedSpecialty(sk,specialty){
+  return (SKILL_SPECIALTIES[sk]||[]).includes(specialty);
+}
+
+function specialtyAvailabilityLabel(sk,specialty){
+  const labels=[];
+
+  if(!isApprovedSpecialty(sk,specialty)){
+    labels.push('Legacy');
+  }
+
+  if(Number(STATE.skills?.[sk]?.rating||0)<1){
+    labels.push('Inactive');
+  }
+
+  return labels.length
+    ?' ['+labels.join(', ')+']'
+    :'';
+}
+
+function meritSpecialtyDisplay(sk,specialty){
+  const bonus=meritSpecialtyBonus(sk,specialty);
+
+  return specialty
+    +(bonus>0?' (+'+bonus+')':'')
+    +specialtyAvailabilityLabel(sk,specialty)
+    +(meritSpecialtyGranted(sk,specialty)?' [Granted]':'');
+}
+
 function meritSpecialtyBonus(sk,specialty){
+    if(Number(STATE.skills?.[sk]?.rating||0)<1){
+      return 0;
+    }
   const record=meritSpecialtyRecords().find(s=>
     s.sk===sk&&s.sp===specialty
   );
@@ -2943,9 +2994,9 @@ function renderSkillBlock(){
       const label=sd.label||SKILL_LABELS[sk];
 
       const allChoices=SKILL_SPECIALTIES[sk]||[];
-      const availableChoices=allChoices.filter(
-        spec=>!specialties.includes(spec)
-      );
+      const availableChoices=rating>=1
+        ?allChoices.filter(spec=>!specialties.includes(spec))
+        :[];
 
       const open=OPEN_SKILL_SPECIALTIES.has(sk);
       const editing=EDITING_SKILL_SPECIALTIES.has(sk);
@@ -2967,8 +3018,7 @@ function renderSkillBlock(){
 
           const specialtyText=specialties.length
             ? specialties.map(spec=>
-                escH(spec)+' (+'+meritSpecialtyBonus(sk,spec)+')'
-                +(meritSpecialtyGranted(sk,spec)?' [Granted]':'')
+                escH(meritSpecialtyDisplay(sk,spec))
               ).join(', ')
             : '<span style="color:var(--faint)">No specialties</span>';
 
@@ -3023,8 +3073,7 @@ function renderSkillBlock(){
               border-radius:3px;
               white-space:nowrap;
             ">
-              ${escH(spec)} (+${meritSpecialtyBonus(sk,spec)})
-              ${meritSpecialtyGranted(sk,spec)?' [Granted]':''}
+              ${escH(meritSpecialtyDisplay(sk,spec))}
 
               <button
                 type="button"
@@ -3043,7 +3092,9 @@ function renderSkillBlock(){
             </span>
           `).join('');
 
-          const addSpecialty=availableChoices.length
+          const addSpecialty=rating<1
+            ? '<span class="specialty-untrained-note">Requires at least 1 Skill dot</span>'
+            : availableChoices.length
             ? `
               <select
                 onchange="addSkillSpecialty('${sk}',this.value)"
@@ -3115,7 +3166,9 @@ function renderSkillBlock(){
             value="${escH(label)}"
             onchange="STATE.skills['${sk}'].label=this.value"
             onclick="event.stopPropagation()"
-            title="Click to rename"
+            title="${getUntrainedSkillPenalty(sk)===-2
+              ?'Untrained Skill: −2 dice. Click to rename.'
+              :'Click to rename'}"
           >
 
           <div class="dot-row">
@@ -3259,7 +3312,8 @@ function updateDerived(){
 function adjSize(delta){
   STATE.size=Math.max(1,(STATE.size||5)+delta);
   document.getElementById('v-size').textContent=STATE.size;
-  syncHealthTrackLength();renderHealthTrack();
+  updateDerived();
+  autoSave();
 }
 
 const DAMAGE_CYCLE={'':'b','b':'l','l':'a','a':''};
@@ -3947,6 +4001,7 @@ function meritSpecialtyRecords(){
         sk,
         sp,
         label:(SKILL_LABELS[sk]||sk)+' — '+sp
+         +specialtyAvailabilityLabel(sk,sp)
       });
     });
   });
@@ -4070,12 +4125,18 @@ function meritSelectionFields(m,rating){
   return fields;
 }
 
-function meritSelectionOptions(type,subject){
+function meritSelectionOptions(
+  type,subject,instance=null,key=''
+){
   if(type==='specialty'||type==='fightingSpecialty'){
     return meritSpecialtyRecords()
       .filter(s=>
         type!=='fightingSpecialty'
         ||['brawl','weaponry'].includes(s.sk)
+      )
+      .filter(s=>
+        Number(STATE.skills?.[s.sk]?.rating||0)>=1
+        ||instance?.subject?.[key]===s.id
       )
       .map(s=>[s.id,s.label]);
   }
@@ -4087,12 +4148,37 @@ function meritSelectionOptions(type,subject){
   ].filter(Boolean);
 
   if(type==='assetSpecialty'){
-    return [...new Set(assets)].flatMap(sk=>
-      (SKILL_SPECIALTIES[sk]||[]).map(sp=>[
-        JSON.stringify([sk,sp]),
-        SKILL_LABELS[sk]+' — '+sp
-      ])
-    );
+    const options=[...new Set(assets)]
+      .filter(sk=>Number(STATE.skills?.[sk]?.rating||0)>=1)
+      .flatMap(sk=>
+        (SKILL_SPECIALTIES[sk]||[]).map(sp=>[
+          JSON.stringify([sk,sp]),
+          SKILL_LABELS[sk]+' — '+sp
+        ])
+      );
+
+    const previous=instance?.subject?.[key];
+
+    if(previous){
+      const grant=(
+        instance.trainingGrants?.specialties||[]
+      ).find(g=>
+        JSON.stringify([g.sk,g.sp])===previous
+        &&assets.includes(g.sk)
+        &&(STATE.skills?.[g.sk]?.specialties||[])
+          .includes(g.sp)
+      );
+
+      if(grant&&!options.some(([value])=>value===previous)){
+        options.push([
+          previous,
+          SKILL_LABELS[grant.sk]+' — '+grant.sp
+          +specialtyAvailabilityLabel(grant.sk,grant.sp)
+        ]);
+      }
+    }
+
+    return options;
   }
 
   return ALL_SKILLS.filter(sk=>{
@@ -4300,7 +4386,7 @@ function meritOpenSelection(m,rating,onSave){
 
       input.replaceChildren(new Option('— Choose —',''));
 
-      meritSelectionOptions(type,subject).forEach(([value,label])=>{
+      meritSelectionOptions(type,subject,m,key).forEach(([value,label])=>{
         input.add(new Option(label,value));
       });
 
@@ -4454,28 +4540,56 @@ function meritApplyTraining(m,subject,rating){
     })
     :[];
 
-  for(const s of specialties){
-    if(!assets.includes(s.sk)){
-      throw Error('Granted Specialties must belong to Asset Skills.');
-    }
+    for(const s of specialties){
+      if(!assets.includes(s.sk)){
+        throw Error(
+          'Granted Specialties must belong to Asset Skills.'
+        );
+      }
 
-    if(!(SKILL_SPECIALTIES[s.sk]||[]).includes(s.sp)){
-      throw Error('A selected Specialty is unavailable.');
-    }
+      const alreadyOwned=(
+        STATE.skills[s.sk].specialties||[]
+      ).includes(s.sp);
 
-    const alreadyOwned=(STATE.skills[s.sk].specialties||[])
-      .includes(s.sp);
+      const currentId=
+        STATE.specialtyIds?.[s.sk]?.['specialty:'+s.sp];
 
-    const previouslyGranted=(previous.specialties||[]).some(g=>
-      g.sk===s.sk&&g.sp===s.sp
-    );
+      const previouslyGranted=alreadyOwned
+        &&(previous.specialties||[]).some(g=>
+          g.sk===s.sk
+          &&g.sp===s.sp
+          &&g.id===currentId
+        );
 
-    if(alreadyOwned&&!previouslyGranted){
-      throw Error(
-        'A granted Specialty is already independently owned. Choose another.'
+      // Existing grants may be retained, including legacy ones.
+      if(previouslyGranted)continue;
+
+      if(!isApprovedSpecialty(s.sk,s.sp)){
+        throw Error(
+          'Choose a Specialty from the approved library.'
+        );
+      }
+
+      const currentRating=Number(
+        STATE.skills[s.sk].rating||0
       );
+
+      const finalRating=currentRating
+        -(previous.skillDot===s.sk?1:0)
+        +(rating>=4&&subject.skillDot===s.sk?1:0);
+
+      if(currentRating<1||finalRating<1){
+        throw Error(
+          'Granted Specialties require a trained Asset Skill.'
+        );
+      }
+
+      if(alreadyOwned){
+        throw Error(
+          'This Specialty is already independently owned. Choose another.'
+        );
+      }
     }
-  }
 
   const skillDot=rating>=4?subject.skillDot:null;
 
@@ -4870,6 +4984,7 @@ function meritPrerequisiteStatus(requirement,instance=null){
       let available=[];
 
       Object.entries(STATE.skills||{}).forEach(([sk,skill])=>{
+        if(Number(skill.rating||0)<1)return;
         if(text==='fighting specialty'&&
           !['brawl','weaponry'].includes(sk))return;
 
@@ -5771,7 +5886,7 @@ function setGenericRatedRating(sk,i,val,sdKey){
 
         if(type==='text')return false;
 
-        return !meritSelectionOptions(type,subject)
+        return !meritSelectionOptions(type,subject,merit,key)
           .some(([value])=>value===subject[key]);
       });
 
@@ -5889,12 +6004,37 @@ function addNamedItemFromDrop(stateKey,sId,dId,descId,listId,renderFn,dbList){
 }
 
 function renderLineItems(sk,listId){
-  const el=document.getElementById(listId);if(!el)return;
-  el.innerHTML=(STATE[sk]||[]).map((item,i)=>`
+  const el=document.getElementById(listId);
+  if(!el)return;
+
+  const items=STATE[sk]||[];
+
+  let guidance='';
+
+  if(sk==='aspirations'){
+    guidance=`
+      <div class="creation-allowance">
+        Aspirations: ${items.length} / 3
+      </div>
+    `;
+  }
+
+  if(sk==='touchstones'){
+    guidance=`
+      <div class="creation-allowance">
+        Touchstones: ${items.length} (Mortal allowance: 1–3)
+      </div>
+    `;
+  }
+
+  el.innerHTML=guidance+items.map((item,i)=>`
     <div class="line-item-row">
-      <input value="${escH(item)}" onchange="STATE['${sk}'][${i}]=this.value">
-      <button class="sm danger" onclick="removeLineItem('${sk}',${i},'${listId}')">×</button>
-    </div>`).join('');
+      <input value="${escH(item)}"
+        onchange="STATE['${sk}'][${i}]=this.value">
+      <button class="sm danger"
+        onclick="removeLineItem('${sk}',${i},'${listId}')">×</button>
+    </div>
+  `).join('');
 }
 function removeLineItem(sk,i,listId){STATE[sk].splice(i,1);renderLineItems(sk,listId);}
 function addLineItem(sk,inputId,listId){
@@ -6222,6 +6362,433 @@ function meritCompendiumStatusLabel(status){
 
 }
 
+// ── Rules reference ──────────────────────────────────────
+
+function rulesReferenceSections(){
+  const base=DB.rulesSections||[];
+
+  const skills=(window._DB_RAW?.skill_definitions||[])
+    .map(sd=>({
+      key:'skill_'+sd.key,
+
+      title:
+        sd.category.charAt(0).toUpperCase()
+        +sd.category.slice(1)
+        +' — '+sd.label,
+
+      content:sd.description||'',
+
+      columns:[
+        'Specialty',
+        'Description'
+      ],
+
+      rows:(sd.specialties||[]).map(sp=>[
+        sp,
+        sd.specialty_descriptions?.[sp]||''
+      ]),
+
+      keywords:[
+        sd.label,
+        sd.category,
+        'skill',
+        'specialty',
+        'specialties',
+        ...(sd.specialties||[])
+      ]
+    }));
+
+  const generalRules=[
+    {
+      key:'skill_ratings',
+      title:'Skill Ratings and Untrained Penalties',
+      content:
+        'All Skills begin at zero dots and have a normal maximum rating of five. All four Skill categories use a universal untrained penalty of −2 dice.',
+      columns:[
+        'Skill category',
+        'Untrained penalty'
+      ],
+      rows:[
+        ['Mental','−2 dice'],
+        ['Physical','−2 dice'],
+        ['Social','−2 dice'],
+        ['Magical','−2 dice']
+      ],
+      keywords:[
+        'untrained',
+        'penalty',
+        'skill rating'
+      ]
+    },
+    {
+      key:'specialty_selection',
+      title:'Selecting Specialties',
+      content:
+        'Characters begin with four Specialties. A character must have at least one dot in a Skill before selecting a Specialty in it.\n\nEach Skill has three approved Specialties. Characters may possess multiple different Specialties within the same Skill, but cannot create new custom Specialties.\n\nAdditional Specialties cost one Experience each. Benefits granted by merits are additional to the normal starting allowance.',
+      keywords:[
+        'character creation',
+        'specialty',
+        'experience',
+        'selection'
+      ]
+    },
+    {
+      key:'magical_specialties',
+      title:'Magical Skills and Specialties',
+      content:
+        'Magical Specialties represent expertise in the application of existing magical capabilities. They do not independently grant magical powers, increased range, additional targets or other capabilities.\n\nAn untrained Magical Skill roll does not automatically grant access to magical abilities.',
+      keywords:[
+        'magic',
+        'magical',
+        'untrained',
+        'specialty'
+      ]
+    }
+  ];
+
+  const existing=base.find(section=>
+    section.key==='skills_specialties'
+  );
+
+  const entries=[
+    ...(existing?.entries||[]),
+    ...generalRules,
+    ...skills
+  ];
+
+  const seen=new Set();
+
+  const skillsSection={
+    key:'skills_specialties',
+    title:'Skills and Specialties',
+    description:
+      'Skill mechanics and the complete approved Specialty library.',
+    ...existing,
+
+    entries:entries.filter(entry=>{
+      if(seen.has(entry.key))return false;
+
+      seen.add(entry.key);
+
+      return true;
+    })
+  };
+
+  if(existing){
+    return base.map(section=>
+      section.key==='skills_specialties'
+        ?skillsSection
+        :section
+    );
+  }
+
+  return [...base,skillsSection];
+}
+
+function openRulesPage(){
+  let page=document.getElementById('rulesPage');
+
+  if(!page){
+    page=document.createElement('dialog');
+    page.id='rulesPage';
+
+    page.setAttribute(
+      'aria-labelledby','rulesTitle'
+    );
+
+    page.innerHTML=`
+      <div class="rules-page">
+
+        <header class="rules-header">
+
+          <div>
+            <h1 id="rulesTitle">Rules</h1>
+
+            <p>
+              Character creation, gameplay mechanics
+              and character advancement.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            class="sm"
+            onclick="closeRulesPage()"
+          >
+            Back to sheet
+          </button>
+
+        </header>
+
+        <div class="rules-filters">
+
+          <label>
+            <span>Search rules</span>
+
+            <input
+              id="rulesSearch"
+              type="search"
+              placeholder="Search rules, Skills or keywords..."
+              autocomplete="off"
+              oninput="renderRulesPage()"
+            >
+          </label>
+
+          <label>
+            <span>Section</span>
+
+            <select
+              id="rulesCategory"
+              onchange="renderRulesPage()"
+            ></select>
+          </label>
+
+        </div>
+
+        <div class="rules-toolbar">
+
+          <span
+            id="rulesCount"
+            aria-live="polite"
+          ></span>
+
+          <div class="rules-actions">
+
+            <button
+              type="button"
+              class="sm"
+              onclick="toggleRulesEntries(true)"
+            >
+              Expand all
+            </button>
+
+            <button
+              type="button"
+              class="sm"
+              onclick="toggleRulesEntries(false)"
+            >
+              Collapse all
+            </button>
+
+          </div>
+
+        </div>
+
+        <div id="rulesResults"></div>
+
+      </div>
+    `;
+
+    document.body.appendChild(page);
+  }
+
+  populateRulesCategories();
+  renderRulesPage();
+
+  if(!page.open){
+    page.showModal();
+  }
+}
+
+function closeRulesPage(){
+  const page=document.getElementById('rulesPage');
+
+  if(page?.open){
+    page.close();
+  }
+}
+
+function populateRulesCategories(){
+  const select=document.getElementById('rulesCategory');
+
+  if(!select)return;
+
+  const previous=select.value;
+
+  const sections=rulesReferenceSections();
+
+  select.innerHTML=
+    '<option value="">All sections</option>'
+    +sections.map(section=>`
+      <option value="${escH(section.key)}">
+        ${escH(section.title)}
+      </option>
+    `).join('');
+
+  if(sections.some(s=>s.key===previous)){
+    select.value=previous;
+  }
+}
+
+function renderRulesTable(entry){
+  if(!Array.isArray(entry.columns)
+    ||!Array.isArray(entry.rows)){
+    return '';
+  }
+
+  return `
+    <div class="rules-table-wrap">
+
+      <table class="rules-table">
+
+        <thead>
+          <tr>
+            ${entry.columns.map(column=>`
+              <th scope="col">
+                ${escH(String(column??''))}
+              </th>
+            `).join('')}
+          </tr>
+        </thead>
+
+        <tbody>
+          ${entry.rows.map(row=>`
+            <tr>
+              ${row.map(cell=>`
+                <td>
+                  ${escH(String(cell??''))}
+                </td>
+              `).join('')}
+            </tr>
+          `).join('')}
+        </tbody>
+
+      </table>
+
+    </div>
+  `;
+}
+
+function renderRulesPage(){
+  const results=document.getElementById('rulesResults');
+
+  if(!results)return;
+
+  const search=(
+    document.getElementById('rulesSearch')?.value||''
+  ).trim().toLowerCase();
+
+  const words=search.split(/\s+/).filter(Boolean);
+
+  const category=
+    document.getElementById('rulesCategory')?.value||'';
+
+  const sections=rulesReferenceSections();
+
+  const expanded=new Set(
+    [...results.querySelectorAll('details[open]')]
+      .map(el=>el.dataset.ruleKey)
+  );
+
+  let count=0;
+
+  const html=sections.filter(section=>
+    !category||section.key===category
+  ).map(section=>{
+
+    const entries=(section.entries||[]).filter(entry=>{
+
+      const searchable=[
+        section.title,
+        section.description,
+        entry.title,
+        entry.content,
+        entry.example,
+        ...(entry.keywords||[]),
+        ...(entry.columns||[]),
+        ...(entry.rows||[]).flat()
+      ].filter(v=>v!=null)
+        .join(' ')
+        .toLowerCase();
+
+      return words.every(word=>
+        searchable.includes(word)
+      );
+    });
+
+    if(!entries.length)return '';
+
+    count+=entries.length;
+
+    return `
+      <section class="rules-section">
+
+        <h2>${escH(section.title)}</h2>
+
+        ${section.description?`
+          <p class="rules-section-intro">
+            ${escH(section.description)}
+          </p>
+        `:''}
+
+        ${entries.map(entry=>{
+
+          const key=section.key+':'+entry.key;
+
+          return `
+            <details
+              class="rules-entry"
+              data-rule-key="${escH(key)}"
+              ${search||expanded.has(key)?'open':''}
+            >
+
+              <summary>
+                ${escH(entry.title)}
+              </summary>
+
+              <div class="rules-entry-body">
+
+                ${entry.content?`
+                  <div class="rules-content">
+                    ${mdH(entry.content)}
+                  </div>
+                `:''}
+
+                ${renderRulesTable(entry)}
+
+                ${entry.example?`
+                  <div class="rules-example">
+                    <strong>Example</strong>
+                    <div>${mdH(entry.example)}</div>
+                  </div>
+                `:''}
+
+              </div>
+
+            </details>
+          `;
+        }).join('')}
+
+      </section>
+    `;
+  }).join('');
+
+  results.innerHTML=html||`
+    <div class="rules-empty">
+      ${sections.length
+        ?'No rules match your search.'
+        :'The Rules library has not been populated yet.'
+      }
+    </div>
+  `;
+
+  const counter=document.getElementById('rulesCount');
+
+  if(counter){
+    counter.textContent=
+      count+' '+(count===1?'entry':'entries');
+  }
+}
+
+function toggleRulesEntries(open){
+  document.querySelectorAll(
+    '#rulesResults .rules-entry'
+  ).forEach(entry=>{
+    entry.open=open;
+  });
+}
+
+// ── End Rules reference ──────────────────────────────────
 
 function openMeritCompendium(){
 

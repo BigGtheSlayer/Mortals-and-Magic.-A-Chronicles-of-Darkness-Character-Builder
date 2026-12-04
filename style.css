@@ -2217,6 +2217,218 @@ body.touch-device .st-mode-toggle-wrap{display:none}
   padding: 5px 0 8px;
 }
 
+/* ── Rules reference ─────────────────────────────────── */
+
+#rulesPage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-sizing: border-box;
+  overflow-y: auto;
+  background: var(--surface);
+  color: var(--text);
+}
+
+#rulesPage::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.rules-page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.rules-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  border-bottom: 2px solid var(--border);
+  padding-bottom: 16px;
+  margin-bottom: 20px;
+}
+
+.rules-header h1 {
+  margin: 0 0 6px;
+  font-size: 1.8rem;
+}
+
+.rules-header p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.rules-header button {
+  flex-shrink: 0;
+}
+
+.rules-filters {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.rules-filters label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 0.78rem;
+  font-weight: bold;
+}
+
+.rules-filters input,
+.rules-filters select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  font-size: 0.85rem;
+  padding: 8px;
+}
+
+.rules-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.rules-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.rules-section {
+  margin-bottom: 26px;
+}
+
+.rules-section h2 {
+  font-size: 1rem;
+  margin: 0;
+  padding: 8px 10px;
+  border-bottom: 2px solid var(--border);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.rules-section-intro {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin: 10px;
+}
+
+.rules-entry {
+  border-bottom: 1px solid var(--border);
+}
+
+.rules-entry summary {
+  padding: 12px 10px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: bold;
+}
+
+.rules-entry summary:hover,
+.rules-entry[open] summary {
+  background: var(--border-light);
+}
+
+.rules-entry-body {
+  padding: 12px 16px 18px;
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+.rules-table-wrap {
+  overflow-x: auto;
+  margin: 14px 0;
+}
+
+.rules-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.rules-table th,
+.rules-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.rules-table th {
+  background: var(--border-light);
+  font-weight: bold;
+}
+
+.rules-example {
+  border-left: 3px solid var(--border);
+  padding: 8px 12px;
+  margin-top: 12px;
+  font-size: 0.8rem;
+}
+
+.rules-example strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.rules-empty {
+  text-align: center;
+  padding: 30px 12px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+@media (max-width: 600px) {
+  .rules-page {
+    padding: 14px;
+  }
+
+  .rules-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .rules-entry-body {
+    padding: 10px;
+  }
+
+  .rules-header h1 {
+    font-size: 1.4rem;
+  }
+}
+
+@media print {
+  #rulesPage {
+    display: none !important;
+  }
+}
+
+/* ── End Rules reference ─────────────────────────────── */
+
+.specialty-untrained-note {
+  font-size: 0.68rem;
+  color: var(--muted);
+  font-style: italic;
+}
+
 /* ── File System Save (FSS) — v35 ────────────────────────────────────────── */
 .fss-row{margin-top:6px}
 .fss-hint{margin-top:3px;min-height:1em;transition:color .2s}
