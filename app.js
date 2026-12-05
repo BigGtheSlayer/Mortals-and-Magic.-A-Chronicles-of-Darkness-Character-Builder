@@ -889,7 +889,7 @@ function _baseCharacterFields(attrs,skills){
     if(!sk||sk in base)return;
     if(t==='line-list'||t==='named-list'||t==='rated-list'||t==='pool-list')base[sk]=[];
     else if(t==='textarea')base[sk]='';
-    else if(t==='dot-track')base[sk]=sd.default_value||1;
+    else if(t==='dot-track')base[sk]=sd.default_value??1;
     else if(t==='dot-square-track'){base[sk]=sd.max||10;base[sk+'_squares']=Array(sd.max||10).fill(false);}
     else if(t==='resource-track')base[sk]=Array(sd.max||20).fill(false);
     else if(t==='labeled-track'){base[sk]=sd.default_value||1;base[sk+'_labels']=Array(sd.max||10).fill('');}
@@ -1498,7 +1498,7 @@ function patchState(){
     else if(sk){
       if(t==='line-list'||t==='named-list'||t==='rated-list'||t==='pool-list'){if(!STATE[sk])STATE[sk]=[];}
       else if(t==='textarea'){if(STATE[sk]==null)STATE[sk]='';}
-      else if(t==='dot-track'){if(STATE[sk]==null)STATE[sk]=sd.default_value||1;}
+      else if(t==='dot-track'){if(STATE[sk]==null)STATE[sk]=sd.default_value??1;}
       else if(t==='dot-square-track'){
         if(STATE[sk]==null)STATE[sk]=sd.max||10;
         const sqKey=sk+'_squares';
@@ -3156,7 +3156,7 @@ function renderSkillBlock(){
           <input
             type="checkbox"
             class="skill-rote"
-            title="Rote skill"
+            title="Rote reminder — requires an applicable ability or rule"
             ${rote?'checked':''}
             onchange="STATE.skills['${sk}'].rote=this.checked"
           >
@@ -4785,7 +4785,7 @@ function decorateMeritSubject(card,m,index){
     ];
 
     if(m.rating>=2){
-      lines.push('Asset Skill rolls gain 9-again.');
+      lines.push('Gain +1 die on Asset Skill rolls.');
     }
 
     if(m.rating>=4){
@@ -4796,7 +4796,7 @@ function decorateMeritSubject(card,m,index){
 
     if(m.rating>=5){
       lines.push(
-        'Spend 1 Willpower for a rote Asset Skill roll.'
+      'Once per scene, treat an Asset Skill roll as a free Rote Action.'
       );
     }
 

@@ -2429,6 +2429,11 @@ body.touch-device .st-mode-toggle-wrap{display:none}
   font-style: italic;
 }
 
+#risk-dots .dot.filled {
+  background: #b45309;
+  border-color: #b45309;
+}
+
 /* ── File System Save (FSS) — v35 ────────────────────────────────────────── */
 .fss-row{margin-top:6px}
 .fss-hint{margin-top:3px;min-height:1em;transition:color .2s}

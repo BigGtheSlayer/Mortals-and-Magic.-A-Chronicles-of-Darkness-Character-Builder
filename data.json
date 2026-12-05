@@ -665,6 +665,20 @@
       "config_category": "Main Splats"
     },
     {
+      "key": "risk",
+      "label": "Risk",
+      "group": "Mortal",
+      "zone": "right-column",
+      "order": 3,
+      "type": "dot-track",
+      "state_key": "risk",
+      "default": true,
+      "max": 5,
+      "default_value": 0,
+      "print_empty": true,
+      "config_category": "Main Splats"
+    },
+    {
       "key": "tilts",
       "label": "Tilts",
       "group": "Mortal",
@@ -2835,6 +2849,7 @@
         "skills": true,
         "other-traits": true,
         "integrity": true,
+        "risk": true,
         "tilts": true,
         "conditions": true,
         "aspirations": true,
@@ -3532,12 +3547,12 @@
     "rating": 2,
     "min_rating": 2,
     "max_rating": 2,
-    "summary": "Reroll a failed hostile magical resistance roll once per scene.",
+    "summary": "Spend Willpower to reroll an entire failed hostile magical resistance roll once per scene.",
     "tags": [
       "Magic",
       "Defence"
     ],
-    "desc": "**Prerequisites:** Fortitude •••\n\nOnce per scene, when you fail a roll to resist a hostile magical effect, spend 1 Willpower to reroll that resistance roll. Accept the second result. Does not apply to ordinary Defence or damage from successful magical attacks.",
+    "desc": "**Prerequisites:** Fortitude •••\n\nOnce per scene, when you fail a roll to resist a hostile magical effect, spend 1 Willpower to reroll the entire resistance roll, including any banked successes. Retain the original dice pool and Risk Dice allocation, and accept the replacement result. This full-roll reroll cannot combine with Rote or ordinary Willpower rerolls. Does not apply to ordinary Defence or damage from successful magical attacks.",
     "trackers": [
       {
         "key": "arcane_resilience_reroll",
@@ -3584,7 +3599,7 @@
       "Damage",
       "Stealth"
     ],
-    "desc": "**Prerequisites:** Dexterity •••, Weaponry ••\n\nYour character is trained in archery.\n\n**• Arcing Fire:** Double the range increments for bows.\n\n**•• Bullseye:** When targeting a specific body part, reduce bow damage by one to gain +1 die and 8-again on the attack roll.\n\n**••• Out of Nowhere:** After attacking an unaware target, roll Dexterity + Stealth as a reflexive action against the target’s Wits + Composure. If you win, the target gains Shaken.\n\n**•••• Death from Above:** Arc a shot to bypass horizontal cover, taking a -2 penalty. Overhead protection still applies normally."
+    "desc": "**Prerequisites:** Dexterity •••, Weaponry ••\n\nYour character is trained in archery.\n\n**• Arcing Fire:** Double the range increments for bows.\n\n**•• Bullseye:** When targeting a specific body part, reduce bow damage by one to gain +2 dice on the attack roll.\n\n**••• Out of Nowhere:** After attacking an unaware target, roll Dexterity + Stealth as a reflexive action against the target’s Wits + Composure. If you win, the target gains Shaken.\n\n**•••• Death from Above:** Arc a shot to bypass horizontal cover, taking a -2 penalty. Overhead protection still applies normally."
   },
   {
     "name": "Boxing",
@@ -3941,7 +3956,7 @@
       "Damage",
       "Defence"
     ],
-    "desc": "**Prerequisites:** Stamina •••, Strength •••, Athletics ••, Weaponry ••\n\nYour character is trained in heavy two-handed weapons.\n\n**• Sure Strike:** Reflexively remove three dice from the attack pool, after penalties, to increase the weapon damage rating by one for the turn. Minimum pool zero.\n\n**•• Threat Range:** If stationary and not Dodging, one enemy entering your reach per turn suffers 1 Lethal damage and a Defence penalty equal to your weapon’s damage rating for the next turn.\n\n**••• Bring the Pain:** Sacrifice Defence to make a standard attack. Damage dealt imposes an action penalty on the victim’s next turn equal to that damage, capped at three.\n\n**•••• Warding Stance:** Spend 1 Willpower to add the weapon’s damage rating as armour for the turn. Does not protect against Firearms attacks.\n\n**••••• Rending:** Spend 1 Willpower before attacking to inflict one additional Aggravated damage if the attack succeeds. The Willpower does not also add dice to that attack.",
+    "desc": "**Prerequisites:** Stamina •••, Strength •••, Athletics ••, Weaponry ••\n\nYour character is trained in heavy two-handed weapons.\n\n**• Sure Strike:** Reflexively remove three dice from the attack pool, after penalties, to increase the weapon damage rating by one for the turn. Minimum pool zero.\n\n**•• Threat Range:** If stationary and not Dodging, one enemy entering your reach per turn suffers 1 Lethal damage and a Defence penalty equal to your weapon’s damage rating for the next turn.\n\n**••• Bring the Pain:** Sacrifice Defence to make a standard attack. Damage dealt imposes an action penalty on the victim’s next turn equal to that damage, capped at three.\n\n**•••• Warding Stance:** Spend 1 Willpower to add the weapon’s damage rating as armour for the turn. Does not protect against Firearms attacks.\n\n**••••• Rending:** Spend 1 Willpower before attacking to inflict one additional Aggravated damage if the attack succeeds. This Willpower expenditure does not also grant ordinary Willpower rerolls.",
     "trackers": [
       {
         "key": "heavy_weapons_threat_range",
@@ -3988,7 +4003,7 @@
       "Investigation",
       "Utility"
     ],
-    "desc": "**Prerequisites:** Dexterity ••, Stealth ••\n\nYour character specialises in covert access.\n\n**• Silent Movement:** Reduce Stealth penalties caused by noisy or difficult surfaces by two, to a minimum of zero.\n\n**•• Identify Opening:** Once per scene, after successfully observing a guarded location, ask the Storyteller for one opening, blind spot or weakness, if one exists.\n\n**••• Covert Entry:** Once per scene, spend 1 Willpower to treat a Stealth roll for entering, moving through or leaving a restricted location as a rote action.",
+    "desc": "**Prerequisites:** Dexterity ••, Stealth ••\n\nYour character specialises in covert access.\n\n**• Silent Movement:** Reduce Stealth penalties caused by noisy or difficult surfaces by two, to a minimum of zero.\n\n**•• Identify Opening:** Once per scene, after successfully observing a guarded location, ask the Storyteller for one opening, blind spot or weakness, if one exists.\n\n**••• Covert Entry:** Once per scene, treat a Stealth roll for entering, moving through or leaving a restricted location as a free Rote Action.",
     "trackers": [
       {
         "key": "infiltrator_opening",
@@ -4024,12 +4039,21 @@
     "rating": 2,
     "min_rating": 2,
     "max_rating": 2,
-    "summary": "Use Resolve as the Willpower bonus against social influence.",
+    "summary": "Gain a free Rote Action to resist hostile social influence once per scene.",
     "tags": [
       "Social",
       "Defence"
     ],
-    "desc": "**Prerequisites:** Resolve •••\n\nWhen spending Willpower to contest or resist social influence, use your Resolve rating instead of the ordinary Willpower dice bonus. For a contested action, the resistance roll also gains 8-again."
+    "desc": "**Prerequisites:** Resolve •••\n\nOnce per scene, treat a roll to resist hostile social influence as a free Rote Action.",
+    "trackers": [
+      {
+        "key": "iron_will_resist",
+        "label": "Iron Will",
+        "unlock_rating": 2,
+        "uses": 1,
+        "reset": "scene"
+      }
+    ]
   },
   {
     "name": "Language",
@@ -4164,13 +4188,13 @@
     "rating": 2,
     "min_rating": 2,
     "max_rating": 2,
-    "summary": "Reroll one failed Extended Action roll.",
+    "summary": "Freely reroll one entire failed Extended Action roll.",
     "tags": [
       "Utility",
       "Crafting",
       "Ritual"
     ],
-    "desc": "**Prerequisites:** Intelligence •• or Resolve ••• or Fortitude •••\n\nOnce per Extended Action, reroll a failed roll and accept the second result.",
+    "desc": "**Prerequisites:** Intelligence •• or Resolve ••• or Fortitude •••\n\nOnce per Extended Action, freely reroll an entire failed roll, including any banked successes. Retain the original dice pool and Risk Dice allocation, and accept the replacement result. This full-roll reroll cannot combine with Rote or ordinary Willpower rerolls.",
     "trackers": [
       {
         "key": "methodical_extended_reroll",
@@ -4230,8 +4254,15 @@
       "Movement",
       "Utility"
     ],
-    "desc": "**Prerequisites:** Dexterity •••, Athletics ••\n\nYour character is skilled in free running and agile movement.\n\n**• Flow:** Reduce the successes required in foot chases by your Parkour rating, to a minimum of one. Ignore environmental penalties to Athletics rolls equal to your Parkour rating.\n\n**•• Cat Leap:** When able to control your landing, reduce Bashing damage from falling by your Parkour rating, to a minimum of zero. This does not reduce Lethal or Aggravated falling damage.\n\n**••• Wall Run:** Instantly scale 10 feet plus 5 feet per Athletics dot on a suitable surface without rolling.\n\n**•••• Expert Traceur:** Spend 1 Willpower to treat an Athletics roll for running, jumping or climbing as a rote action. You cannot apply Defence that turn.\n\n**••••• Freeflow:** Once per turn, perform an Athletics action for running, jumping or climbing reflexively. In a foot chase, spend 1 Willpower for three automatic successes instead of the ordinary Willpower dice bonus. This does not grant additional attacks or unrestricted movement.",
+    "desc": "**Prerequisites:** Dexterity •••, Athletics ••\n\nYour character is skilled in free running and agile movement.\n\n**• Flow:** Reduce the successes required in foot chases by your Parkour rating, to a minimum of one. Ignore environmental penalties to Athletics rolls equal to your Parkour rating.\n\n**•• Cat Leap:** When able to control your landing, reduce Bashing damage from falling by your Parkour rating, to a minimum of zero. This does not reduce Lethal or Aggravated falling damage.\n\n**••• Wall Run:** Instantly scale 10 feet plus 5 feet per Athletics dot on a suitable surface without rolling.\n\n**•••• Expert Traceur:** Once per scene, treat an Athletics roll for running, jumping or climbing as a free Rote Action. You cannot apply Defence that turn.\n\n**••••• Freeflow:** Once per turn, perform an Athletics action for running, jumping or climbing reflexively. Spend 1 Willpower to gain three automatic successes on an Athletics roll for running, jumping or climbing instead of ordinary Willpower rerolls. This does not grant additional attacks or unrestricted movement.",
     "trackers": [
+      {
+        "key": "parkour_expert_traceur",
+        "label": "Expert Traceur",
+        "unlock_rating": 4,
+        "uses": 1,
+        "reset": "scene"
+      },
       {
         "key": "parkour_freeflow",
         "label": "Freeflow",
@@ -4284,13 +4315,22 @@
     "rating": 1,
     "min_rating": 1,
     "max_rating": 5,
-    "summary": "Gain profession-related Contacts, Asset Skills and advanced dice qualities.",
+    "summary": "Gain profession-related Contacts, Asset Skills, training bonuses and a free Rote Action.",
     "tags": [
       "Professional",
       "Utility",
       "Social"
     ],
-    "desc": "Choose a profession and two relevant Asset Skills, which may include Magical Skills. Higher ratings retain earlier benefits.\n\n**• Networking:** Gain two dots of Contacts relevant to the profession.\n\n**•• Continuing Education:** Rolls using Asset Skills gain the 9-again quality.\n\n**••• Breadth of Knowledge:** Choose a third Asset Skill and gain two Specialties in Asset Skills.\n\n**•••• On-the-Job Training:** Gain one dot in an Asset Skill. Whenever you subsequently purchase an Asset Skill dot, earn one Beat.\n\n**••••• The Routine:** Spend 1 Willpower to treat an Asset Skill roll as a rote action, rerolling failed dice once."
+    "desc": "Choose a profession and two relevant Asset Skills, which may include Magical Skills. Higher ratings retain earlier benefits.\n\n**• Networking:** Gain two dots of Contacts relevant to the profession.\n\n**•• Continuing Education:** Gain +1 die on rolls using Asset Skills.\n\n**••• Breadth of Knowledge:** Choose a third Asset Skill and gain two Specialties in Asset Skills.\n\n**•••• On-the-Job Training:** Gain one dot in an Asset Skill. Whenever you subsequently purchase an Asset Skill dot, earn one Beat.\n\n**••••• The Routine:** Once per scene, treat an Asset Skill roll as a free Rote Action.",
+    "trackers": [
+      {
+        "key": "professional_training_the_routine",
+        "label": "The Routine",
+        "unlock_rating": 5,
+        "uses": 1,
+        "reset": "scene"
+      }
+    ]
   },
   {
     "name": "Protective Instinct",
@@ -4471,7 +4511,7 @@
         "reset": "ritual"
       }
     ],
-    "desc": "**Prerequisites:** Arcana ••, Ritual ••\n\nYour character has extensive training in structured magical rituals and understands how to maintain complicated workings over long periods. This Merit applies only to magical Rituals performed as Extended Actions.\n\n**• Careful Preparation:** When beginning a magical Ritual with appropriate tools, time, and components, gain +1 die on the first roll of the Extended Action.\n\n**•• Salvage the Working:** Once per Ritual, when you fail an Extended Action roll and choose to take a Condition rather than abandon the action, you do not lose your accumulated successes. All other consequences still apply.\n\n**••• Practiced Working:** Once per Ritual, spend 1 Willpower before making a roll to treat that roll as a rote action, allowing you to reroll failed dice once."
+    "desc": "**Prerequisites:** Arcana ••, Ritual ••\n\nYour character has extensive training in structured magical rituals and understands how to maintain complicated workings over long periods. This Merit applies only to magical Rituals performed as Extended Actions.\n\n**• Careful Preparation:** When beginning a magical Ritual with appropriate tools, time, and components, gain +1 die on the first roll of the Extended Action.\n\n**•• Salvage the Working:** Once per Ritual, when you fail an Extended Action roll and choose to take a Condition rather than abandon the action, you do not lose your accumulated successes. All other consequences still apply.\n\n**••• Practiced Working:** Once per Ritual, treat a roll contributing towards the Ritual as a free Rote Action."
   },
   {
     "name": "Safe Place",
@@ -4628,12 +4668,21 @@
     "rating": 1,
     "min_rating": 1,
     "max_rating": 3,
-    "summary": "Reduce thrown-weapon range and called-shot penalties.",
+    "summary": "Reduce thrown-weapon range and called-shot penalties and gain a free called-shot Rote Action.",
     "tags": [
       "Combat",
       "Damage"
     ],
-    "desc": "**Prerequisites:** Dexterity •••, and (Athletics •• or Weaponry ••)\n\nYour character is skilled in throwing weapons accurately.\n\n**• Range Control:** Reduce range penalties for thrown weapons by one.\n\n**•• Precision Throw:** Reduce called-shot penalties with thrown weapons by one.\n\n**••• Deadly Throw:** Spend 1 Willpower to gain 8-again and reduce the called-shot penalty by one additional point."
+    "desc": "**Prerequisites:** Dexterity •••, and (Athletics •• or Weaponry ••)\n\nYour character is skilled in throwing weapons accurately.\n\n**• Range Control:** Reduce range penalties for thrown weapons by one.\n\n**•• Precision Throw:** Reduce called-shot penalties with thrown weapons by one.\n\n**••• Deadly Throw:** Once per scene, treat a called-shot attack with a thrown weapon as a free Rote Action and reduce its called-shot penalty by one additional point.",
+    "trackers": [
+      {
+        "key": "thrown_weapons_deadly_throw",
+        "label": "Deadly Throw",
+        "unlock_rating": 3,
+        "uses": 1,
+        "reset": "scene"
+      }
+    ]
   },
   {
     "name": "Tracker",
@@ -5605,34 +5654,184 @@
     }
   },
   "_help_comment": "── HELP ──────────────────────────────────────────────────────────────────────",
-  "rules_sections": [
+  "rules_sections": 
+  [
     {
       "key": "character_creation",
       "title": "Character Creation",
-      "description": "Starting allocations and character creation requirements.",
+      "description": "Starting allocations, derived traits and character creation requirements.",
       "entries": [
         {
           "key": "attributes",
           "title": "Attributes",
-          "content": "Characters have four Attribute categories: Mental, Physical, Social and Magical.\n\nEach Attribute begins at one dot and has a normal maximum rating of five. Prioritise the four categories and distribute additional dots according to the following table.\n\nThe Magical Attributes are Potency, Control and Fortitude.",
+          "content": "Characters have four Attribute categories: Mental, Physical, Social and Magical. Each Attribute starts at one dot and has a normal maximum rating of five. Prioritise the categories and distribute additional dots as shown. The Magical Attributes are Potency, Control and Fortitude.",
           "columns": [
             "Priority",
             "Additional dots"
           ],
           "rows": [
-            ["Primary", 5],
-            ["Secondary", 4],
-            ["Tertiary", 3],
-            ["Quaternary", 2]
+            [
+              "Primary",
+              5
+            ],
+            [
+              "Secondary",
+              4
+            ],
+            [
+              "Tertiary",
+              3
+            ],
+            [
+              "Quaternary",
+              2
+            ]
           ],
-          "example": "A character prioritising Physical Attributes assigns five additional dots between Strength, Dexterity and Stamina.",
-          "keywords": [
-            "character creation",
-            "attributes",
-            "potency",
-            "control",
-            "fortitude"
+          "example": "A character prioritising Physical Attributes distributes five additional dots between Strength, Dexterity and Stamina."
+        },
+        {
+          "key": "skills",
+          "title": "Skills",
+          "content": "Skills start at zero and have a normal maximum rating of five. There are four Skill categories: Mental, Physical, Social and Magical. Skill and Attribute category priorities are independent.",
+          "columns": [
+            "Priority",
+            "Skill dots"
+          ],
+          "rows": [
+            [
+              "Primary",
+              11
+            ],
+            [
+              "Secondary",
+              7
+            ],
+            [
+              "Tertiary",
+              4
+            ],
+            [
+              "Quaternary",
+              3
+            ]
+          ],
+          "example": "A character may prioritise Magical Attributes without prioritising Magical Skills."
+        },
+        {
+          "key": "starting_allowances",
+          "title": "Starting Allowances",
+          "content": "There is no compulsory split between mundane and magical merits. Merit-granted benefits are additional to ordinary starting allowances. Merit prerequisites are advisory in the software; random generation attempts to satisfy them.",
+          "columns": [
+            "Allowance",
+            "Starting amount"
+          ],
+          "rows": [
+            [
+              "Specialties",
+              4
+            ],
+            [
+              "Merit dots",
+              10
+            ]
           ]
+        },
+        {
+          "key": "derived_traits",
+          "title": "Derived Traits",
+          "content": "Size is configurable; five is normal for an adult human. Derived Traits update when the underlying traits change.",
+          "columns": [
+            "Trait",
+            "Calculation"
+          ],
+          "rows": [
+            [
+              "Health",
+              "Stamina + Size"
+            ],
+            [
+              "Willpower maximum",
+              "Resolve + Composure"
+            ],
+            [
+              "Defence",
+              "Lower of Wits or Dexterity + Athletics"
+            ],
+            [
+              "Initiative modifier",
+              "Dexterity + Composure"
+            ],
+            [
+              "Speed",
+              "Strength + Dexterity + Size"
+            ],
+            [
+              "Size",
+              "Normally 5 for an adult human"
+            ]
+          ],
+          "example": "Strength 2, Dexterity 3 and Size 4 give Speed 9."
+        },
+        {
+          "key": "integrity",
+          "title": "Integrity",
+          "content": "Characters normally begin with seven Integrity. A lower starting value may be agreed with the Storyteller if appropriate to the background. Breaking Point resolution will be reviewed separately. Ordinary use of magic does not inherently trigger a Breaking Point."
+        },
+        {
+          "key": "starting_risk",
+          "title": "Starting Risk",
+          "content": "Risk is a persistent, manually editable trait rated from zero to five. The Storyteller determines starting Risk. Existing saves without a Risk rating default to zero for compatibility; this is not a mandatory starting rating. See Risk Dice for accumulation, recovery and temporary Risk."
+        },
+        {
+          "key": "virtue_vice",
+          "title": "Virtue and Vice",
+          "content": "Each character has one Virtue and one Vice. A Virtue restores all spent Willpower once per chapter when upheld at meaningful personal risk or cost. A Vice restores one Willpower once per scene when indulging it creates a genuine complication. The same event may also qualify for a Beat reward."
+        },
+        {
+          "key": "aspirations",
+          "title": "Aspirations",
+          "content": "Each character has exactly three Aspirations. Players may choose any combination of short-term and long-term Aspirations. There is no compulsory two-short-term and one-long-term distribution."
+        },
+        {
+          "key": "touchstones",
+          "title": "Touchstones",
+          "content": "Each character has between one and three Touchstones. They may be people, places, organisations, objects, ideals or responsibilities. Meaningful reconnection restores one Willpower, limited to once per day in total across all Touchstones. Losing a Touchstone may trigger a Breaking Point, but does not automatically remove Integrity or impose the Broken Condition."
+        },
+        {
+          "key": "willpower",
+          "title": "Willpower",
+          "content": "Characters begin play with full Willpower. Only meaningful actions qualify for recovery. A single event cannot trigger multiple Willpower recovery methods. Willpower cannot exceed its maximum. There is no additional per-scene limit on Exceptional Success recovery.\n\nOrdinary expenditure now provides up to three reactive individual rerolls after rolling (see Dice Mechanics: Willpower Rerolls). Normally no more than one Willpower can be spent per turn. Willpower spent activating a merit does not also grant ordinary rerolls. Zero Willpower imposes no additional general penalty. Defensive Willpower remains deferred.",
+          "columns": [
+            "Recovery method",
+            "Amount and limit"
+          ],
+          "rows": [
+            [
+              "Full night's rest",
+              "1"
+            ],
+            [
+              "Meaningful Touchstone reconnection",
+              "1, once per day total"
+            ],
+            [
+              "Exceptional Success",
+              "1, if no Willpower was spent on that action"
+            ],
+            [
+              "Virtue",
+              "All spent Willpower, once per chapter"
+            ],
+            [
+              "Vice",
+              "1, once per scene"
+            ]
+          ]
+        },
+        {
+          "key": "starting_equipment",
+          "title": "Starting Equipment",
+          "content": "Characters begin with five significant equipment items, subject to Availability, relevant merits and Storyteller approval. Ordinary everyday possessions do not count. Full equipment and Availability mechanics remain pending."
         }
       ]
     },
@@ -5815,6 +6014,10 @@
             [
               "Accept a significant Storyteller-proposed complication",
               1
+            ],
+            [
+              "Meaningful Complicated Failure",
+              "1, at Storyteller discretion"
             ]
           ],
           "keywords": [
@@ -5832,6 +6035,10 @@
             "Beats"
           ],
           "rows": [
+            [
+              "Meaningful Exceptional Success",
+              1
+            ],
             [
               "Discover significant information",
               1
@@ -5870,7 +6077,7 @@
         {
           "key": "beat_safeguards",
           "title": "Beat Safeguards",
-          "content": "- A single event cannot trigger multiple ordinary Beat rewards unless a rule explicitly permits additional rewards.\n- Trivial, repetitive or deliberately manufactured situations do not qualify.\n- Willpower recovery does not prevent an otherwise qualifying Beat reward.\n- Voluntarily accepting a dramatic failure awards a maximum of one Beat per scene from that source.\n- The Storyteller determines whether an event qualifies.\n- There is no overall limit on Beats per session.\n\nAwards are based on narrative context, not simply on editing Aspirations, Touchstones, Conditions or Willpower on the character sheet.",
+          "content": "- A single event cannot trigger multiple ordinary Beat rewards unless a rule explicitly permits additional rewards.\n- Trivial, repetitive or deliberately manufactured situations do not qualify.\n- Willpower recovery does not prevent an otherwise qualifying Beat reward.\n- Voluntarily accepting a dramatic failure awards a maximum of one Beat per scene from that source.\n- The Storyteller determines whether an event qualifies.\n- There is no overall limit on Beats per session.\n\nAwards are based on narrative context, not simply on editing Aspirations, Touchstones, Conditions or Willpower on the character sheet.\n\nEvery meaningful Exceptional Success awards one Beat. A meaningful Complicated Failure may award one Beat at the Storyteller’s discretion. Existing duplicate-reward safeguards apply. Finalise the roll after explosions and elective rerolls before determining rewards; award Beats and recover Willpower manually.",
           "keywords": [
             "beat",
             "reward",
@@ -5892,9 +6099,244 @@
           ]
         }
       ]
+    },
+    {
+      "key": "dice_mechanics",
+      "title": "Dice Mechanics and Risk",
+      "description": "Dice pools, difficulty, rerolls, Risk Dice and outcomes.",
+      "entries": [
+        {
+          "key": "dice_pools",
+          "title": "Dice Pools and Modifiers",
+          "content": "Use d10 dice pools: Attribute + Skill + Modifiers. Untrained Skills impose −2 dice in all four categories. Situational modifiers are capped at −5 to +5; explicit mechanical bonuses are separate and there is no overall combined modifier cap. Routine activities without meaningful uncertainty do not require rolls. If the final pool is zero or below, use a chance die. Ordinary dice succeed on 6–10. Only 10-again is retained as a general dice quality.",
+          "example": "Attribute 3 + Skill 2, with a situational penalty of 1 and an applicable Specialty bonus of 1, gives five dice."
+        },
+        {
+          "key": "exploding_tens",
+          "title": "Exploding Tens and Banked Successes",
+          "content": "Every 10 immediately banks one permanent success and generates another roll of that die. Continue exploding without limit until a non-10 result is rolled. The final non-10 result contributes a success if it meets the threshold. Banked successes cannot be removed by individual rerolls.",
+          "example": "An ordinary die rolls 10, 10, then 6: two banked successes and one final success, for three successes. Rerolling the final 6 cannot remove either banked success."
+        },
+        {
+          "key": "difficulty",
+          "title": "Required Successes and Difficulty",
+          "content": "Required successes reflect inherent task difficulty; dice modifiers reflect circumstances and mechanical effects. Do not penalise the same factor twice. Do not automatically apply ordinary difficulty thresholds to combat, contested rolls or individual Extended Action rolls; those resolution systems remain subject to later review.",
+          "columns": [
+            "Required successes",
+            "Difficulty"
+          ],
+          "rows": [
+            [
+              1,
+              "Simple"
+            ],
+            [
+              2,
+              "Easy"
+            ],
+            [
+              3,
+              "Standard"
+            ],
+            [
+              4,
+              "Challenging"
+            ],
+            [
+              5,
+              "Difficult"
+            ],
+            [
+              "6+",
+              "Extraordinary"
+            ]
+          ]
+        },
+        {
+          "key": "outcomes",
+          "title": "Outcome Classifications",
+          "content": "Finalise the outcome after explosions and optional rerolls. Partial Success is a Storyteller option, not an automatic result. Exceptional Success provides a particularly favourable outcome, one Willpower recovery if none was spent on that action, and one Beat for every meaningful Exceptional Success. There is no automatic beneficial Condition. Existing safeguards against trivial, repetitive and manufactured rewards apply. Award Beats and recover Willpower manually.",
+          "columns": [
+            "Outcome",
+            "Requirement"
+          ],
+          "rows": [
+            [
+              "Failure",
+              "Fewer than required successes"
+            ],
+            [
+              "Partial Success",
+              "One success short; Storyteller may offer success at a cost or partial success"
+            ],
+            [
+              "Success",
+              "Meet or exceed required successes"
+            ],
+            [
+              "Exceptional Success",
+              "Exceed required successes by at least three"
+            ]
+          ],
+          "example": "A Standard task requires three successes. Two successes may qualify for a partial outcome; three to five succeed; six or more are exceptional."
+        },
+        {
+          "key": "willpower_rerolls",
+          "title": "Willpower Rerolls",
+          "content": "Spend one Willpower after rolling for up to three individual rerolls. Choose successful or unsuccessful final dice, resolve rerolls sequentially, and accept each replacement result. You may reroll the same die repeatedly or stop early. A rerolled 10 banks a success and explodes normally; explosions do not consume the reroll allowance. Banked successes cannot be selected for rerolling. You may spend Willpower to pursue an Exceptional Success even after succeeding. Limit expenditure to once per turn. Willpower spent activating a merit does not also grant ordinary rerolls. Rote and ordinary Willpower rerolls cannot combine on the same action. Previously approved recovery methods remain in force; see Character Creation: Willpower. Defensive Willpower remains deferred."
+        },
+        {
+          "key": "chance_dice",
+          "title": "Chance Dice",
+          "content": "When the final pool is zero or below, roll one chance die. A 10 banks one success and explodes; chance dice retain the 10-only success threshold. A 1 following a successful explosion ends the chain without a Dramatic Failure. After an initial 2–9, you may spend one Willpower for up to three elective rerolls; stop immediately on a 1 or 10. An initial or elective replacement 1 is a Dramatic Failure and cannot be rescued. A 10 explodes normally. Multiple successes may be banked; the ordinary required-success threshold still applies. Rote does not apply to chance dice.",
+          "columns": [
+            "Initial or elective result",
+            "Effect"
+          ],
+          "rows": [
+            [
+              "1",
+              "Dramatic Failure"
+            ],
+            [
+              "2–9",
+              "Failure"
+            ],
+            [
+              "10",
+              "Bank one success and roll again"
+            ]
+          ],
+          "example": "A chance die rolls 10 then 1: one banked success, no Dramatic Failure. The action succeeds only if one success meets its required threshold."
+        },
+        {
+          "key": "rote_actions",
+          "title": "Rote Actions",
+          "content": "A Rote Action grants three free individual rerolls unless the relevant ability explicitly requires expenditure. Use the same individual reroll mechanics as ordinary Willpower: successful and unsuccessful final dice are eligible; reroll the same die repeatedly if desired; accept replacement results; explosions bank permanent successes. Multiple Rote benefits do not stack. Rote and ordinary Willpower rerolls cannot combine on the same action. Rote does not apply to chance dice."
+        },
+        {
+          "key": "full_roll_rerolls",
+          "title": "Full-Roll Rerolls",
+          "content": "Certain merits allow a reroll of an entire failed roll. Replace the entire original result, including banked successes. Retain the original dice pool and Risk Dice allocation, and accept the replacement result. Full-roll rerolls cannot combine with Rote or ordinary Willpower rerolls on the same action."
+        },
+        {
+          "key": "risk_persistent",
+          "title": "Risk — Persistent Trait",
+          "content": "Risk is universal across characters and settings. The character sheet contains one persistent Risk track, rated 0–5. Starting Risk, accumulation and recovery are entirely at Storyteller discretion. Examples of accumulation include exhaustion, emotional distress, traumatic experiences, corrupting influences, prolonged danger and extreme exertion. Examples of recovery include rest, relaxation, Touchstone interactions, treatment, recuperation and narrative recovery. These are examples only, not automatic changes, fixed recovery amounts or prescribed triggers."
+        },
+        {
+          "key": "risk_temporary",
+          "title": "Situational and Voluntary Risk",
+          "content": "The Storyteller may assign temporary situational Risk to an individual action; this does not automatically increase persistent Risk. Players may voluntarily accept Risk in exchange for Storyteller-approved benefits such as additional dice, reduced difficulty, enhanced effects or attempting otherwise impossible activities. There are no fixed exchange rates or automatic benefits. Temporary Risk is resolved during play, not tracked in separate sheet fields.",
+          "columns": [
+            "Situational Risk Dice",
+            "Guidance"
+          ],
+          "rows": [
+            [
+              0,
+              "Controlled"
+            ],
+            [
+              1,
+              "Minor"
+            ],
+            [
+              2,
+              "Moderate"
+            ],
+            [
+              3,
+              "Significant"
+            ],
+            [
+              4,
+              "Severe"
+            ],
+            [
+              "5+",
+              "Extreme"
+            ]
+          ]
+        },
+        {
+          "key": "risk_allocation",
+          "title": "Risk Dice Allocation and Rolling",
+          "content": "Combined Risk = Persistent Risk + Situational Risk + Voluntary Risk. Risk Dice replace ordinary dice rather than add to the pool. Maximum Risk Dice equals the available dice pool; excess Risk has no additional effect. Ordinary Risk Dice succeed on 6–10 and explode on 10. Risk Dice retain their Risk identity throughout explosions and individual Willpower or Rote rerolls. Banked successes work identically to ordinary dice.",
+          "example": "Eight total dice and five combined Risk means three ordinary dice and five Risk Dice, not thirteen dice."
+        },
+        {
+          "key": "complicated_failure",
+          "title": "Complicated Failure",
+          "content": "After all explosions and optional rerolls, an action is a Complicated Failure when it fails to meet its required successes and at least one final Risk Die shows a 1. Successful actions are not complicated merely because a Risk Die shows a 1. Multiple Risk Dice showing 1 produce one complication; the Storyteller determines its nature and severity. A Partial Success offered following a failed roll may still have a Risk complication; combine consequences where appropriate. The Storyteller may award one Beat for a meaningful Complicated Failure, subject to existing duplicate-reward safeguards. Dramatic Failure takes precedence.",
+          "example": "A task requires three successes. A final result of two successes and a Risk Die showing 1 is a Complicated Failure; if a permitted reroll brings the total to three, it is no longer a Complicated Failure."
+        },
+        {
+          "key": "risk_chance_dice",
+          "title": "Risk Chance Dice",
+          "content": "If any Risk applies to a chance-die roll, it becomes a Risk Die while retaining the chance-die threshold and reroll rules. Dramatic Failure takes precedence over Complicated Failure. A Risk chance die rolling 10 followed by 1 does not cause Dramatic Failure, but may cause Complicated Failure if its banked successes do not meet the required threshold.",
+          "example": "A Risk chance die rolls 10 then 1. Against a two-success difficulty this is a Complicated Failure; against a one-success difficulty it succeeds."
+        }
+      ]
+    },
+    {
+      "key": "action_economy",
+      "title": "Action Economy",
+      "description": "Turns, movement and common actions.",
+      "entries": [
+        {
+          "key": "turn_economy",
+          "title": "Turn and Movement",
+          "content": "Each normal turn provides one Instant Action, movement up to Speed and unlimited reasonable Reflexive Actions subject to Storyteller discretion and explicit restrictions. Movement may be split before and after the Instant Action. Sprinting consumes the Instant Action and doubles total available movement. A combat round represents approximately three seconds. There are no separate Minor Actions, Bonus Actions, Reactions or action points. Multiple attacks are permitted only where explicitly provided by a merit or rule."
+        },
+        {
+          "key": "action_classifications",
+          "title": "Action Classifications",
+          "content": "Retain the seven classifications: Instant, Reflexive, Rote, Contested, Resisted, Teamwork and Extended. Classifications may overlap; a Contested Action is normally Instant for its initiator and Reflexive for the defender. Detailed Teamwork, Contested, Resisted and Extended Action resolution remains pending. See Dice Mechanics for Rote rerolls."
+        },
+        {
+          "key": "common_activities",
+          "title": "Common Activity Reference",
+          "content": "Applying Defence is automatic. The Storyteller may classify unusually complex interactions as Instant Actions. Casting magic is Instant unless otherwise specified. Taking cover is Reflexive only within available movement.",
+          "columns": [
+            "Instant",
+            "Reflexive"
+          ],
+          "rows": [
+            [
+              "Attack",
+              "Draw or holster a weapon"
+            ],
+            [
+              "Cast magic (unless specified otherwise)",
+              "Open an unlocked door"
+            ],
+            [
+              "Reload",
+              "Drop an object"
+            ],
+            [
+              "Aim",
+              "Speak briefly"
+            ],
+            [
+              "Dodge",
+              "Resist a hostile effect"
+            ],
+            [
+              "Use a significant item",
+              "Take cover within available movement"
+            ],
+            [
+              "Sprint",
+              "—"
+            ]
+          ]
+        }
+      ]
     }
-
   ],
+
   "help_sections": [
     {
       "title": "Getting Started",
