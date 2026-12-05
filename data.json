@@ -5659,34 +5659,241 @@
     {
       "key": "experience_advancement",
       "title": "Experience and Advancement",
-      "description": "Beats, Experience and character improvement.",
+      "description": "Experience costs, character improvement and the complete Beat reward reference.",
       "entries": [
         {
           "key": "experience_costs",
           "title": "Experience Costs",
-          "content": "Five Beats automatically convert into one Experience.\n\nImprovement costs are flat rather than increasing with the rating purchased. Magical and mundane improvements cost the same.",
+          "content": "Five Beats automatically convert into one Experience. Costs are flat, rather than increasing with the rating purchased. Magical and mundane improvements cost the same.\n\nFor progressive merits, pay one Experience per additional dot. For fixed-rating merits, pay the full listed rating. For sparse-rating merits, pay the difference between current and desired rating; only valid ratings may be purchased. Merit-granted benefits do not cost additional Experience.",
           "columns": [
             "Improvement",
             "Experience cost"
           ],
           "rows": [
-            ["Attribute dot", 4],
-            ["Skill dot", 2],
-            ["Merit dot", 1],
-            ["Specialty", 1],
-            ["Integrity dot", 2]
+            [
+              "Attribute dot",
+              4
+            ],
+            [
+              "Skill dot",
+              2
+            ],
+            [
+              "Merit dot",
+              1
+            ],
+            [
+              "Specialty",
+              1
+            ],
+            [
+              "Integrity dot",
+              2
+            ]
           ],
-          "example": "Increasing a Skill from two dots to three costs two Experiences. Increasing it from three dots to four also costs two Experiences.",
+          "example": "Increasing a Skill from two to three dots costs two Experiences. Increasing it from three to four costs another two. Purchasing a fixed two-dot merit costs two Experiences; upgrading a two-dot merit to a valid four-dot rating costs two more.",
           "keywords": [
-            "experience",
             "xp",
             "beats",
-            "advancement",
-            "purchase"
+            "purchase",
+            "advancement"
+          ]
+        },
+        {
+          "key": "experience_expenditure",
+          "title": "Spending Experience",
+          "content": "Experiences can be saved indefinitely. Improvements are normally purchased between scenes or chapters and should be justified by character development, training or experience. There is no mandatory training duration subsystem. Integrity improvements require appropriate narrative justification. Merit prerequisites should be met unless the Storyteller permits an exception. Derived Traits update after purchases. Ordinary sheet editing, starting allowances and merit-granted benefits are separate from Experience-funded purchases.",
+          "keywords": [
+            "xp",
+            "training",
+            "integrity",
+            "prerequisites"
+          ]
+        },
+        {
+          "key": "professional_training_advancement",
+          "title": "Professional Training and Advancement",
+          "content": "At four dots, Professional Training grants one Asset Skill dot through On-the-Job Training. Subsequently purchasing an Asset Skill dot generates one Beat. The free Skill dot granted by the merit does not itself award a Beat.",
+          "keywords": [
+            "asset skill",
+            "on-the-job training",
+            "merit-specific",
+            "xp"
+          ]
+        },
+        {
+          "key": "beat_distribution",
+          "title": "Beat Distribution",
+          "content": "Personal accomplishments and consequences award Beats to the relevant character. Major group objectives and completed story arcs award the stated number of Beats to each participating character, not to a shared party pool. The Storyteller determines whether an event qualifies. Five Beats automatically convert into one Experience.",
+          "keywords": [
+            "group",
+            "personal",
+            "experience"
+          ]
+        },
+        {
+          "key": "beat_character_development",
+          "title": "Character Development",
+          "content": "Approved Beat rewards.",
+          "columns": [
+            "Event",
+            "Beats"
+          ],
+          "rows": [
+            [
+              "Complete an Aspiration",
+              2
+            ],
+            [
+              "Significant progress towards a long-term Aspiration",
+              1
+            ],
+            [
+              "Uphold a Virtue at meaningful personal cost",
+              2
+            ],
+            [
+              "Indulge a Vice that creates a genuine complication",
+              2
+            ],
+            [
+              "Meaningfully develop a Touchstone relationship",
+              1
+            ],
+            [
+              "Overcome a significant personal fear or weakness",
+              1
+            ],
+            [
+              "Significant change in beliefs or motivations",
+              1
+            ],
+            [
+              "Meaningfully help another character achieve an Aspiration",
+              1
+            ]
+          ],
+          "keywords": [
+            "beat",
+            "reward",
+            "award"
+          ]
+        },
+        {
+          "key": "beat_challenges",
+          "title": "Challenges and Consequences",
+          "content": "Approved Beat rewards.",
+          "columns": [
+            "Event",
+            "Beats"
+          ],
+          "rows": [
+            [
+              "Resolve a qualifying Condition",
+              1
+            ],
+            [
+              "Voluntarily accept a dramatic failure instead of a failure",
+              1
+            ],
+            [
+              "Experience a Breaking Point",
+              1
+            ],
+            [
+              "Suffer a significant narrative setback",
+              1
+            ],
+            [
+              "Make a meaningful personal sacrifice",
+              1
+            ],
+            [
+              "Accept a lasting consequence",
+              1
+            ],
+            [
+              "Accept a significant Storyteller-proposed complication",
+              1
+            ]
+          ],
+          "keywords": [
+            "beat",
+            "reward",
+            "award"
+          ]
+        },
+        {
+          "key": "beat_achievements",
+          "title": "Achievements and Gameplay",
+          "content": "Approved Beat rewards.",
+          "columns": [
+            "Event",
+            "Beats"
+          ],
+          "rows": [
+            [
+              "Discover significant information",
+              1
+            ],
+            [
+              "Develop a particularly creative solution",
+              1
+            ],
+            [
+              "Demonstrate exceptional teamwork",
+              1
+            ],
+            [
+              "Achieve a meaningful personal milestone",
+              1
+            ],
+            [
+              "Complete a major group objective",
+              "2 per participating character"
+            ],
+            [
+              "Complete a major story arc",
+              "3 per participating character"
+            ],
+            [
+              "Merit-specific rewards",
+              "As specified by the merit"
+            ]
+          ],
+          "keywords": [
+            "beat",
+            "reward",
+            "award"
+          ]
+        },
+        {
+          "key": "beat_safeguards",
+          "title": "Beat Safeguards",
+          "content": "- A single event cannot trigger multiple ordinary Beat rewards unless a rule explicitly permits additional rewards.\n- Trivial, repetitive or deliberately manufactured situations do not qualify.\n- Willpower recovery does not prevent an otherwise qualifying Beat reward.\n- Voluntarily accepting a dramatic failure awards a maximum of one Beat per scene from that source.\n- The Storyteller determines whether an event qualifies.\n- There is no overall limit on Beats per session.\n\nAwards are based on narrative context, not simply on editing Aspirations, Touchstones, Conditions or Willpower on the character sheet.",
+          "keywords": [
+            "beat",
+            "reward",
+            "limit",
+            "dramatic failure",
+            "scene",
+            "storyteller"
+          ]
+        },
+        {
+          "key": "beat_exclusions",
+          "title": "Events That Do Not Independently Award Beats",
+          "content": "- Attending a session.\n- Surviving a life-threatening encounter.\n- Completing a secondary group objective.",
+          "keywords": [
+            "beat",
+            "reward",
+            "attendance",
+            "survival"
           ]
         }
       ]
     }
+
   ],
   "help_sections": [
     {
