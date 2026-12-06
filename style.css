@@ -380,7 +380,6 @@ button.sm{font-size:.75rem;padding:.25rem .6rem}
 .skill-list{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}
 .skill-row{display:flex;align-items:center;gap:5px;padding:2px 0;border-bottom:1px solid var(--border-light);font-family:sans-serif;font-size:.82rem;min-height:24px}
 .skill-row:last-child{border-bottom:none}
-.skill-rote{width:13px;height:13px;cursor:pointer;accent-color:var(--accent);flex-shrink:0}
 .skill-name-inp{flex:1;border:none;border-bottom:1px solid transparent;background:transparent;color:var(--text);font-family:sans-serif;font-size:.82rem;padding:1px 2px;outline:none;cursor:text;min-width:0}
 .skill-name-inp:hover{border-bottom-color:var(--border-light)}
 .skill-name-inp:focus{border-bottom-color:var(--accent)}
@@ -641,7 +640,6 @@ body.touch-device .tcircle{width:18px;height:18px;}
 body.touch-device .tsquare{width:32px;height:32px;border-radius:3px;}
 body.touch-device .rsquare{min-height:32px;}
 body.touch-device .resource-track-grid{gap:4px;}
-body.touch-device .skill-rote{width:20px;height:20px;}
 body.touch-device .sec{font-size:.9rem;}
 
 /* ── Width-based layout reflow (≤830px) ──────────────────────────────────── */
@@ -1341,9 +1339,16 @@ body.st-mode .page{max-width:none}
   gap: 8px;
 }
 
-#meritReorderToggle {
-  margin-left: auto;
+#meritReorderToggle,.sheet-panel #secblock-merits .merit-toggle-hd .sec-chevron{
+  margin-left:0;
 }
+
+.merit-allowance{
+  display:inline-flex;align-items:center;gap:4px;margin-left:auto;
+  font:700 .78rem sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap
+}
+.merit-allowance .spin:disabled{opacity:.45}
+.merit-allowance .over-allowance{color:var(--danger)}
 
 /* ── Merit description layout ───────────────── */
 
@@ -2361,6 +2366,16 @@ body.st-mode .page{max-width:none}
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px
 }
 .sheet-zone{min-width:0}
+@media screen and (min-width:1080px){
+  #sheet-panel-overview .sheet-zones{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+  .sheet-metrics>.sheet-metric{flex-grow:1}
+  .sheet-metrics>.sheet-health,.sheet-metrics>.sheet-willpower{flex-grow:1.25}
+  .sheet-metrics .sheet-advancement .advancement-controls{justify-content:space-between;gap:12px}
+}
+@media screen and (max-width:1079px){
+  #sheet-panel-overview .sheet-zones{grid-template-columns:minmax(0,1fr)}
+  #sheet-panel-overview .sheet-zone--right-column{grid-column:1}
+}
 .sheet-zone--full-width-top,.sheet-zone--full-width-bottom{grid-column:1/-1}
 .sheet-zone--left-column{grid-column:1}
 .sheet-zone--right-column{grid-column:2}
@@ -2391,31 +2406,33 @@ body.st-mode .page{max-width:none}
 .sheet-tab-empty{padding:13px;border:1px solid var(--border-light);background:var(--surface)}
 .sheet-tab-empty[hidden]{display:none}
 .sheet-tab-empty button{margin-left:4px}
-.trait-breakdowns{
-  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,142px),1fr));gap:9px;
-  margin-bottom:8px;font-family:sans-serif
-}
-.trait-breakdown{padding:7px 8px;background:var(--bg)}
-.trait-breakdown h4{font-size:.81rem;margin-bottom:3px}
-.trait-breakdown dl,.combat-gear-values{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 8px;font-size:.78rem}
-.trait-breakdown dt,.combat-gear-values dt,.trait-tools{color:var(--muted)}
-.trait-breakdown dd,.combat-gear-values dd{text-align:right;font-variant-numeric:tabular-nums}
-.trait-total{font-weight:700}
+.trait-breakdown-table{width:100%;max-width:27rem;border-collapse:collapse;font:.78rem sans-serif;font-variant-numeric:tabular-nums}
+.trait-breakdown-table th,.trait-breakdown-table td{padding:3px 4px;border-bottom:1px solid var(--border-light);text-align:center}
+.trait-breakdown-table th:first-child{text-align:left}
+.trait-breakdown-table th{font-weight:400}
+.trait-breakdown-table thead,.combat-gear-values dt,.trait-tools,.trait-size{color:var(--muted)}
+.trait-breakdown-table .trait-adjustment span{min-width:2ch}
+.trait-breakdown-table .trait-total{font-weight:700}
+.combat-gear-values{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 8px;font-size:.78rem}
+.combat-gear-values dd{text-align:right;font-variant-numeric:tabular-nums}
+.trait-size{display:flex;align-items:center;gap:8px;margin-bottom:4px;font:.78rem sans-serif}
+.trait-formula-reset{margin-top:6px}
+.trait-formula-reset button{font-size:.72rem}
 .trait-adjustment{display:inline-flex;align-items:center;gap:5px;justify-content:flex-end}
-.trait-tools{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font:.77rem sans-serif}
+.trait-tools{display:flex;flex-wrap:wrap;gap:5px 12px;align-items:center;margin-top:7px;font:.77rem sans-serif}
 .trait-context{font:.76rem/1.45 sans-serif;color:var(--muted);margin:6px 0}
 .extra-vitals{margin-bottom:8px}
-.skill-category-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:8px}
+.skill-category-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .skill-category{padding:6px 8px;background:var(--bg);min-width:0}
 .skill-category .skill-cat-lbl{margin:0 0 5px;color:var(--muted);font-size:.67rem}
-.skill-column-labels{display:flex;justify-content:space-between;color:var(--muted);font:.64rem sans-serif}
 .skill-category .skill-list{margin:0}
-.skill-category .skill-row{display:grid;grid-template-columns:24px minmax(0,1fr) auto 50px;gap:4px}
-.skill-category .skill-rote{justify-self:center;margin:0}
+.skill-category .skill-row{display:grid;grid-template-columns:17px minmax(0,1fr) auto 26px;gap:4px}
+.skill-specialty-owned{justify-self:center;margin:0;width:13px;height:13px;accent-color:var(--accent);opacity:1;cursor:default}
+#toggleSkillSpecialtiesAll{margin-left:auto;font-size:.68rem}
+.sheet-panel #secblock-skills .sec-chevron{margin-left:0}
 .skill-category .skill-name-inp:not(:focus){text-overflow:ellipsis}
 .skill-category .skill-spec{justify-self:center;width:26px;border:1px solid var(--border-light);border-radius:3px;padding:2px}
 .skill-category .skill-spec:hover,.skill-category .skill-spec:focus-visible{border-color:var(--accent)}
-.skill-category .skill-spec.has-specialties{color:var(--text);background:var(--chip)}
 .skill-row .dot{padding:0;min-height:0;border-color:var(--muted)}
 .skill-category select{max-width:100%;min-width:0}
 .attr-cat-lbl,.attr-cell .an{color:var(--muted)}
@@ -2456,7 +2473,7 @@ body.st-mode .page{max-width:none}
   }
   #sheet-panel-equipment #secblock-equipment{grid-column:1/-1}
 }
-@media (max-width:1090px){
+@media (max-width:1079px){
   .skill-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:760px){
@@ -2492,7 +2509,6 @@ body.st-mode .page{max-width:none}
   .attr-block{grid-template-columns:repeat(2,minmax(0,1fr))}
   .attr-row-labels{display:none}
   #attrBlock .attr-cell{min-height:54px}
-  .trait-breakdowns{grid-template-columns:repeat(2,minmax(0,1fr))}
   .st-main-area.tracker-open{flex-direction:column}
   .st-main-area.tracker-open .st-init-panel{width:100%!important;min-width:0}
   .st-init-resize-handle{display:none}
@@ -2536,7 +2552,8 @@ body.st-mode .page{max-width:none}
   .attr-cat-lbl{line-height:16px}
   #attrBlock .attr-cell{min-height:42px;padding:5px 7px}
 }
-@media screen and (min-width:960px){
+#attrBlock{container-type:inline-size}
+@container (min-width:810px){
   body:not(.touch-device) #attrBlock .attr-block:not(.attr-extended) .attr-cell{
     display:grid;grid-template-columns:100px auto;justify-content:center;align-items:center;column-gap:4px
   }
@@ -2567,7 +2584,6 @@ body.st-mode .page{max-width:none}
 .rules-subsection{margin:.5rem 0;border:1px solid var(--border-light);padding:.35rem .6rem}
 .rules-subsection>summary{text-transform:capitalize;font-weight:650;cursor:pointer;color:var(--accent)}
 .rule-hint{border:0;background:transparent;padding:0;color:inherit;font:inherit;text-transform:inherit;text-align:left;letter-spacing:inherit;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px}
-.sheet-skill-help{display:flex;gap:12px;justify-content:flex-start;font:.75rem sans-serif;color:var(--muted)}
 .sheet-rule-hint{position:fixed;inset:auto;margin:0;width:min(308px,calc(100vw - 16px));padding:10px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:4px;font:.81rem/1.45 sans-serif}
 .sheet-rule-hint button{margin-top:6px}
 #risk-dots .dot.filled {

@@ -134,8 +134,9 @@ function rebuildZones(){
   // Sort section_definitions by order within each zone before building defaultOrder
   const sorted=[...SECTION_DEFS].sort((a,b)=>(a.order||0)-(b.order||0));
   sorted.forEach(sd=>{
-    if(!defaultOrder[sd.zone])defaultOrder[sd.zone]=[];
-    defaultOrder[sd.zone].push(sd.key);
+    const zone=sd.key==='attributes'?'left-column':sd.zone;
+    if(!defaultOrder[zone])defaultOrder[zone]=[];
+    defaultOrder[zone].push(sd.key);
   });
   const zoneOrder=(STATE.sectionConfig&&STATE.sectionConfig._zoneOrder)||{};
   const explicitlyPlaced=new Set(Object.values(zoneOrder).flat());
@@ -985,7 +986,7 @@ function _baseCharacterFields(attrs,skills){
     willpower_spent:0,willpower_max_override:null,
     defense:Math.min(dexterity,wits)+athletics,initiative:dexterity+composure,speed:strength+dexterity+size,
     derivedOverrides:{},
-    meritMaxDots:5,sectionConfig:{},...base,layoutLocked:true,theme:'neutral',watermark:'mortal',watermark_opacity:0.035,
+    attrMaxDots:5,meritMaxDots:5,sectionConfig:{},...base,layoutLocked:true,theme:'neutral',watermark:'mortal',watermark_opacity:0.035,
     resource_track_maxes:{},
     // Ephemeral Entity fields — zeroed for mortal characters
     entity_attrs:{power:1,finesse:1,resistance:1},
@@ -1026,13 +1027,13 @@ function setCreationAllowanceVisibility(show){
 function renderCreationAllowances(){
   document.getElementById('editorWrap')?.classList.toggle('show-creation-allowances',showCreationAllowances);
   document.getElementById('creationAllowancesToggle').checked=showCreationAllowances;
+  renderMeritAllowance();
   if(!showCreationAllowances)return;
 
   const config=STATE.creationAllowances;
   const targets=[
     ['attrBlock','creationAttributeAllowance'],
     ['skillBlock','creationSpecialtyAllowance'],
-    ['meritList','creationMeritAllowance'],
     ['equipList','creationEquipmentAllowance']
   ];
 
@@ -1059,10 +1060,6 @@ function renderCreationAllowances(){
     0,totalSpecialties-grantedSpecialties
   );
 
-  const purchasedMerits=merits
-    .filter(m=>!m.grantSource)
-    .reduce((sum,m)=>sum+Number(m.rating||0),0);
-
   const generation=meritGenerationConfig(sheetPresetName());
   const attributeDots=Object.entries(ATTRIBUTES).map(([category,keys])=>
     `${category} ${keys.reduce((total,key)=>total+Math.max(0,getAttr(key)-1),0)}`
@@ -1081,7 +1078,6 @@ function renderCreationAllowances(){
   const messages=[
     `Additional Attribute dots by category (starting spread ${generation.attribute_spreads.join(' / ')}): ${attributeDots.join(' · ')}`,
     `Skill dots by category (starting spread ${generation.skill_spreads.join(' / ')}): ${skillDots.join(' · ')}. Specialties: ${purchasedSpecialties} / ${config.specialties}.`,
-    `Merit dots: ${purchasedMerits} / ${config.merit_dots}.`,
     'Starting equipment: five significant items, with Storyteller approval.'
   ];
 
@@ -1101,6 +1097,26 @@ function renderCreationAllowances(){
 
     display.textContent=messages[i];
   });
+}
+
+function renderMeritAllowance(){
+  const counter=document.getElementById('meritAllowanceCounter');
+  if(!counter)return;
+  const allowance=STATE.creationAllowances.merit_dots;
+  const spent=(STATE.merits||[])
+    .filter(merit=>!merit.grantSource)
+    .reduce((total,merit)=>total+Number(merit.rating||0),0);
+  const over=spent>allowance;
+  const label=`${spent}/${allowance}${over?' over':''}`;
+  if(counter.textContent!==label)counter.textContent=label;
+  counter.classList.toggle('over-allowance',over);
+  document.getElementById('lowerMeritAllowance').disabled=allowance===0;
+}
+
+function adjustMeritAllowance(delta){
+  STATE.creationAllowances.merit_dots=Math.max(0,STATE.creationAllowances.merit_dots+delta);
+  renderMeritAllowance();
+  autoSave();
 }
 
 function meritGenerationConfig(selected=document.getElementById('presetSelect')?.value){
@@ -1649,6 +1665,7 @@ function patchState(){
   if(STATE.size==null)STATE.size=5;
   if(!STATE.meritMaxDots)STATE.meritMaxDots=5;
   if(!STATE.attrMaxDots)STATE.attrMaxDots=5;
+  STATE.creationAllowances??=meritCreationAllowances(meritGenerationConfig(sheetPresetName()));
   if(STATE.attrShowSpinner===undefined)STATE.attrShowSpinner=false;
   if(STATE.layoutLocked===undefined)STATE.layoutLocked=true;
   if(!STATE.theme)STATE.theme='neutral';
@@ -1705,20 +1722,17 @@ function sheetLayout(){
     for(const section of sections){
       const tab=sheetTabForSection(section);
       if(tab==='header'||section.type==='header-fields'||section.key==='conditions')continue;
-      const target=['skills','integrity'].includes(section.key)?'full-width-top':COLLAPSIBLE_ZONES.has(zone)?zone:'full-width-top';
-      if(section.key==='integrity')tabs[tab][target].unshift(section);
+      const target=section.key==='skills'?'full-width-bottom'
+        :section.key==='integrity'?'full-width-top'
+        :COLLAPSIBLE_ZONES.has(zone)?zone:'full-width-top';
+      if(section.key==='integrity'||section.key==='skills')tabs[tab][target].unshift(section);
       else tabs[tab][target].push(section);
     }
   }
   const conditions=SECTION_MAP.conditions;
   if(conditions){
-    const overview=tabs.overview;
-    const visibleTraitKeys=new Set(['other-traits','entity-traits'].filter(secVisible));
-    const traitZones=Object.keys(overview).filter(zone=>overview[zone].some(sd=>visibleTraitKeys.has(sd.key)));
-    const zone=traitZones.at(-1)||'right-column';
-    let after=overview[zone].findLastIndex(sd=>visibleTraitKeys.has(sd.key));
-    if(after<0)after=overview[zone].length-1;
-    overview[zone].splice(after+1,0,conditions);
+    const sections=tabs.overview['full-width-bottom'];
+    sections.splice(sections.findIndex(section=>section.key==='skills')+1,0,conditions);
   }
   return tabs;
 }
@@ -2016,20 +2030,22 @@ function buildTraitBreakdown(entity){
     ['initiative','Initiative','initiative','Weapons'],
     ['speed','Speed','speed','']
   ];
-  return `<div class="trait-breakdowns">${rows.map(([key,label,field,gear])=>`
-    <div class="trait-breakdown">
-      <h4>${label}</h4>
-      <dl>
-        <dt>Base</dt><dd id="base-${key}${suffix}"></dd>
-        <dt>Adjustment</dt><dd class="trait-adjustment">
-          <button class="spin" type="button" onclick="${setter}('${entity?'entity_':''}${field}',-1)" aria-label="Lower ${label} adjustment">−</button>
-          <span id="adjustment-${key}${suffix}"></span>
-          <button class="spin" type="button" onclick="${setter}('${entity?'entity_':''}${field}',1)" aria-label="Raise ${label} adjustment">+</button>
-        </dd>
-        ${gear?`<dt>${gear}</dt><dd id="gear-${key}${suffix}"></dd>`:''}
-        <dt>${key==='defence'?'Maximum':'Total'}</dt><dd class="trait-total" id="total-${key}${suffix}"></dd>
-      </dl>
-    </div>`).join('')}</div>
+  return `<table class="trait-breakdown-table">
+    <thead><tr><th scope="col">Trait</th><th scope="col">Base</th><th scope="col">Adjustment</th><th scope="col">Gear</th><th scope="col">Total</th></tr></thead>
+    <tbody>${rows.map(([key,label,field,gear])=>`
+      <tr>
+        <th scope="row">${label}</th><td id="base-${key}${suffix}"></td>
+        <td>
+          <span class="trait-adjustment">
+            <button class="spin" type="button" onclick="${setter}('${entity?'entity_':''}${field}',-1)" aria-label="Lower ${label} adjustment">−</button>
+            <span id="adjustment-${key}${suffix}"></span>
+            <button class="spin" type="button" onclick="${setter}('${entity?'entity_':''}${field}',1)" aria-label="Raise ${label} adjustment">+</button>
+          </span>
+        </td>
+        <td>${gear?`<span id="gear-${key}${suffix}" title="${gear}"></span>`:'—'}</td>
+        <td class="trait-total" id="total-${key}${suffix}"${key==='defence'?' title="Maximum Defence"':''}></td>
+      </tr>`).join('')}</tbody>
+    </table>
     <p id="defence-context${suffix}" class="trait-context"></p>`;
 }
 
@@ -2117,20 +2133,24 @@ function buildSectionHTML(sd){
     <div class="sec-collapsible-body"><div id="attrBlock"></div></div></div>`;
 
   if(t==='skills')return `<div class="sec-block ${hidden}" id="secblock-skills">
-    <div class="sec">Skills <span style="font-weight:400;font-size:.6rem;color:var(--faint)">(0–5 · Untrained −2)</span></div>
-    <div class="sec-collapsible-body"><div class="sheet-skill-help">${ruleHint('specialties','Specialties')} ${ruleHint('rote','Rote')}</div><div id="skillBlock"></div></div></div>`;
+    <div class="merit-toggle-hd">
+      <span class="sec">Skills</span>
+      <button id="toggleSkillSpecialtiesAll" type="button" class="sm no-print"
+        onclick="event.stopPropagation();toggleAllSkillSpecialties()">Expand Specialties</button>
+    </div>
+    <div class="sec-collapsible-body"><div id="skillBlock"></div></div></div>`;
 
   if(t==='derived-traits')return `<div class="sec-block ${hidden}" id="secblock-other-traits">
     <div class="sec">Other Traits</div>
     <div class="sec-collapsible-body">
-    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-family:sans-serif;font-size:.82rem">
+    <div class="trait-size">
       ${ruleHint('size','Size')}
       <div class="spin-row"><button class="spin" onclick="adjSize(-1)">−</button><span class="av" id="v-size" style="font-size:1rem">${STATE.size||5}</span><button class="spin" onclick="adjSize(1)">+</button></div>
     </div>
     ${buildTraitBreakdown(false)}
     ${buildTrackAdjustments(false)}
-    <div style="text-align:right;margin-top:4px">
-      <button class="sm" onclick="resetDerivedOverrides()" style="font-size:.62rem;color:var(--faint)">Reset to formula</button>
+    <div class="trait-formula-reset no-print">
+      <button type="button" class="sm" onclick="resetDerivedOverrides()">Reset to formula</button>
     </div>
     </div></div>`;
 
@@ -2643,6 +2663,13 @@ function buildMeritsHTML(sd,hidden){
 
     <div class="merit-toggle-hd">
       <span class="sec">${escH(sd.label||'Merits')}</span>
+      <div class="merit-allowance" role="group" aria-label="Starting Merit dots">
+        <button type="button" id="lowerMeritAllowance" class="spin no-print" aria-label="Decrease starting Merit dots"
+          onclick="event.stopPropagation();adjustMeritAllowance(-1)">−</button>
+        <span id="meritAllowanceCounter" role="status" title="Allocated Merit dots / starting allowance"></span>
+        <button type="button" class="spin no-print" aria-label="Increase starting Merit dots"
+          onclick="event.stopPropagation();adjustMeritAllowance(1)">+</button>
+      </div>
 
       <button
         type="button"
@@ -2657,12 +2684,6 @@ function buildMeritsHTML(sd,hidden){
     </div>
 
     <div class="sec-collapsible-body">
-
-      <hr style="
-        border:none;
-        border-top:1px solid var(--border-light);
-        margin-bottom:8px
-      ">
 
       <div class="merit-picker" id="meritPicker">
 
@@ -2789,6 +2810,7 @@ function toggleAttrMax(){
   const cur=STATE.attrMaxDots||5;
   STATE.attrMaxDots=cur===5?10:cur===10?15:5;
   renderAttrBlock();
+  autoSave();
 }
 // ── Toggle-button update utility ──────────────────────────────────────────────
 // updateToggleButton(id, active, label) — sets text, background, border and colour
@@ -3146,28 +3168,11 @@ function renderSkillBlock(){
     eligibleSkills.length>0 &&
     eligibleSkills.every(sk=>OPEN_SKILL_SPECIALTIES.has(sk));
 
-  el.innerHTML=`
-  <div style="
-    display:flex;
-    justify-content:flex-end;
-    align-items:center;
-    margin:0;
-    height:14px;
-  ">
-    <button
-      type="button"
-      onclick="toggleAllSkillSpecialties()"
-      title="${allSpecialtiesOpen?'Collapse all specialties':'Expand all specialties'}"
-      style="
-        font-size:.65rem;
-        padding:0 4px;
-        line-height:1;
-      "
-    >
-      ${allSpecialtiesOpen?'▾':'▸'} Show/Hide All Specialties
-    </button>
-  </div>
-<div class="skill-category-grid">
+  const toggle=document.getElementById('toggleSkillSpecialtiesAll');
+  toggle.textContent=allSpecialtiesOpen?'Collapse Specialties':'Expand Specialties';
+  toggle.disabled=!eligibleSkills.length;
+
+  el.innerHTML=`<div class="skill-category-grid">
 ` + Object.entries(SKILLS).map(([cat,skillList])=>{
 
     const skillRows=skillList.map(sk=>{
@@ -3180,7 +3185,6 @@ function renderSkillBlock(){
       };
 
       const rating=sd.rating||0;
-      const rote=sd.rote||false;
       const specialties=Array.isArray(sd.specialties)?sd.specialties:[];
       const label=sd.label||SKILL_LABELS[sk];
 
@@ -3344,11 +3348,10 @@ function renderSkillBlock(){
 
           <input
             type="checkbox"
-            class="skill-rote"
-            aria-label="${escH(label)} Rote reminder"
-            title="Rote reminder — requires an applicable ability or rule"
-            ${rote?'checked':''}
-            onchange="STATE.skills['${sk}'].rote=this.checked"
+            class="skill-specialty-owned"
+            aria-label="${escH(label)} has a Specialty"
+            ${specialties.length?'checked':''}
+            disabled
           >
 
           <input
@@ -3366,10 +3369,10 @@ function renderSkillBlock(){
 
           <button
             type="button"
-            class="skill-spec${specialties.length?' has-specialties':''}"
-            onclick="toggleSkillSpecialties('${sk}')" aria-expanded="${open}" aria-label="${escH(label)} Specialties (${specialties.length} selected)"
+            class="skill-spec"
+            onclick="toggleSkillSpecialties('${sk}')" aria-expanded="${open}" aria-label="${escH(label)} Specialties"
           >
-            ${specialties.length||(open?'▾':'▸')}
+            ${open?'▾':'▸'}
           </button>
 
         </div>
@@ -3382,7 +3385,6 @@ function renderSkillBlock(){
     return `
       <section class="skill-category">
         <h3 class="skill-cat-lbl">${escH(cat)}</h3>
-        <div class="skill-column-labels" aria-hidden="true"><span>Rote</span><span>Specialties</span></div>
         <div class="skill-list">${skillRows}</div>
       </section>
     `;

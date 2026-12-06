@@ -17,7 +17,7 @@ The user previously applied and reported completion of the character creation, S
 - [ ] Starting Integrity 7, full Willpower, Size-based Speed, editable Size, Aspirations and Mortal Touchstones. One editable Risk track 0–5 (neutral UI default zero, actual starting rating set by Storyteller).
 - [ ] Existing searchable Rules page and generated Skill entries. Existing Merit Compendium, repeatable subjects, prerequisite advisories, allowed sparse ratings and usage trackers.
 - [ ] Manual Beat and Experience controls; user confirmed automatic conversion works. No new award/purchase interfaces.
-- [ ] Previous dice-mechanics Merit updates applied (25 trackers before Quick Draw removal). Rote checkbox is a reminder, not an independent ability. No digital roller.
+- [ ] Previous dice-mechanics Merit updates applied (25 trackers before Quick Draw removal). Retain Rote abilities and Merit trackers. No digital roller.
 
 ## B. Apply/verify the latest prepared data — first implementation batch
 
@@ -90,6 +90,14 @@ These are improvements previously proposed and deferred, not all mandatory mecha
 - [x] Place Identity after Integrity in Journal. Show starting allocations and allowances through one Sheet Tools setting, off by default.
 - [x] Verify the layout and controls in offline Chromium at 1424 px and 390 px.
 - [ ] Check the presentation on a physical touch device.
+
+## Overview layout and Merit allowance
+
+- [x] Put Attributes and Other Traits side by side on desktop, with full-width Skills and Conditions below. Stack the trait sections on narrower screens.
+- [x] Derive the read-only Specialty indicator from owned Specialties. Verify ordinary and Professional Training grants and removals.
+- [x] Add the editable starting Merit dot allowance to the Merits heading. Exclude granted dots and keep the counter advisory.
+- [x] Verify desktop and mobile layouts, generation, deliberate Attribute maximum overrides, save/reload and JSON round trips in offline Chromium.
+- [ ] Check the refined Overview on a physical touch device.
 
 ## F. Regression and completion criteria
 
