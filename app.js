@@ -1013,12 +1013,27 @@ function selectedGenerationPreset(fallbackName){
     ||{name:fallbackName,config:{}};
 }
 
-function renderCreationAllowances(){
-  const config=STATE.creationAllowances;
+const CREATION_ALLOWANCE_PREFERENCE='mortals_plus_show_creation_allowances';
+let showCreationAllowances=false;
+try{showCreationAllowances=localStorage.getItem(CREATION_ALLOWANCE_PREFERENCE)==='true';}catch(e){}
 
+function setCreationAllowanceVisibility(show){
+  showCreationAllowances=show;
+  try{localStorage.setItem(CREATION_ALLOWANCE_PREFERENCE,String(show));}catch(e){}
+  renderCreationAllowances();
+}
+
+function renderCreationAllowances(){
+  document.getElementById('editorWrap')?.classList.toggle('show-creation-allowances',showCreationAllowances);
+  document.getElementById('creationAllowancesToggle').checked=showCreationAllowances;
+  if(!showCreationAllowances)return;
+
+  const config=STATE.creationAllowances;
   const targets=[
+    ['attrBlock','creationAttributeAllowance'],
     ['skillBlock','creationSpecialtyAllowance'],
-    ['meritList','creationMeritAllowance']
+    ['meritList','creationMeritAllowance'],
+    ['equipList','creationEquipmentAllowance']
   ];
 
   if(!config){
@@ -1048,9 +1063,26 @@ function renderCreationAllowances(){
     .filter(m=>!m.grantSource)
     .reduce((sum,m)=>sum+Number(m.rating||0),0);
 
+  const generation=meritGenerationConfig(sheetPresetName());
+  const attributeDots=Object.entries(ATTRIBUTES).map(([category,keys])=>
+    `${category} ${keys.reduce((total,key)=>total+Math.max(0,getAttr(key)-1),0)}`
+  );
+  const trainingDots={};
+  for(const merit of merits){
+    const key=merit.trainingGrants?.skillDot;
+    if(key)trainingDots[key]=(trainingDots[key]||0)+1;
+  }
+  const skillDots=Object.entries(SKILLS).map(([category,keys])=>
+    `${category} ${keys.reduce((total,key)=>
+      total+Math.max(0,(STATE.skills?.[key]?.rating||0)-(trainingDots[key]||0)),0
+    )}`
+  );
+
   const messages=[
-    `Specialties: ${purchasedSpecialties} / ${config.specialties} starting allowance`,
-    `Merit dots: ${purchasedMerits} / ${config.merit_dots} starting allowance`
+    `Additional Attribute dots by category (starting spread ${generation.attribute_spreads.join(' / ')}): ${attributeDots.join(' · ')}`,
+    `Skill dots by category (starting spread ${generation.skill_spreads.join(' / ')}): ${skillDots.join(' · ')}. Specialties: ${purchasedSpecialties} / ${config.specialties}.`,
+    `Merit dots: ${purchasedMerits} / ${config.merit_dots}.`,
+    'Starting equipment: five significant items, with Storyteller approval.'
   ];
 
   targets.forEach(([targetId,id],i)=>{
@@ -1061,16 +1093,13 @@ function renderCreationAllowances(){
     let display=document.getElementById(id);
 
     if(!display){
-      display=document.createElement('details');
-      display.innerHTML='<summary>Starting allowance</summary><span></span>';
-
+      display=document.createElement('p');
       display.id=id;
       display.className='creation-allowance';
-
       target.before(display);
     }
 
-    display.querySelector('span').textContent=messages[i];
+    display.textContent=messages[i];
   });
 }
 
@@ -1713,9 +1742,8 @@ function renderSheetTabs(){
     return `<section id="sheet-panel-${key}" class="sheet-panel" role="tabpanel"
       aria-labelledby="sheet-tab-${key}" data-sheet-panel="${key}" tabindex="0" hidden>
       <h2 class="print-tab-title">${label}</h2>
-      ${key==='journal'?'<div id="journalTop"></div>':identity}${combat}
+      ${key==='journal'?`<div id="journalTop">${identity}</div>`:identity}${combat}
       <div class="sheet-zones">${zones}</div>
-      ${key==='journal'?identity:''}
       <p class="sheet-tab-empty no-print" hidden>No sections are enabled for this tab.
         <button type="button" class="sm" onclick="openDrawer('config')">Configure sections</button>
       </p>
@@ -1801,7 +1829,7 @@ function renderEditor(){
   document.getElementById('presetSelect').value=sheetPresetName();
   renderSheetTabs();
   const integrity=document.getElementById('secblock-integrity');
-  if(integrity)document.getElementById('journalTop')?.append(integrity);
+  if(integrity)document.getElementById('journalTop')?.prepend(integrity);
   renderDynamicHeader();
   renderSheetHeader();
   SECTION_DEFS.forEach(renderSheetSection);
@@ -1906,7 +1934,11 @@ function buildSheetVitals(entity,extra=false){
         <button type="button" id="${health}-wound-lbl" class="sheet-wound rule-hint" data-hint="${entity?'corpus':'wounds'}" onclick="showRuleHint(this)" hidden></button>
       </div>
       <div class="health-boxes" id="${health}-boxes" role="group" aria-label="${entity?'Corpus':'Health'} boxes"></div>
-      <div class="damage-key"><span>/ Bashing</span><span>X Lethal</span><span>* Aggravated</span></div>
+      <div class="health-legend damage-key">
+        ${[['b','Bashing'],['l','Lethal'],['a','Aggravated']].map(([damage,label])=>
+          `<span class="hl-item"><span class="damage-key-symbol" aria-hidden="true">${healthSVG(damage)}</span>${label}</span>`
+        ).join('')}
+      </div>
     </div>
     <div class="sheet-metric sheet-willpower">
       <div class="metric-heading">${ruleHint('willpower',extra?'Entity willpower':'Willpower','sheet-label')}<strong id="${wp}-val-lbl"></strong></div>
@@ -1927,7 +1959,7 @@ function renderSheetHeader(){
   if(!metrics)return;
   const traits=hasMortalTraits()||hasEntityTraits();
   const risk=SECTION_MAP.risk, beats=SECTION_MAP['beats-xp'];
-  metrics.innerHTML=(traits?buildSheetVitals(usesEntityTraits())+'<div class="sheet-metric sheet-defence">'+ruleHint('defence','Defence','sheet-label')+''+defenceControl()+'</div>'
+  metrics.innerHTML=(traits?buildSheetVitals(usesEntityTraits())+'<div class="sheet-metric sheet-defence">'+ruleHint('defence','Defence','sheet-label')+defenceControl()+'</div>'
     +'<div class="sheet-metric sheet-initiative">'+ruleHint('initiative','Initiative','sheet-label')+'<strong data-sheet-initiative></strong></div>'
     +'<div class="sheet-metric sheet-speed">'+ruleHint('speed','Speed','sheet-label')+'<strong data-sheet-speed></strong></div>':'')
     +(risk&&secVisible(risk.key)?`<div class="sheet-metric sheet-risk" id="secblock-risk">
@@ -2085,7 +2117,7 @@ function buildSectionHTML(sd){
     <div class="sec-collapsible-body"><div id="attrBlock"></div></div></div>`;
 
   if(t==='skills')return `<div class="sec-block ${hidden}" id="secblock-skills">
-    <div class="sec">Skills <span style="font-weight:400;font-size:.6rem;color:var(--faint)">(0–5 · Untrained −2 · ◆ = rote)</span></div>
+    <div class="sec">Skills <span style="font-weight:400;font-size:.6rem;color:var(--faint)">(0–5 · Untrained −2)</span></div>
     <div class="sec-collapsible-body"><div class="sheet-skill-help">${ruleHint('specialties','Specialties')} ${ruleHint('rote','Rote')}</div><div id="skillBlock"></div></div></div>`;
 
   if(t==='derived-traits')return `<div class="sec-block ${hidden}" id="secblock-other-traits">
@@ -2586,13 +2618,12 @@ function buildBeatsXpHTML(sd,hidden){
   const lbl=escH(sd.label), main=sd.key==='beats-xp';
   return `<div class="sec-block ${hidden}${main?' sheet-metric sheet-advancement':''}" id="secblock-${sd.key}">
     ${main?'':`<div class="bx-lbl">${lbl}</div>`}
-    <div style="display:flex;gap:16px;align-items:flex-start">
+    <div class="advancement-controls">
       <div class="bx-cell">
         ${ruleHint('beats','Beats','bx-lbl')}
         <div class="spin-row">
           <button class="spin" onclick="adjBeats('${bk}','${xk}',-1)">−</button>
-          <span class="av" id="v-${bk}" style="font-size:1rem">${STATE[bk]||0}</span>
-          <span style="font-family:sans-serif;font-size:.8rem;color:var(--muted)">/5</span>
+          <span class="av" id="v-${bk}">${STATE[bk]||0}</span><span class="beat-cap">/5</span>
           <button class="spin" onclick="adjBeats('${bk}','${xk}',1)">+</button>
         </div>
       </div>
@@ -2600,7 +2631,7 @@ function buildBeatsXpHTML(sd,hidden){
         ${ruleHint('experience','Experience','bx-lbl')}
         <div class="spin-row">
           <button class="spin" onclick="adjXP('${xk}',-1)">−</button>
-          <span class="av" id="v-${xk}" style="font-size:1rem">${STATE[xk]||0}</span>
+          <span class="av" id="v-${xk}">${STATE[xk]||0}</span>
           <button class="spin" onclick="adjXP('${xk}',1)">+</button>
         </div>
       </div>
@@ -2635,22 +2666,23 @@ function buildMeritsHTML(sd,hidden){
 
       <div class="merit-picker" id="meritPicker">
 
-        <div class="add-row">
+        <div class="add-row library-pick-bar">
 
-          <div style="position:relative;flex:1;min-width:0">
+          <div class="merit-picker-field">
 
             <input
               id="meritSearch"
+              type="search"
+              aria-label="Search Merits"
               placeholder="Search or select merit..."
               autocomplete="off"
               onfocus="renderMeritPicker(true)"
               onclick="renderMeritPicker(true)"
               oninput="this.dataset.custom='';renderMeritPicker(true)"
               onkeydown="libraryPickerKey(event)"
-              style="width:100%;box-sizing:border-box"
             >
 
-            <div id="meritSuggestions" hidden></div>
+            <div id="meritSuggestions" class="library-options" hidden></div>
 
           </div>
 
@@ -2714,7 +2746,7 @@ function renderAttrBlock(){
       <div class="attr-row-lbl-spacer"></div>
       ${ROW_LABELS.map(r=>`<div class="attr-row-lbl">${r}</div>`).join('')}
     </div>
-    <div class="attr-block${showSpin?'':' attr-spinners-hidden'}">
+    <div class="attr-block${maxD>5?' attr-extended':''}${showSpin?'':' attr-spinners-hidden'}">
       ${Object.entries(ATTRIBUTES).map(([cat,attrs])=>`
         <div class="attr-category">
           <div class="attr-cat-lbl">${cat}</div>
@@ -3334,10 +3366,10 @@ function renderSkillBlock(){
 
           <button
             type="button"
-            class="skill-spec"
+            class="skill-spec${specialties.length?' has-specialties':''}"
             onclick="toggleSkillSpecialties('${sk}')" aria-expanded="${open}" aria-label="${escH(label)} Specialties (${specialties.length} selected)"
           >
-            ${specialties.length?'✓':open?'▾':'▸'}${specialties.length?` ${specialties.length}`:''}
+            ${specialties.length||(open?'▾':'▸')}
           </button>
 
         </div>
@@ -3350,6 +3382,7 @@ function renderSkillBlock(){
     return `
       <section class="skill-category">
         <h3 class="skill-cat-lbl">${escH(cat)}</h3>
+        <div class="skill-column-labels" aria-hidden="true"><span>Rote</span><span>Specialties</span></div>
         <div class="skill-list">${skillRows}</div>
       </section>
     `;

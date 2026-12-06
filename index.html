@@ -273,6 +273,10 @@
       <button onclick="collapseAll()">Collapse all</button>
       <button onclick="expandAll()">Expand all</button>
     </div>
+    <label class="sheet-tools-option" for="creationAllowancesToggle">
+      <input id="creationAllowancesToggle" type="checkbox" onchange="setCreationAllowanceVisibility(this.checked)">
+      Show character creation allowances
+    </label>
     <div class="io-section">
       <div class="io-row">
         <button onclick="exportSheet()">&#8615; Export sheet</button>

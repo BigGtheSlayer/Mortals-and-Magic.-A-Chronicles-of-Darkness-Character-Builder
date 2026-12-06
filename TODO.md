@@ -84,6 +84,13 @@ These are improvements previously proposed and deferred, not all mandatory mecha
 - [x] Exercise the refined controls in offline Chrome, including cancellation, chapter and ritual scopes, a saved Storyteller instance, persistence and cross-tab print renderers.
 - [ ] Check the refinements on a physical touch device and retest native folder permissions and share links.
 
+## Visual consistency pass
+
+- [x] Restore the original sheet typography and damage marks. Align the persistent traits, compact the Attribute grid, distinguish Rote and Specialty controls, and standardise the item pickers.
+- [x] Place Identity after Integrity in Journal. Show starting allocations and allowances through one Sheet Tools setting, off by default.
+- [x] Verify the layout and controls in offline Chromium at 1424 px and 390 px.
+- [ ] Check the presentation on a physical touch device.
+
 ## F. Regression and completion criteria
 
 - [x] Syntax check all edited JS (`node --check app.js` if applicable), parse JSON and assert counts, unique names/keys, valid rating options, tracker unlocks and reset values. Run existing tests if present; create focused checks where useful.
