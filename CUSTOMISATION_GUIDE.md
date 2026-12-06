@@ -32,7 +32,7 @@ Everything in Mortals+ that can be customised lives in **`data.json`**. You don'
 
 The app ships with a starter library of merits, weapons, tilts, and splat abilities. The starter library is intentionally small: it exists to show the format, not to be comprehensive. Add your own entries freely.
 
-**The easiest way to add entries is the in-app Library Editor.** Open the sidebar or drawer, go to **Data Library**, and click **✎ Edit library**. Select a section type, click **+ New entry**, fill in the fields, and save. Your entries are stored in your browser and merged with the base library automatically. Use **Export** in the editor to save a backup as `supplement.json`.
+Open **Data library**, then **Edit library** to add entries. Select a section type, choose **New entry** and save the fields. Use **Export** to save a copy of the supplement.
 
 The formats below document the field shapes used by both the in-app editor and `data.json` directly. Editing `data.json` directly is useful when adding many entries at once or sharing a full content set with others. Changes to `data.json` become the base library for all users of your fork.
 
@@ -110,6 +110,8 @@ Use `attack_dice_bonus` for a listed attack dice bonus. Ranged weapons also use 
 Use `head` for effects that apply only to head attacks. Leave either numerical benefit blank when the armour has no specified rating. The sheet stores current Structure separately in `structure_current` and uses the library rating as its maximum. Armour at zero Structure is ineffective. When multiple general pieces are effective, the sheet lists them individually for the Storyteller to adjudicate.
 
 ### Equipment
+
+Use `equipment_kind` to group an entry as `Tool`, `Possession` or `Vehicle`. Vehicles may record `acceleration`, `safe_speed` and `maximum_speed` in metres per turn. Structure and vehicle ratings are editable reference values.
 
 ```json
 {
@@ -196,24 +198,20 @@ The Forms table is data-driven. Each entry in `werewolf_forms` defines one colum
 
 Every section is defined in `section_definitions`. Each entry has a `zone` and `order` that set where it appears on a fresh sheet. Dragging sections on a character sheet overrides layout per character; `section_definitions` values are the defaults for new characters.
 
-### Zones
+### Tabs and zones
 
-| Zone | Where it appears |
-|---|---|
-| `header` | Character header row (identity fields only) |
-| `beats` | Beats/XP tracker row |
-| `full-width-top` | Full-width area above the two columns |
-| `left-column` | Left column |
-| `right-column` | Right column |
-| `full-width-bottom` | Full-width area below the two columns |
+Sections are assigned to tabs by `sheetTabForSection()` in `app.js`. Core Skills, Merits, gear and narrative fields appear in their respective tabs. Preset-specific resources and powers use **Abilities**. Identity fields appear in Overview or Journal.
 
-### Default layout philosophy
+| Zone | Placement |
+| --- | --- |
+| `header` | Identity fields in Overview and Journal |
+| `beats` | Core Beats and Experience in the header. Preset-specific advancement in Abilities. |
+| `full-width-top` | Across the top of the assigned tab |
+| `left-column` | Left lane of the assigned tab |
+| `right-column` | Right lane of the assigned tab |
+| `full-width-bottom` | Across the bottom of the assigned tab |
 
-- **Left column**: Skills (order 2) and all power/ability lists (order 3+)
-- **Right column**: Other Traits (1), power stat (2), morality track (3), resource track (4), splat-specific blocks (5–19), Tilts (20), Conditions (21), Aspirations (22)
-- **Full-width bottom**: Merits (10), Attainments (11–12), reference tables (13+), Weapons (20), Armor (21), Equipment (22), Notes (50)
-
-Tilts, Conditions, and Aspirations are at orders 20–22 so all splat stats render above them by default.
+Conditions follow Other Traits. Drag other sections within their tab while the layout is unlocked.
 
 ### Example: move a section
 
@@ -434,7 +432,7 @@ Place the preset in alphabetical order within `sheet_presets`.
 Adding a theme requires changes across two files:
 
 1. In `style.css`: add a `[data-theme="yourtheme"]` CSS block overriding the `:root` colour variables. Follow the pattern of existing theme blocks near the top of the file.
-2. In `index.html`: add an `<option>` entry to both theme `<select>` elements (`#themeSelect` in the desktop sidebar and `#drawerThemeSelect` in the drawer). Be careful not to accidentally consume the adjacent `<select>`'s opening tag when editing, as this has caused bugs before.
+2. In `index.html`, add a matching option to `#themeSelect` in Settings.
 
 Optionally add a watermark `<option>` to both watermark selects and provide the corresponding asset file.
 
@@ -511,7 +509,7 @@ No theme required. Half-splats use the Neutral theme by default. No code changes
 
 | Type | Description |
 |---|---|
-| `header-fields` | Inline-editable fields in the character header. Uses `fields` array. |
+| `header-fields` | Identity fields rendered in Overview or Journal. Each field has a `key` and `label`. |
 | `beats-xp` | A beats counter + XP counter pair. Uses `beats_key` and `xp_key`. Multiple trackers render side by side in the beats zone. |
 | `attributes-9` | The 9 core mortal attributes. Special renderer. Note: the section key is `attributes` but the type is `attributes-9`. |
 | `attributes-3` | Power / Finesse / Resistance for Ephemeral Entities. Special renderer. |
@@ -711,7 +709,7 @@ Adding a new theme requires changes in three places:
 
 1. In `style.css`: add a `[data-theme="yourtheme"]` CSS block overriding the `:root` colour variables. Follow the pattern of existing theme blocks near the top of the file. The comment at the top of `:root` lists this as a checklist.
 2. In `app.js`: add an entry to `WATERMARK_ASSETS`, mapping the theme name to an asset path.
-3. In `index.html`: add an `<option>` to both theme selects (`#themeSelect` and `#drawerThemeSelect`) and optionally to both watermark selects.
+3. In `index.html`, add an option to `#themeSelect` and, when appropriate, `#watermarkSelect`.
 
 The theme and watermark options are hardcoded `<option>` elements, not data-driven.
 
@@ -741,7 +739,7 @@ The two character generation groups ("Mortal" and "Ephemeral Entity") are hardco
 | Entity derived stat formulas | Mechanical | `app.js`: `calcBaseCorpus()` through `calcBaseEntitySpeed()` |
 | `copyText()` mortal-specific fields | Mechanical | `app.js`: `copyText()` |
 | App title and subtitle | Cosmetic | `index.html`: `<h1>`, `.app-sub`; `app.js`: `afterprint` handler |
-| Theme and watermark select options | Cosmetic | `style.css`: theme CSS block; `app.js`: `WATERMARK_ASSETS`; `index.html`: `<select>` options |
+| Theme and watermark select options | Cosmetic | Theme tokens in `style.css`, `WATERMARK_ASSETS` in `app.js` and select options in `index.html` |
 | Generate bar buttons | Structural | `index.html`: `.gen-bar`; `app.js`: generation functions |
 | Armour scope and effects | Mechanical | `app.js`: `calcGearMods()`, `armourStats()` and `LIB_FIELD_SCHEMAS.armor` |
 

@@ -66,6 +66,16 @@ These are improvements previously proposed and deferred, not all mandatory mecha
 - [ ] Check compact/mobile layouts and section navigation in a browser.
 - [ ] Review equipment compendium needs: reuse searchable library/reference architecture. No expansive catalogue now. Remove genuinely unused code/CSS only after checking references. Do not discard unrelated features or presets.
 
+## Tabbed character workspace
+
+- [x] Move character management and settings into a shared drawer. Expose generation, Rules, the Merit Compendium, data libraries and Storyteller Mode through application navigation.
+- [x] Map configurable sections to Overview, Skills, Combat, Merits, Equipment, Journal and conditional Abilities. Keep Conditions below Other Traits and place narrative identity fields in Journal.
+- [x] Share Health or Corpus, Willpower, Risk, advancement, and remaining Defence across the tabs. Start Turn restores ordinary Defence and resets per-turn Merit usage.
+- [x] Show equipped armour and weapons, conditional protection, and relevant Merit tracking in Combat. Keep Tools, Vehicles and Possessions editable in Equipment.
+- [x] Verify the six default tabs, header controls, settings drawer, shared trackers, autosave, JSON round trips and layout at 1424 px and 390 px in offline Chromium. Across 21 presets, 147 configurable sections rendered without duplicate IDs. Additional checks exercised Mortal and Entity generation, adding a saved character to a Storyteller scene, keyboard navigation and folder confirmation.
+- [x] Generate a Chromium PDF from the Skills tab and confirm it contains Attributes, Skills, Conditions, selected Merit subjects, gear, Background and other Journal content.
+- [ ] Verify native folder selection and permissions with a real folder, compressed share URLs with their external library loaded, and touch drag-and-drop on a physical device. Armour stacking and the legacy armour-related Merit interactions still need rules decisions.
+
 ## F. Regression and completion criteria
 
 - [x] Syntax check all edited JS (`node --check app.js` if applicable), parse JSON and assert counts, unique names/keys, valid rating options, tracker unlocks and reset values. Run existing tests if present; create focused checks where useful.

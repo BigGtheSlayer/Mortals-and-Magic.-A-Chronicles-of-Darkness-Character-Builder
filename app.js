@@ -88,7 +88,7 @@ async function loadDB(){
   });
   rebuildZones();
   PRESETS=d.sheet_presets||[];
-  // Populate both desktop and drawer preset selects, grouped by category
+  // Populate sheet and generation preset choices by category.
   const presetsByCategory=[];
   const catOrder=[];
   PRESETS.forEach(p=>{
@@ -102,7 +102,7 @@ async function loadDB(){
     `<optgroup label="${escH(g.cat)}">${g.presets.map(p=>`<option value="${escH(p.name)}">${escH(p.name)}</option>`).join('')}</optgroup>`
   ).join('');
   document.getElementById('presetSelect').innerHTML=presetOpts;
-  document.getElementById('drawerPresetSelect').innerHTML=presetOpts;
+  document.getElementById('generationPresetSelect').innerHTML=presetOpts;
   // Entity-specific data
   DB.entityTypes=d.entity_types||{};
   DB.entityBans=d.entity_bans||[];
@@ -171,15 +171,20 @@ function toggleSectionCollapse(key,e){
   if(e){e.stopPropagation();e.preventDefault();}
   const block=document.getElementById('secblock-'+key);if(!block)return;
   const collapsed=_getCollapsed();
-  if(collapsed.has(key)){collapsed.delete(key);block.classList.remove('sec-collapsed');}
-  else{collapsed.add(key);block.classList.add('sec-collapsed');}
+  const next=!collapsed.has(key);
+  if(next)collapsed.add(key);else collapsed.delete(key);
+  setSectionCollapsed(block,next);
   _saveCollapsed(collapsed);
+}
+function setSectionCollapsed(block,collapsed){
+  block.classList.toggle('sec-collapsed',collapsed);
+  block.querySelector('.sec-chevron')?.setAttribute('aria-expanded',String(!collapsed));
 }
 function _applyCollapsedState(){
   const collapsed=_getCollapsed();
   collapsed.forEach(key=>{
     const block=document.getElementById('secblock-'+key);
-    if(block)block.classList.add('sec-collapsed');
+    if(block)setSectionCollapsed(block,true);
   });
 }
 // Zones where collapse toggles are added (excludes header and beats)
@@ -195,13 +200,12 @@ const COLLAPSIBLE_ZONES=new Set(['full-width-top','left-column','right-column','
 // While layout is locked (STATE.layoutLocked), drag events are blocked.
 let _dragKey=null;
 let _pendingInsertion=null;
-const ZONE_IDS={'beats':'zone-beats','full-width-top':'zone-full-width-top','left-column':'zone-left-column','right-column':'zone-right-column','full-width-bottom':'zone-full-width-bottom'};
 const _zoneListenersAttached=new WeakMap();
 
 function initDragAndDrop(){
   document.querySelectorAll('.sec-block[id^="secblock-"]').forEach(block=>{
     const secEl=block.querySelector('.sec');
-    if(!secEl||secEl.dataset.dndInit)return;
+    if(!secEl||secEl.dataset.dndInit||block.id==='secblock-conditions'||!block.closest('[data-sheet-zone]'))return;
     secEl.dataset.dndInit='1';
     secEl.setAttribute('draggable','true');
     secEl.classList.add('draggable');
@@ -237,6 +241,8 @@ function initDragAndDrop(){
       const rect=block.getBoundingClientRect();
       const ghost=block.cloneNode(true);
       ghost.id='touch-drag-ghost';
+      ghost.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
+      ghost.inert=true;
       ghost.style.cssText=`position:fixed;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;opacity:.6;pointer-events:none;z-index:9999;box-shadow:0 4px 16px rgba(0,0,0,.25);border-radius:4px;`;
       document.body.appendChild(ghost);
       secEl._touchGhost=ghost;
@@ -266,11 +272,9 @@ function initDragAndDrop(){
         z.classList.remove('drop-zone-highlight'));
       if(!target)return;
       // Find which zone container and block we're over
-      const zoneEl=target.closest('[id^="zone-"]');
-      if(!zoneEl)return;
-      const zoneId=zoneEl.id;
-      const capturedZone=Object.entries(ZONE_IDS).find(([z,id])=>id===zoneId)?.[0];
-      if(!capturedZone)return;
+      const zoneEl=target.closest('[data-sheet-zone]');
+      if(!zoneEl||sheetTabForSection(SECTION_MAP[_dragKey])!==zoneEl.closest('[data-sheet-panel]')?.dataset.sheetPanel)return;
+      const capturedZone=zoneEl.dataset.sheetZone;
       const blocks=[...zoneEl.querySelectorAll(':scope>.sec-block[id^="secblock-"]')]
         .filter(b=>b.id!=='secblock-'+_dragKey&&!b.classList.contains('hidden'));
       if(!blocks.length){
@@ -320,11 +324,10 @@ function initDragAndDrop(){
     // ── End touch drag ────────────────────────────────────────────────────
   });
 
-  Object.entries(ZONE_IDS).forEach(([zone,containerId])=>{
-    const container=document.getElementById(containerId);
-    if(!container||_zoneListenersAttached.has(container))return;
+  document.querySelectorAll('[data-sheet-zone]').forEach(container=>{
+    if(_zoneListenersAttached.has(container))return;
     _zoneListenersAttached.set(container,true);
-    const capturedZone=zone;
+    const capturedZone=container.dataset.sheetZone;
 
     container.addEventListener('dragover',e=>{
       e.preventDefault();e.dataTransfer.dropEffect='move';
@@ -332,7 +335,7 @@ function initDragAndDrop(){
         b.classList.remove('drag-over-before','drag-over-after'));
       document.querySelectorAll('.drop-zone-highlight').forEach(z=>
         z.classList.remove('drop-zone-highlight'));
-      if(!_dragKey)return;
+      if(!_dragKey||sheetTabForSection(SECTION_MAP[_dragKey])!==container.closest('[data-sheet-panel]')?.dataset.sheetPanel)return;
       const blocks=[...container.querySelectorAll(':scope>.sec-block[id^="secblock-"]')]
         .filter(b=>b.id!=='secblock-'+_dragKey&&!b.classList.contains('hidden'));
       if(!blocks.length){
@@ -409,25 +412,23 @@ function toggleLayoutLock(){
   autoSave();
 }
 function updateLayoutLockButton(){
+  document.getElementById('sheetPanels')?.classList.toggle('layout-unlocked',!STATE.layoutLocked);
   document.querySelectorAll('.layout-lock-btn').forEach(btn=>{
     const locked=STATE.layoutLocked||false;
-    btn.textContent=locked?'🔒 Layout locked':'🔓 Lock layout';
+    btn.textContent=locked?'Unlock layout':'Lock layout';
+    btn.setAttribute('aria-pressed',String(!locked));
     btn.style.color=locked?'var(--accent)':'var(--faint)';
     btn.style.fontWeight=locked?'700':'';
   });
 }
 
-// applyTheme — sets data-theme attribute on <body>, activating one of the
-// CSS variable overrides at the top of the stylesheet. Syncs both theme
-// selects (desktop sidebar + drawer). Watermark is now independent — see applyWatermark().
+// Theme and watermark are independent character settings.
 function applyTheme(theme){
   theme=theme||'neutral';
   STATE.theme=theme;
   document.body.setAttribute('data-theme',theme);
   const d=document.getElementById('themeSelect');
-  const dr=document.getElementById('drawerThemeSelect');
   if(d)d.value=theme;
-  if(dr)dr.value=theme;
   autoSave();
 }
 
@@ -452,7 +453,6 @@ const WATERMARK_ASSETS={
 
 // applyWatermark — sets the watermark image independently of theme.
 // value: one of the WATERMARK_ASSETS keys, 'custom', or 'none'.
-// Syncs both watermark selects (desktop + drawer).
 function applyWatermark(value){
   value=value||'mortal';
   STATE.watermark=value;
@@ -472,27 +472,21 @@ function applyWatermark(value){
     }
   }
   const d=document.getElementById('watermarkSelect');
-  const dr=document.getElementById('drawerWatermarkSelect');
   if(d)d.value=value;
-  if(dr)dr.value=value;
   // Show/hide custom upload controls
   const cu=document.getElementById('customWatermarkUpload');
-  const cud=document.getElementById('drawerCustomWatermarkUpload');
   if(cu)cu.style.display=value==='custom'?'block':'none';
-  if(cud)cud.style.display=value==='custom'?'block':'none';
   // Show/hide opacity slider — visible whenever an image is selected
   const or_=document.getElementById('watermarkOpacityRow');
-  const dor=document.getElementById('drawerWatermarkOpacityRow');
   const showSlider=isVisible;
   if(or_)or_.style.display=showSlider?'flex':'none';
-  if(dor)dor.style.display=showSlider?'flex':'none';
   // Apply current opacity
   applyWatermarkOpacity(STATE.watermark_opacity!=null?STATE.watermark_opacity:0.035);
   autoSave();
 }
 
 // applyWatermarkOpacity — sets the watermark image opacity and persists to STATE.
-// Valid range 0.02–0.06; default 0.035. Syncs both sliders and value labels.
+// Valid range 0.02–0.06; default 0.035.
 const WATERMARK_OPACITY_DEFAULT=0.035;
 function applyWatermarkOpacity(value){
   value=Math.round(Math.min(0.06,Math.max(0.02,value))*1000)/1000;
@@ -501,16 +495,12 @@ function applyWatermarkOpacity(value){
   if(imgEl)imgEl.style.opacity=value;
   // Sync sliders
   const sl=document.getElementById('watermarkOpacitySlider');
-  const dsl=document.getElementById('drawerWatermarkOpacitySlider');
   if(sl)sl.value=value;
-  if(dsl)dsl.value=value;
   // Sync value labels — show as percentage for readability (e.g. "3.5%")
   const pct=Math.round(value*1000)/10;
   const lbl=`${pct}%`;
   const vl=document.getElementById('watermarkOpacityVal');
-  const dvl=document.getElementById('drawerWatermarkOpacityVal');
   if(vl)vl.textContent=lbl;
-  if(dvl)dvl.textContent=lbl;
   autoSave();
 }
 
@@ -551,9 +541,7 @@ function clearCustomWatermark(){
 // handler if not already done (idempotent via dataset.collapseInit), then
 // restores previously-collapsed state from localStorage.
 function initCollapsibleSections(){
-  COLLAPSIBLE_ZONES.forEach(zone=>{
-    const container=document.getElementById(ZONE_IDS[zone]);
-    if(!container)return;
+  document.querySelectorAll('[data-sheet-zone]').forEach(container=>{
     container.querySelectorAll(':scope>.sec-block[id^="secblock-"]').forEach(block=>{
       const key=block.id.replace('secblock-','');
       // Find the clickable header — either .sec or .merit-toggle-hd (attributes, merits)
@@ -562,8 +550,11 @@ function initCollapsibleSections(){
       toggleHd.dataset.collapseInit='1';
       toggleHd.classList.add('collapsible');
       // Add chevron to the header
-      const chevron=document.createElement('span');
+      const chevron=document.createElement('button');
+      chevron.type='button';
       chevron.className='sec-chevron';
+      chevron.setAttribute('aria-label','Toggle '+(SECTION_MAP[key]?.label||'section'));
+      chevron.setAttribute('aria-expanded','true');
       chevron.innerHTML='&#9660;'; // ▼
       toggleHd.appendChild(chevron);
       // Click handler
@@ -584,7 +575,7 @@ function refillSelect(id,list,filter=''){
   const f=filter.toLowerCase();
   s.innerHTML='<option disabled selected value="">— pick —</option>'+
     list.filter(x=>!f||x.name.toLowerCase().includes(f))
-        .map(x=>`<option value="${escH(x.name)}" title="${x.desc||''}">${escH(x.name)}</option>`).join('');
+        .map(x=>`<option value="${escH(x.name)}" title="${escH(x.desc||'')}">${escH(x.name)}</option>`).join('');
 }
 function filterSelect(iId,dId,list){refillSelect(dId,list,document.getElementById(iId).value);}
 function filterSelectAndFill(iId,dId,descId,dbList){
@@ -599,8 +590,7 @@ function fillDescFromDrop(dId,descId,dbList){
 }
 
 // buildCfgPanel — renders the section toggle checkboxes grouped by splat.
-// Writes to both desktop (#cfgPanel) and drawer (#drawerCfgPanel) so both
-// stay in sync without any further coordination. Groups are collapsible
+// Groups are collapsible
 // via sessionStorage to avoid overwhelming new users. Called once after loadDB.
 function buildCfgPanel(){
   // Build groups map, respecting also_groups
@@ -650,7 +640,6 @@ function buildCfgPanel(){
     <div class="cfg-cat-body-${catSlug}" style="display:${catCollapsed?'none':'block'};padding-left:4px">${groupsHtml}</div>`;
   }).join('');
   document.getElementById('cfgPanel').innerHTML=html;
-  document.getElementById('drawerCfgPanel').innerHTML=html;
 }
 
 // ── Config panel collapse helpers (unified) ───────────────────────────────────
@@ -707,9 +696,18 @@ function secVisible(key){
 function toggleSec(secId,enabled){
   getSecConfig()[secId]=enabled;
   document.getElementById('secblock-'+secId)?.classList.toggle('hidden',!enabled);
-  if(SECTION_MAP[secId]?.zone==='header')renderDynamicHeader();
-  // Keep both cfg panels in sync
+  if(STATE.id){
+    const type=SECTION_MAP[secId]?.type;
+    if(type==='derived-traits'||type==='derived-traits-entity'||secId==='risk'||secId==='beats-xp')renderEditor();
+    else{
+      if(type==='header-fields')renderDynamicHeader();
+      renderConditionSummary();
+      renderCombatTab();
+      syncSheetTabs();
+    }
+  }
   syncCfgCheckboxes();
+  autoSave();
 }
 function syncCfgCheckboxes(){
   document.querySelectorAll('.cfg-chk input[type=checkbox]').forEach(chk=>{
@@ -723,90 +721,64 @@ function applySectionConfig(){
     document.getElementById('secblock-'+sd.key)?.classList.toggle('hidden',!vis);
   });
   syncCfgCheckboxes();
+  syncSheetTabs();
 }
 // applyPreset — replaces STATE.sectionConfig entirely with the preset's config
 // object (minus any _zoneOrder, which is always cleared on preset apply).
 // Any key not in the preset config falls back to its SEC_DEFAULTS value.
 function applyPreset(presetName){
-  if(!presetName)return;
+  if(!presetName){STATE.sheetPreset='';renderSheetIdentity();autoSave();return;}
   const preset=PRESETS.find(p=>p.name===presetName);if(!preset)return;
   STATE.sectionConfig={...preset.config};
   delete STATE.sectionConfig._zoneOrder;
-  // Sync both preset selects to show the applied preset
+  STATE.sheetPreset=presetName;
   document.getElementById('presetSelect').value=presetName;
-  document.getElementById('drawerPresetSelect').value=presetName;
-  rebuildZones();renderEditor();
-  // Show entity gen options when an entity preset is active
+  if(STATE.id)renderEditor();else syncCfgCheckboxes();
+  autoSave();
   showStatus(`Preset "${presetName}" applied.`);
 }
 
 
-// ── Tablet drawer ─────────────────────────────────────────────────────────────
-let _activeDrawerTab='saves';
-
-function openDrawer(){
-  document.getElementById('drawerBackdrop').classList.add('open');
-  document.body.style.overflow='hidden'; // prevent background scroll
-  // Refresh via loadSaves so the drawer gets the FSS-merged list
-  loadSaves();
+// ── Utilities drawer ────────────────────────────────────────────────────────
+function openDrawer(tab='config'){
+  const dialog=document.getElementById('drawerBackdrop');
+  if(!dialog)return;
+  document.getElementById('dtab-scene').hidden=!_stModeActive;
+  if(!dialog.open){
+    const feedback=document.getElementById('drawerFeedback');
+    if(feedback)feedback.textContent='';
+    dialog.showModal();
+    document.body.classList.add('utility-open');
+  }
+  if(tab==='generate'){
+    const generation=document.getElementById('generationPresetSelect');
+    if(generation)generation.value=document.getElementById('presetSelect')?.value||'';
+  }
+  switchDrawerTab(tab);
 }
 function closeDrawer(){
-  document.getElementById('drawerBackdrop').classList.remove('open');
-  document.body.style.overflow='';
+  const dialog=document.getElementById('drawerBackdrop');
+  if(dialog?.open)dialog.close();
 }
-function closeDrawerOnBackdrop(e){
-  // Close only when clicking the backdrop itself, not the panel inside it
-  if(e.target===document.getElementById('drawerBackdrop'))closeDrawer();
+function drawerClosed(){
+  document.body.classList.remove('utility-open');
+}
+function closeDrawerOnBackdrop(event){
+  if(event.target===event.currentTarget)closeDrawer();
 }
 function switchDrawerTab(tab){
-  _activeDrawerTab=tab;
+  const button=document.getElementById('dtab-'+tab);
+  if(!button||button.hidden)return;
+  document.getElementById('drawerTitle').textContent=button.textContent;
   document.querySelectorAll('.drawer-tab').forEach(el=>{
-    el.classList.toggle('active',el.id==='dtab-'+tab);
+    if(el===button)el.setAttribute('aria-current','page');
+    else el.removeAttribute('aria-current');
   });
-  document.querySelectorAll('.drawer-pane').forEach(el=>{
-    el.classList.toggle('active',el.id==='dpane-'+tab);
-  });
+  document.querySelectorAll('.drawer-pane').forEach(el=>{el.hidden=el.id!=='dpane-'+tab;});
+  document.querySelector('#drawerPanel .drawer-body')?.scrollTo(0,0);
+  if(tab==='saves')loadSaves();
+  if(tab==='scene'){stRenderAddToScene();loadSaves();}
 }
-
-// _refreshDrawerSaveList — renders the drawer save list using pre-merged data
-// from loadSaves(). Always called via loadSaves() so the list reflects FSS state.
-// rawList: full merged character list. list: filtered subset. folders: folder array.
-function _refreshDrawerSaveList(rawList,list,folders){
-  const el=document.getElementById('drawerSaveList');
-  if(!el)return;
-  if(!rawList.length){
-    el.innerHTML='<span style="font-size:.8rem;color:var(--faint);font-family:sans-serif">No saved characters yet.</span>';
-    return;
-  }
-  if(!list.length){
-    el.innerHTML='<span style="font-size:.8rem;color:var(--faint);font-family:sans-serif">No characters match your filter.</span>';
-    return;
-  }
-  const f=_saveListFilter;
-  const _drawerItem=s=>_buildSaveItemHTML(s,folders,'drawer');
-  if(f){
-    el.innerHTML=list.map(_drawerItem).join('');
-    return;
-  }
-  // Folder grouping — rename/delete buttons omitted (drawer is not the right place)
-  const folderSections=folders.map(folder=>{
-    const chars=list.filter(s=>s.folder===folder.id);
-    if(!chars.length)return'';
-    const chevClass='si-folder-chevron'+(folder.collapsed?'':' open');
-    const bodyClass='si-folder-body'+(folder.collapsed?' collapsed':'');
-    return `<div class="si-folder">
-      <div class="si-folder-hdr" onclick="toggleFolderCollapsed('${folder.id}')">
-        <span class="${chevClass}">▶</span>
-        <span class="si-folder-name">${escH(folder.name)}</span>
-        <span class="si-folder-count">${chars.length}</span>
-      </div>
-      <div class="${bodyClass}">${chars.map(_drawerItem).join('')}</div>
-    </div>`;
-  }).join('');
-  const ungrouped=list.filter(s=>!s.folder||!folders.find(fd=>fd.id===s.folder));
-  el.innerHTML=folderSections+(ungrouped.length?`<div class="si-ungrouped">${ungrouped.map(_drawerItem).join('')}</div>`:'');
-}
-// ── End tablet drawer ─────────────────────────────────────────────────────────
 
 // ── Core derived stat functions ───────────────────────────────────────────────
 // All accept an optional `char` parameter. When omitted, they fall back to the
@@ -856,15 +828,6 @@ function calcGearMods(char=STATE){
   const initMod=(char.weapons||[]).reduce((sum,w)=>sum+(w.equipped?(w.initiative_mod||0):0),0);
   return {defenceBonus,initMod,armour,needsArmourRuling:general.length>1};
 }
-function renderEquippedArmour(id,gear){
-  const row=document.getElementById(id);
-  if(!row)return;
-  row.style.display=gear.armour.length?'':'none';
-  row.innerHTML=gear.armour.map(piece=>
-    `<div>${escH(piece.name)} · ${escH(armourStats(piece))}${piece.notes?' · '+escH(piece.notes):''}</div>`
-  ).join('')+(gear.needsArmourRuling?'<div>Apply the armour effects at the table.</div>':'');
-}
-
 function _uuid(){return'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:r&0x3|0x8).toString(16);});}
 function _distribute(total,slots){
   const vals=Array(slots).fill(1);let rem=total-slots;
@@ -956,11 +919,12 @@ function _rr(lo,hi){return lo+Math.floor(Math.random()*(hi-lo+1));}
 // _applySelectedPreset — reads the preset dropdown and applies the selected
 // preset to STATE.sectionConfig. Falls back to fallbackName if nothing selected.
 // Used by generateMortal and blank so they respect a pre-selected preset.
-function _applySelectedPreset(fallbackName){
-  const sel=document.getElementById('presetSelect');
-  const chosen=(sel&&sel.value)||'';
-  const preset=PRESETS.find(p=>p.name===(chosen||fallbackName));
-  if(preset){STATE.sectionConfig={...preset.config};delete STATE.sectionConfig._zoneOrder;}
+function selectedGenerationPreset(fallbackName){
+  const chosen=document.getElementById('generationPresetSelect')?.value
+    ||document.getElementById('presetSelect')?.value||fallbackName;
+  return PRESETS.find(preset=>preset.name===chosen)
+    ||PRESETS.find(preset=>preset.name===fallbackName)
+    ||{name:fallbackName,config:{}};
 }
 
 function renderCreationAllowances(){
@@ -1023,8 +987,7 @@ function renderCreationAllowances(){
   });
 }
 
-function meritGenerationConfig(){
-  const selected=document.getElementById('presetSelect')?.value;
+function meritGenerationConfig(selected=document.getElementById('presetSelect')?.value){
 
   const preset=PRESETS.find(p=>
     p.name===(selected||'Mortal')
@@ -1239,11 +1202,10 @@ function generateMortalMerits(budget,gen){
 }
 
 function generateMortal(){
-  // Respect the preset selected in the dropdown; fall back to Mortal
-  _applySelectedPreset('Mortal');
+  const preset=selectedGenerationPreset('Mortal');
   // ── Mortal generation (data-driven spreads) ───────────────────────────────
   const d=window._DB_RAW||{};
-  const gen=meritGenerationConfig();  const names=d.mortal_names||['Unnamed'];
+  const gen=meritGenerationConfig(preset.name);  const names=d.mortal_names||['Unnamed'];
   const cats=Object.keys(ATTRIBUTES);
   for(let i=cats.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[cats[i],cats[j]]=[cats[j],cats[i]];}
   const attrSpreads=gen.attribute_spreads||[5,4,3,2];
@@ -1269,9 +1231,9 @@ function generateMortal(){
     const vals=_distributeSkills(skillDots[cat]||4,skList.length);
     skList.forEach((s,i)=>skills[s].rating=Math.min(5,vals[i]));
   });
-  const savedConfig={...STATE.sectionConfig};
   STATE=_baseCharacterFields(attrs,skills);
-  STATE.sectionConfig=savedConfig;
+  STATE.sectionConfig={...preset.config};
+  STATE.sheetPreset=preset.name;
   STATE.name=names[Math.random()*names.length|0];
 
   STATE.creationAllowances=meritCreationAllowances(gen);
@@ -1298,12 +1260,10 @@ function generateMortal(){
   autoSave();
 }
 function generateEphemeral(){
-  // Apply Ephemeral Entity preset first, then generate
-  const eePreset=PRESETS.find(p=>p.name==='Ephemeral Entity');
-  if(eePreset){STATE.sectionConfig={...eePreset.config};delete STATE.sectionConfig._zoneOrder;}
   generateEntity();
 }
 function generateEntity(){
+  const preset=PRESETS.find(item=>item.name==='Ephemeral Entity');
   // ── Ephemeral Entity generation (data-driven rank stats) ──────────────────
   const rankSel=document.getElementById('entityRankSelect');
   const rank=parseInt((rankSel&&rankSel.value)||'3')||3;
@@ -1327,8 +1287,6 @@ function generateEntity(){
   const ban=bans.length?bans[Math.floor(Math.random()*bans.length)]:'';
   const bane=banes.length?banes[Math.floor(Math.random()*banes.length)]:'';
   const name=typeEntry.names&&typeEntry.names.length?typeEntry.names[Math.floor(Math.random()*typeEntry.names.length)]:'Unnamed Entity';
-  // Preserve existing sectionConfig (preset already applied)
-  const savedConfig={...STATE.sectionConfig};
   const attrs=Object.fromEntries(Object.values(ATTRIBUTES).flat().map(a=>[a,1]));
   const skills=Object.fromEntries(
     ALL_SKILLS.map(s=>[
@@ -1342,7 +1300,8 @@ function generateEntity(){
     ])
   );
   STATE=_baseCharacterFields(attrs,skills);
-  STATE.sectionConfig=savedConfig;
+  STATE.sectionConfig={...preset?.config};
+  STATE.sheetPreset=preset?.name||'Ephemeral Entity';
   STATE.name=name;
   STATE.entity_attrs={power:p,finesse:f,resistance:r};
   STATE.entity_size=sz;
@@ -1361,9 +1320,7 @@ function generateEntity(){
   patchState();currentSaveId=null;showEditor();renderEditor();
 }
 function blank(){
-  // Respect the preset selected in the dropdown; fall back to Mortal
-  _applySelectedPreset('Mortal');
-  const appliedConfig={...STATE.sectionConfig};
+  const preset=selectedGenerationPreset('Mortal');
   const attrs=Object.fromEntries(Object.values(ATTRIBUTES).flat().map(a=>[a,1]));
   const skills=Object.fromEntries(
     ALL_SKILLS.map(s=>[
@@ -1377,17 +1334,13 @@ function blank(){
     ])
   );
   STATE=_baseCharacterFields(attrs,skills);
-  // Restore the applied preset config (overrides the empty sectionConfig from _baseCharacterFields)
-  STATE.sectionConfig={...appliedConfig};
-  STATE.creationAllowances=meritCreationAllowances(
-  meritGenerationConfig()
-  );
+  STATE.sectionConfig={...preset.config};
+  STATE.sheetPreset=preset.name;
+  STATE.creationAllowances=meritCreationAllowances(meritGenerationConfig(preset.name));
   patchState();currentSaveId=null;showEditor();renderEditor();
 }
 function blankEntity(){
-  // Apply Ephemeral Entity preset, read rank selector, produce a zeroed entity sheet
-  const eePreset=PRESETS.find(p=>p.name==='Ephemeral Entity');
-  if(eePreset){STATE.sectionConfig={...eePreset.config};delete STATE.sectionConfig._zoneOrder;}
+  const preset=PRESETS.find(item=>item.name==='Ephemeral Entity');
   const rankSel=document.getElementById('entityRankSelect');
   const rank=parseInt((rankSel&&rankSel.value)||'3')||3;
   const attrs=Object.fromEntries(Object.values(ATTRIBUTES).flat().map(a=>[a,1]));
@@ -1402,13 +1355,15 @@ function blankEntity(){
       }
     ])
   );
-  const savedConfig={...STATE.sectionConfig};
   STATE=_baseCharacterFields(attrs,skills);
-  STATE.sectionConfig=savedConfig;
+  STATE.sectionConfig={...preset?.config};
+  STATE.sheetPreset=preset?.name||'Ephemeral Entity';
   STATE.entity_rank_num=rank;
   patchState();currentSaveId=null;showEditor();renderEditor();
 }
 function showEditor(){
+  if(_stModeActive)toggleStoryteller();
+  closeDrawer();
   document.getElementById('emptyState').style.display='none';
   document.getElementById('editorWrap').style.display='block';
 }
@@ -1598,147 +1553,240 @@ function patchState(){
   (STATE.armor||[]).forEach(a=>{if(a.equipped===undefined)a.equipped=false;});
 }
 
-// ── Sheet rendering pipeline ──────────────────────────────────────────────────
-// renderEditor() — top-level call. Rebuilds ZONES, populates all zone
-// containers via renderSheetZone(), applies visibility, theme, and watermark,
-// then initialises drag-drop and collapse in the next animation frame (so the
-// DOM is fully painted before event listeners are attached).
-//
-// renderSheetZone(zone, containerId) — iterates the zone's section defs in
-// order, calls buildSectionHTML() to get the HTML string for each, injects it,
-// then dispatches to per-type render functions that need live DOM work after
-// injection (attributes, skills, dot tracks, arcana, etc.).
-//
-// buildSectionHTML(sd) — returns the full HTML string for one section based on
-// sd.type. Every section wraps its content in .sec-collapsible-body so the
-// collapse system can hide/show it without unmounting the content.
-//
-// To add a new section type, you need to touch four places:
-//   1. buildSectionHTML()   — add an `if (t === 'your-type')` branch
-//   2. renderSheetZone()    — add a dispatch case to call your renderer
-//   3. patchState()         — initialise STATE fields with safe defaults
-//   4. _baseCharacterFields() — stamp zero values on new character creation
+// Each configured section has one editable home. Combat projects shared data.
+const SHEET_TABS=[
+  ['overview','Overview'],['skills','Skills'],['combat','Combat'],['merits','Merits'],
+  ['equipment','Equipment'],['journal','Journal'],['abilities','Abilities']
+];
+const SECTION_TABS={
+  'general-dice-pools':'skills','combat-dice-pools':'combat',merits:'merits',
+  integrity:'overview',conditions:'overview',tilts:'combat',
+  'magical-tools':'equipment','ascension-magical-tools':'equipment',
+  'favored-regalia':'equipment','fixed-alembics':'equipment',
+  'entity-ban':'abilities','entity-bane':'abilities',
+  'satiety-condition':'abilities','refinement-condition':'abilities'
+};
+const SECTION_TYPE_TABS={
+  'header-fields':'overview','attributes-9':'overview','attributes-3':'overview',
+  'derived-traits':'overview','derived-traits-entity':'overview',skills:'skills',
+  weapons:'equipment',armor:'equipment',equipment:'equipment',
+  'line-list':'journal',textarea:'journal'
+};
+let _activeSheetTab='overview';
+let _renderedSheetId=null;
 
+function sheetTabForSection(section){
+  if(!section)return null;
+  if(section.key==='risk'||section.key==='beats-xp')return 'header';
+  return SECTION_TABS[section.key]||SECTION_TYPE_TABS[section.type]||'abilities';
+}
 
-function renderMeritUsageResetBar(){
+function sheetLayout(){
+  const tabs=Object.fromEntries(SHEET_TABS.map(([key])=>[
+    key,Object.fromEntries([...COLLAPSIBLE_ZONES].map(zone=>[zone,[]]))
+  ]));
+  for(const [zone,sections] of Object.entries(ZONES)){
+    for(const section of sections){
+      const tab=sheetTabForSection(section);
+      if(tab==='header'||section.type==='header-fields'||section.key==='conditions')continue;
+      const target=COLLAPSIBLE_ZONES.has(zone)?zone:'full-width-top';
+      tabs[tab][target].push(section);
+    }
+  }
+  const conditions=SECTION_MAP.conditions;
+  if(conditions){
+    const overview=tabs.overview;
+    const visibleTraitKeys=new Set(['other-traits','entity-traits'].filter(secVisible));
+    const traitZones=Object.keys(overview).filter(zone=>overview[zone].some(sd=>visibleTraitKeys.has(sd.key)));
+    const zone=traitZones.at(-1)||'right-column';
+    let after=overview[zone].findLastIndex(sd=>visibleTraitKeys.has(sd.key));
+    if(after<0)after=overview[zone].length-1;
+    overview[zone].splice(after+1,0,conditions);
+  }
+  return tabs;
+}
 
-  const zone=document.getElementById('zone-beats');
+function renderSheetTabs(){
+  const buttons=document.getElementById('sheetTabs');
+  const panels=document.getElementById('sheetPanels');
+  if(!buttons||!panels)return;
+  const layout=sheetLayout();
+  buttons.innerHTML=SHEET_TABS.map(([key,label])=>`
+    <button type="button" id="sheet-tab-${key}" role="tab" aria-controls="sheet-panel-${key}"
+      onclick="switchSheetTab('${key}')">${label}</button>`).join('');
+  panels.innerHTML=SHEET_TABS.map(([key,label])=>{
+    const identity=key==='overview'?'<div id="dynamicHeader" class="sheet-personal"></div>'
+      :key==='journal'?'<div id="journalIdentity" class="sheet-personal"></div>':'';
+    const combat=key==='combat'?'<div class="no-print" id="combatReference"></div>':'';
+    const zones=Object.entries(layout[key]).map(([zone,sections])=>`
+      <div class="sheet-zone sheet-zone--${zone}" data-sheet-zone="${zone}">
+        ${sections.map(buildSectionHTML).join('')}
+      </div>`).join('');
+    return `<section id="sheet-panel-${key}" class="sheet-panel" role="tabpanel"
+      aria-labelledby="sheet-tab-${key}" data-sheet-panel="${key}" tabindex="0" hidden>
+      <h2 class="print-tab-title">${label}</h2>
+      ${identity}${combat}
+      <div class="sheet-zones">${zones}</div>
+      <p class="sheet-tab-empty no-print" hidden>No sections are enabled for this tab.
+        <button type="button" class="sm" onclick="openDrawer('config')">Configure sections</button>
+      </p>
+    </section>`;
+  }).join('');
+}
 
-  if(!zone)return;
+function syncSheetTabs(){
+  for(const [key] of SHEET_TABS){
+    const panel=document.getElementById('sheet-panel-'+key);
+    if(!panel)continue;
+    const hasSections=Boolean(panel.querySelector('.sec-block:not(.hidden)'));
+    const hasContent=hasSections||key==='overview'||key==='combat';
+    const empty=panel.querySelector('.sheet-tab-empty');
+    if(empty)empty.hidden=hasContent;
+    panel.classList.toggle('sheet-panel-empty',!hasContent);
+    document.getElementById('sheet-tab-'+key).hidden=key==='abilities'&&!hasSections;
+  }
+  if(document.getElementById('sheet-tab-'+_activeSheetTab)?.hidden)_activeSheetTab='overview';
+  switchSheetTab(_activeSheetTab,false);
+}
 
-  document.getElementById('meritUsageResetBar')?.remove();
+function switchSheetTab(key,scroll=true){
+  const target=document.getElementById('sheet-tab-'+key);
+  if(!target||target.hidden)return;
+  _activeSheetTab=key;
+  for(const [tab] of SHEET_TABS){
+    const button=document.getElementById('sheet-tab-'+tab);
+    const panel=document.getElementById('sheet-panel-'+tab);
+    const active=tab===key;
+    if(button){button.setAttribute('aria-selected',String(active));button.tabIndex=active?0:-1;}
+    if(panel)panel.hidden=!active;
+  }
+  const editor=document.getElementById('editorWrap');
+  if(scroll&&editor?.getBoundingClientRect().top<0)editor.scrollIntoView({block:'start'});
+}
 
-  zone.insertAdjacentHTML('beforeend',`
+function handleSheetTabKey(event){
+  const tabs=[...event.currentTarget.querySelectorAll('button[role="tab"]:not([hidden])')];
+  const index=tabs.indexOf(event.target);
+  if(index<0)return;
+  const next={ArrowLeft:(index+tabs.length-1)%tabs.length,ArrowRight:(index+1)%tabs.length,Home:0,End:tabs.length-1}[event.key];
+  if(next==null)return;
+  event.preventDefault();
+  tabs[next].click();
+  tabs[next].focus();
+}
 
-    <div id="meritUsageResetBar">
+function jumpToSheetSection(key){
+  const block=document.getElementById('secblock-'+key);
+  if(!block||!secVisible(key))return;
+  switchSheetTab(sheetTabForSection(SECTION_MAP[key]),false);
+  if(block.classList.contains('sec-collapsed'))toggleSectionCollapse(key);
+  block.tabIndex=-1;
+  block.focus({preventScroll:true});
+  block.scrollIntoView({block:'start'});
+}
 
-      <span>Usage reset</span>
+function sheetPresetName(){
+  if(STATE.sheetPreset!==undefined)return STATE.sheetPreset;
+  return PRESETS.find(preset=>SECTION_DEFS.every(sd=>
+    secVisible(sd.key)===Boolean(preset.config[sd.key]??sd.default)
+  ))?.name||'';
+}
 
-      <button
-        type="button"
-        class="sm"
-        onclick="resetMeritUsage('scene')"
-      >
-        End scene
-      </button>
-
-      <button
-        type="button"
-        class="sm"
-        onclick="resetMeritUsage('chapter')"
-      >
-        End chapter
-      </button>
-
-    </div>
-
-  `);
-
+function renderSheetIdentity(){
+  const context=document.getElementById('sheetIdentitySummary');
+  if(!context)return;
+  const concepts=['concept','entity_concept','beast_concept','horror_concept'];
+  const present=key=>SECTION_DEFS.some(section=>section.type==='header-fields'&&
+    secVisible(section.key)&&section.fields?.some(field=>field.key===key));
+  const details=['entity_type','entity_rank',...concepts].filter(key=>STATE[key]&&present(key)).map(key=>STATE[key]);
+  context.textContent=[sheetPresetName()||'Custom sheet',...details].join(' · ');
 }
 
 function renderEditor(){
   rebuildZones();
+  if(_renderedSheetId!==STATE.id){
+    _renderedSheetId=STATE.id;
+    _activeSheetTab='overview';
+  }
   document.getElementById('charName').value=STATE.name||'';
+  document.getElementById('presetSelect').value=sheetPresetName();
+  renderSheetTabs();
   renderDynamicHeader();
-  renderSheetZone('beats','zone-beats');
-  renderMeritUsageResetBar();
-  renderSheetZone('full-width-top','zone-full-width-top');
-  renderSheetZone('left-column','zone-left-column');
-  renderSheetZone('right-column','zone-right-column');
-  renderSheetZone('full-width-bottom','zone-full-width-bottom');
+  renderSheetHeader();
+  SECTION_DEFS.forEach(renderSheetSection);
   applySectionConfig();
   renderCreationAllowances();
+  renderCombatTab();
   updateLayoutLockButton();
   applyTheme(STATE.theme||'neutral');
   applyWatermark(STATE.watermark||'mortal');
   requestAnimationFrame(()=>{
     initDragAndDrop();
     initCollapsibleSections();
+    measureSheetHeader();
   });
 }
 
+function isJournalIdentityField(field){
+  return /(?:^|_)(?:concept|virtue|vice|background)$/.test(field.key);
+}
 function renderDynamicHeader(){
-  const el=document.getElementById('dynamicHeader');if(!el)return;
-  const hdrSecs=(ZONES['header']||[]).filter(sd=>sd.type==='header-fields');
-  if(!hdrSecs.length){el.innerHTML='';return;}
-  el.innerHTML=hdrSecs.map(sd=>{
-    const hidden=secVisible(sd.key)?'':'hidden';
-    return `<div class="sec-block ${hidden}" id="secblock-${sd.key}">
-      <div class="hdr-grid" style="margin-bottom:6px">
-        ${(sd.fields||[]).map(f=>`
-          <div class="hdr-field">
+  const sections=(ZONES.header||[]).filter(sd=>sd.type==='header-fields'&&secVisible(sd.key));
+  for(const [id,journal] of [['dynamicHeader',false],['journalIdentity',true]]){
+    const el=document.getElementById(id);
+    if(!el)continue;
+    el.innerHTML=sections.map(sd=>{
+      const fields=(sd.fields||[]).filter(field=>isJournalIdentityField(field)===journal);
+      if(!fields.length)return '';
+      const key=journal?sd.key+'-journal':sd.key;
+      return `<section class="sec-block sheet-identity-section" id="secblock-${key}">
+        <h3 class="sheet-label">${escH(sd.label)}</h3>
+        <div class="hdr-grid">
+          ${fields.map(f=>`<label class="hdr-field">
             <span class="hdr-lbl">${escH(f.label)}</span>
-            <div class="hdr-ce" contenteditable="true" spellcheck="false"
-              data-placeholder="${escH(f.label)}"
-              data-key="${escH(f.key)}"
-              oninput="STATE[this.dataset.key]=this.textContent"
-              onkeydown="if(event.key==='Enter'){event.preventDefault()}"
-              onpaste="event.preventDefault();document.execCommand('insertText',false,event.clipboardData.getData('text/plain'))"
-              >${escH(STATE[f.key]||'')}</div>
-          </div>`).join('')}
-      </div>
-    </div>`;
-  }).join('');
+            <input type="text" class="identity-input" data-key="${escH(f.key)}"
+              value="${escH(STATE[f.key]||'')}" oninput="STATE[this.dataset.key]=this.value;renderSheetIdentity()">
+          </label>`).join('')}
+        </div>
+      </section>`;
+    }).join('');
+  }
+  renderSheetIdentity();
 }
 
-function renderSheetZone(zone,containerId){
-  const el=document.getElementById(containerId);if(!el)return;
-  const secs=ZONES[zone]||[];
-  el.innerHTML=secs.map(sd=>buildSectionHTML(sd)).join('');
-  secs.forEach(sd=>{
-    const t=sd.type;
-    if(t==='attributes-9')renderAttrBlock();
-    else if(t==='attributes-3')renderAttr3Block();
-    else if(t==='skills')renderSkillBlock();
-    else if(t==='derived-traits'){updateDerived();renderHealthTrack();renderWpTracker();}
-    else if(t==='derived-traits-entity'){updateEntityDerived();renderCorpusTracker();renderEntityWpTracker();}
-    else if(t==='dot-track')renderDotTrack(sd);
-    else if(t==='dot-square-track')renderDotSquareTrack(sd);
-    else if(t==='named-list'){
-      renderNamedList(sd.state_key||sd.key,`${sd.key}-list`);
-      if(sd.db_key) refillSelect(`${sd.key}-drop`,DB[sd.db_key]);
-    }
-    else if(t==='line-list')renderLineItems(sd.state_key||sd.key,`${sd.key}-lines`);
-    else if(t==='rated-list'){
-      if(sd.special_renderer==='merits'){renderMeritList();renderMeritPicker();}
-      else{ renderGenericRatedList(sd); if(sd.db_key) refillSelect(`${sd.key}-drop`,DB[sd.db_key]); }
-    }
-    else if(t==='weapons'){renderWeaponList();refillSelect('weaponDrop',DB.weapons);}
-    else if(t==='armor'){renderArmorList();refillSelect('armorDrop',DB.armor);}
-    else if(t==='equipment'){renderEquipList();refillSelect('equipDrop',DB.equipment);}
-    else if(t==='resource-track')renderResourceTrack(sd);
-    else if(t==='labeled-track'){/* rows rendered inline in buildSectionHTML */}
-    else if(t==='arcana-block')renderArcanaBlock(sd);
-    else if(t==='renown-block')renderRenownBlock(sd);
-    else if(t==='pillars-block')renderPillarsBlock(sd);
-    else if(t==='forms-block')renderFormsBlock(sd);
-    else if(t==='cipher-block'){/* fields rendered inline in buildSectionHTML */}
-    else if(t==='covers')renderCovers(sd.state_key||sd.key,`${sd.key}-list`);
-    else if(t==='quinpar-wheel')renderQuinparWheel(sd.state_key||sd.key,sd.key);
-    else if(t==='pool-list')renderPoolList(sd);
-    else if(t==='clarity-track')renderClarityTrack(sd);
-    else if(t==='stability-track')renderStabilityTrack(sd);
-  });
+function renderSheetSection(sd){
+  const t=sd.type;
+  if(t==='attributes-9')renderAttrBlock();
+  else if(t==='attributes-3')renderAttr3Block();
+  else if(t==='skills')renderSkillBlock();
+  else if(t==='derived-traits'){updateDerived();renderHealthTrack();renderWpTracker();}
+  else if(t==='derived-traits-entity'){updateEntityDerived();renderCorpusTracker();renderEntityWpTracker();}
+  else if(t==='dot-track')renderDotTrack(sd);
+  else if(t==='dot-square-track')renderDotSquareTrack(sd);
+  else if(t==='named-list'){
+    renderNamedList(sd.state_key||sd.key,`${sd.key}-list`);
+    if(sd.db_key) refillSelect(`${sd.key}-drop`,DB[sd.db_key]);
+  }
+  else if(t==='line-list')renderLineItems(sd.state_key||sd.key,`${sd.key}-lines`);
+  else if(t==='rated-list'){
+    if(sd.special_renderer==='merits'){renderMeritList();renderMeritPicker();}
+    else{ renderGenericRatedList(sd); if(sd.db_key) refillSelect(`${sd.key}-drop`,DB[sd.db_key]); }
+  }
+  else if(t==='weapons'){renderWeaponList();refillSelect('weaponDrop',DB.weapons);}
+  else if(t==='armor'){renderArmorList();refillSelect('armorDrop',DB.armor);}
+  else if(t==='equipment'){renderEquipList();refillSelect('equipDrop',DB.equipment);}
+  else if(t==='resource-track')renderResourceTrack(sd);
+  else if(t==='labeled-track'){/* rows rendered inline in buildSectionHTML */}
+  else if(t==='arcana-block')renderArcanaBlock(sd);
+  else if(t==='renown-block')renderRenownBlock(sd);
+  else if(t==='pillars-block')renderPillarsBlock(sd);
+  else if(t==='forms-block')renderFormsBlock(sd);
+  else if(t==='cipher-block'){/* fields rendered inline in buildSectionHTML */}
+  else if(t==='covers')renderCovers(sd.state_key||sd.key,`${sd.key}-list`);
+  else if(t==='quinpar-wheel')renderQuinparWheel(sd.state_key||sd.key,sd.key);
+  else if(t==='pool-list')renderPoolList(sd);
+  else if(t==='clarity-track')renderClarityTrack(sd);
+  else if(t==='stability-track')renderStabilityTrack(sd);
 }
 
 // Builds one embed+interlock node overlay box for the cipher diagram
@@ -1753,6 +1801,184 @@ function buildCipherNode(sk,cv,embedKey,embedLbl,interlockKey,interlockLbl){
     +'</div>';
 }
 
+function hasMortalTraits(){return secVisible('other-traits');}
+function hasEntityTraits(){return secVisible('entity-traits');}
+function usesEntityTraits(){return hasEntityTraits()&&!hasMortalTraits();}
+
+function buildSheetVitals(entity,extra=false){
+  const health=entity?'corpus':'health', wp=entity?'entity-wp':'wp';
+  return `
+    <div class="sheet-metric sheet-health">
+      <div class="metric-heading">
+        <span class="sheet-label">${entity?'Corpus':'Health'}</span>
+        <strong id="${health}-val-lbl"></strong>
+        <span id="${health}-wound-lbl" class="sheet-wound" hidden></span>
+      </div>
+      <div class="health-boxes" id="${health}-boxes" role="group" aria-label="${entity?'Corpus':'Health'} boxes"></div>
+    </div>
+    <div class="sheet-metric sheet-willpower">
+      <div class="metric-heading"><span class="sheet-label">${extra?'Entity willpower':'Willpower'}</span><strong id="${wp}-val-lbl"></strong></div>
+      <div class="tracker-squares" id="${wp}-squares" role="group" aria-label="${extra?'Entity willpower':'Willpower'} boxes"></div>
+    </div>`;
+}
+
+function defenceControl(){
+  return `<div class="defence-control">
+    <button class="spin no-print" type="button" data-defence-use onclick="adjustRemainingDefence(-1)" aria-label="Use one Defence">−</button>
+    <strong data-defence-remaining></strong>
+    <button class="spin no-print" type="button" data-defence-restore onclick="adjustRemainingDefence(1)" aria-label="Restore one Defence">+</button>
+  </div>`;
+}
+
+function renderSheetHeader(){
+  const metrics=document.getElementById('sheetMetrics');
+  if(!metrics)return;
+  const traits=hasMortalTraits()||hasEntityTraits();
+  const risk=SECTION_MAP.risk, beats=SECTION_MAP['beats-xp'];
+  metrics.innerHTML=(traits?buildSheetVitals(usesEntityTraits())+'<div class="sheet-metric sheet-defence"><span class="sheet-label">Defence</span>'+defenceControl()+'</div>'
+    +'<div class="sheet-metric sheet-initiative"><span class="sheet-label">Initiative</span><strong data-sheet-initiative></strong></div>'
+    +'<div class="sheet-metric sheet-speed"><span class="sheet-label">Speed</span><strong data-sheet-speed></strong></div>':'')
+    +(risk&&secVisible(risk.key)?`<div class="sheet-metric sheet-risk" id="secblock-risk">
+      <div class="metric-heading"><span class="sheet-label">Risk</span><strong id="risk-val-lbl"></strong></div>
+      <div id="risk-dots" class="dot-row" role="group" aria-label="Risk rating"></div>
+    </div>`:'')
+    +(beats&&secVisible(beats.key)?buildBeatsXpHTML(beats,''):'');
+  metrics.hidden=!metrics.children.length;
+  renderConditionSummary();
+}
+
+function measureSheetHeader(){
+  const sticky=document.getElementById('sheetSticky');
+  const editor=document.getElementById('editorWrap');
+  if(!sticky||!editor)return;
+  editor.style.setProperty('--sheet-header-height',sticky.offsetHeight+'px');
+}
+
+function sheetTraitBreakdown(entity=usesEntityTraits(), gear=calcGearMods()){
+  const base=entity
+    ? {defence:calcBaseEntityDefense(),initiative:calcBaseEntityInitiative(),speed:calcBaseEntitySpeed()}
+    : {defence:calcBaseDefense(),initiative:calcBaseInitiative(),speed:calcBaseSpeed()};
+  const overrides=entity?STATE.entityDerivedOverrides||{}:STATE.derivedOverrides||{};
+  const adjustment=entity
+    ? {defence:overrides.entity_defense||0,initiative:overrides.entity_initiative||0,speed:overrides.entity_speed||0}
+    : {defence:overrides.defense||0,initiative:overrides.initiative||0,speed:overrides.speed||0};
+  const maximum=Math.max(0,base.defence+adjustment.defence+gear.defenceBonus);
+  const spent=armourNumber(STATE.defenceSpent)||0;
+  return {base,adjustment,maximum,remaining:Math.max(0,maximum-spent),
+    initiative:base.initiative+adjustment.initiative+gear.initMod,
+    speed:base.speed+adjustment.speed,gear};
+}
+
+function adjustRemainingDefence(delta){
+  const {maximum,remaining}=sheetTraitBreakdown();
+  const next=Math.max(0,Math.min(maximum,remaining+delta));
+  if(next===remaining)return;
+  setState('defenceSpent',maximum-next);
+  renderRemainingDefence();
+}
+
+function renderRemainingDefence(traits=sheetTraitBreakdown()){
+  const {maximum,remaining}=traits;
+  document.querySelectorAll('[data-defence-remaining]').forEach(el=>{el.textContent=remaining+'/'+maximum;});
+  document.querySelectorAll('[data-defence-use]').forEach(el=>{el.disabled=remaining<=0;});
+  document.querySelectorAll('[data-defence-restore]').forEach(el=>{el.disabled=remaining>=maximum;});
+}
+
+function buildTraitBreakdown(entity){
+  const suffix=entity?'-entity':'';
+  const setter=entity?'adjEntityDerived':'adjDerived';
+  const rows=[
+    ['defence','Defence','defense','Armour'],
+    ['initiative','Initiative','initiative','Weapons'],
+    ['speed','Speed','speed','']
+  ];
+  return `<div class="trait-breakdowns">${rows.map(([key,label,field,gear])=>`
+    <div class="trait-breakdown">
+      <h4>${label}</h4>
+      <dl>
+        <dt>Base</dt><dd id="base-${key}${suffix}"></dd>
+        <dt>Adjustment</dt><dd class="trait-adjustment">
+          <button class="spin" type="button" onclick="${setter}('${entity?'entity_':''}${field}',-1)" aria-label="Lower ${label} adjustment">−</button>
+          <span id="adjustment-${key}${suffix}"></span>
+          <button class="spin" type="button" onclick="${setter}('${entity?'entity_':''}${field}',1)" aria-label="Raise ${label} adjustment">+</button>
+        </dd>
+        ${gear?`<dt>${gear}</dt><dd id="gear-${key}${suffix}"></dd>`:''}
+        <dt>${key==='defence'?'Maximum':'Total'}</dt><dd class="trait-total" id="total-${key}${suffix}"></dd>
+      </dl>
+    </div>`).join('')}</div>
+    <p id="defence-context${suffix}" class="trait-context"></p>`;
+}
+
+function buildTrackAdjustments(entity){
+  const hp=entity?'Corpus':'Health',wp=entity?'EntityWp':'Wp';
+  const healthId=entity?'corpus':'health',wpId=entity?'entity-wp':'wp';
+  return `<div class="trait-tools">
+    <div class="trait-adjustment">
+      <span>Max ${hp}</span>
+      <button class="spin" type="button" onclick="adj${hp}Max(-1)" aria-label="Lower maximum ${hp}">−</button>
+      <strong id="${healthId}-max-lbl"></strong>
+      <button class="spin" type="button" onclick="adj${hp}Max(1)" aria-label="Raise maximum ${hp}">+</button>
+      <button class="sm no-print" type="button" onclick="clear${hp}Track()">Clear damage</button>
+    </div>
+    <div class="trait-adjustment">
+      <span>Max Willpower</span>
+      <button class="spin" type="button" onclick="adj${wp}Max(-1)" aria-label="Lower maximum Willpower">−</button>
+      <strong id="${wpId}-max-lbl"></strong>
+      <button class="spin" type="button" onclick="adj${wp}Max(1)" aria-label="Raise maximum Willpower">+</button>
+    </div>
+  </div>`;
+}
+
+function renderTraitBreakdowns(){
+  const gear=calcGearMods();
+  for(const entity of [false,true]){
+    const suffix=entity?'-entity':'';
+    if(!document.getElementById('base-defence'+suffix))continue;
+    const traits=sheetTraitBreakdown(entity,gear);
+    const plus=value=>value>0?'+'+value:String(value);
+    for(const [key,modifier,total] of [
+      ['defence',gear.defenceBonus,traits.maximum],
+      ['initiative',gear.initMod,traits.initiative],
+      ['speed',null,traits.speed]
+    ]){
+      document.getElementById('base-'+key+suffix).textContent=traits.base[key];
+      document.getElementById('adjustment-'+key+suffix).textContent=plus(traits.adjustment[key]);
+      const gearLabel=document.getElementById('gear-'+key+suffix);
+      if(gearLabel)gearLabel.textContent=key==='defence'&&gear.needsArmourRuling?'See Combat':plus(modifier);
+      document.getElementById('total-'+key+suffix).textContent=total;
+    }
+    const messages=[];
+    if(gear.needsArmourRuling)messages.push('Multiple effective armour pieces. Apply their effects at the table.');
+    if(gear.armour.some(piece=>piece.scope==='head'&&armourStructure(piece)>0))messages.push('Head protection applies only to head attacks.');
+    const context=document.getElementById('defence-context'+suffix);
+    context.textContent=messages.join(' ');
+    context.hidden=!messages.length;
+  }
+  if(hasMortalTraits()||hasEntityTraits()){
+    const traits=sheetTraitBreakdown(usesEntityTraits(),gear);
+    document.querySelectorAll('[data-sheet-initiative]').forEach(el=>{el.textContent=traits.initiative;});
+    document.querySelectorAll('[data-sheet-speed]').forEach(el=>{el.textContent=traits.speed;});
+    renderRemainingDefence(traits);
+    const values={base:traits.base.defence,adjustment:traits.adjustment.defence,
+      armour:gear.needsArmourRuling?'See armour':gear.defenceBonus,maximum:traits.maximum};
+    for(const [key,value] of Object.entries(values)){
+      const el=document.querySelector('[data-combat-defence="'+key+'"]');
+      if(el)el.textContent=value;
+    }
+    const context=document.querySelector('[data-combat-defence="context"]');
+    if(context){
+      context.textContent=gear.needsArmourRuling?'Apply the effects of multiple armour pieces at the table.':'';
+      context.hidden=!gear.needsArmourRuling;
+    }
+  }
+}
+
+function startTurn(){
+  STATE.defenceSpent=0;
+  renderRemainingDefence();
+  resetMeritUsage('turn');
+}
+
 function buildSectionHTML(sd){
   const hidden=secVisible(sd.key)?'':'hidden';
   const t=sd.type,lbl=escH(sd.label);
@@ -1760,7 +1986,7 @@ function buildSectionHTML(sd){
 
   if(t==='beats-xp')return buildBeatsXpHTML(sd,hidden);
   if(t==='attributes-9')return `<div class="sec-block ${hidden}" id="secblock-attributes">
-    <div class="merit-toggle-hd"><span class="sec">Attributes <span style="font-weight:400;font-size:.6rem;color:var(--faint)">(1–10)</span></span>
+    <div class="merit-toggle-hd"><span class="sec">Attributes</span>
       <div style="display:flex;gap:4px">
         <button id="attrMaxToggle" class="sm" onclick="event.stopPropagation();toggleAttrMax()" style="font-size:.62rem;padding:2px 7px">5-dot max</button>
         <button id="attrSpinnerToggle" class="sm" onclick="event.stopPropagation();toggleAttrSpinner()" style="font-size:.62rem;padding:2px 7px">Show number values</button>
@@ -1773,66 +1999,14 @@ function buildSectionHTML(sd){
     <div class="sec-collapsible-body"><div id="skillBlock"></div></div></div>`;
 
   if(t==='derived-traits')return `<div class="sec-block ${hidden}" id="secblock-other-traits">
-    <div class="sec">Other traits <span style="font-weight:400;font-size:.62rem;color:var(--faint)">(auto-calc — adjustable)</span></div>
+    <div class="sec">Other Traits</div>
     <div class="sec-collapsible-body">
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-family:sans-serif;font-size:.82rem">
       <span style="color:var(--muted);min-width:36px">Size</span>
-      <div class="spin-row"><button class="spin" onclick="adjSize(-1)">−</button><span class="av" id="v-size" style="font-size:1rem">5</span><button class="spin" onclick="adjSize(1)">+</button></div>
+      <div class="spin-row"><button class="spin" onclick="adjSize(-1)">−</button><span class="av" id="v-size" style="font-size:1rem">${STATE.size||5}</span><button class="spin" onclick="adjSize(1)">+</button></div>
     </div>
-    <div class="health-track-wrap">
-      <div class="health-track-lbl">
-        <span>Health</span>
-        <span class="derived-spin-row">
-          <button class="spin" onclick="adjHealthMax(-1)">−</button>
-          <span id="health-max-lbl" style="font-size:.78rem;font-weight:700;min-width:16px;text-align:center"></span>
-          <button class="spin" onclick="adjHealthMax(1)">+</button>
-        </span>
-        <span id="health-val-lbl" style="color:var(--muted);font-size:.65rem"></span>
-        <span id="health-wound-lbl" style="color:var(--info);font-size:.72rem;font-family:sans-serif;font-weight:700;display:none"></span>
-      </div>
-      <div class="health-boxes" id="health-boxes"></div>
-      <div style="display:flex;align-items:center;justify-content:space-between">
-        <div class="health-legend">
-          <span class="hl-item"><svg width="12" height="12" viewBox="0 0 12 12"><rect x="1" y="1" width="10" height="10" rx="1" fill="none" stroke="#999" stroke-width="1"/><line x1="1" y1="11" x2="11" y2="1" stroke="#b85c00" stroke-width="1.2"/></svg> Bashing</span>
-          <span class="hl-item"><svg width="12" height="12" viewBox="0 0 12 12"><rect x="1" y="1" width="10" height="10" rx="1" fill="none" stroke="#999" stroke-width="1"/><line x1="1" y1="11" x2="11" y2="1" stroke="#333" stroke-width="1.2"/><line x1="11" y1="11" x2="1" y2="1" stroke="#333" stroke-width="1.2"/></svg> Lethal</span>
-          <span class="hl-item"><svg width="12" height="12" viewBox="0 0 12 12"><rect x="1" y="1" width="10" height="10" rx="1" fill="none" stroke="#999" stroke-width="1"/><line x1="1" y1="11" x2="11" y2="1" stroke="#5a0000" stroke-width="1.2"/><line x1="11" y1="11" x2="1" y2="1" stroke="#5a0000" stroke-width="1.2"/><line x1="6" y1="1" x2="6" y2="11" stroke="#5a0000" stroke-width="1.2"/><line x1="1" y1="6" x2="11" y2="6" stroke="#5a0000" stroke-width="1.2"/></svg> Aggravated</span>
-        </div>
-        <button class="sm" onclick="clearHealthTrack()" style="font-size:.62rem;color:var(--faint);padding:1px 5px">Clear</button>
-      </div>
-    </div>
-    <div class="tracker-wrap">
-      <div class="tracker-lbl">
-        <span>Willpower</span>
-        <span class="derived-spin-row">
-          <button class="spin" onclick="adjWpMax(-1)">−</button>
-          <span id="wp-max-lbl" style="font-size:.78rem;font-weight:700;min-width:16px;text-align:center;color:var(--text)"></span>
-          <button class="spin" onclick="adjWpMax(1)">+</button>
-        </span>
-        <span id="wp-val-lbl" style="color:var(--muted);font-size:.65rem"></span>
-      </div>
-      <div class="tracker-circles" id="wp-circles"></div>
-      <div class="tracker-squares" id="wp-squares"></div>
-    </div>
-    <div class="derived-grid">
-      <div class="dr"><span class="dl">Defence</span>
-        <span style="display:flex;align-items:center;gap:4px">
-          <span class="derived-spin-row"><button class="spin" onclick="adjDerived('defense',-1)">−</button><span id="d-defense" class="dv"></span><button class="spin" onclick="adjDerived('defense',1)">+</button></span>
-          <span id="d-defense-calc" class="dv-calc" style="display:none"></span>
-        </span>
-      </div>
-      <div class="dr"><span class="dl">Initiative</span>
-        <span style="display:flex;align-items:center;gap:4px">
-          <span class="derived-spin-row"><button class="spin" onclick="adjDerived('initiative',-1)">−</button><span id="d-initiative" class="dv"></span><button class="spin" onclick="adjDerived('initiative',1)">+</button></span>
-          <span id="d-initiative-calc" class="dv-calc" style="display:none"></span>
-        </span>
-      </div>
-      <div class="dr"><span class="dl">Speed</span>
-        <span style="display:flex;align-items:center;gap:4px">
-          <span class="derived-spin-row"><button class="spin" onclick="adjDerived('speed',-1)">−</button><span id="d-speed" class="dv"></span><button class="spin" onclick="adjDerived('speed',1)">+</button></span>
-        </span>
-      </div>
-      <div id="d-coverage-row" class="equipped-armour" style="display:none;grid-column:1/-1"></div>
-    </div>
+    ${buildTraitBreakdown(false)}
+    ${buildTrackAdjustments(false)}
     <div style="text-align:right;margin-top:4px">
       <button class="sm" onclick="resetDerivedOverrides()" style="font-size:.62rem;color:var(--faint)">Reset to formula</button>
     </div>
@@ -2234,46 +2408,13 @@ function buildSectionHTML(sd){
   // ── Ephemeral Entity: derived traits ─────────────────────────────────────────
   if(t==='derived-traits-entity'){
     return `<div class="sec-block ${hidden}" id="secblock-${sd.key}">
-      <div class="sec" style="margin-top:14px">Other Traits <span style="font-weight:400;font-size:.62rem;color:var(--faint)">(auto-calc — adjustable)</span></div>
+      <div class="sec">Entity Traits</div>
       <div class="sec-collapsible-body">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-family:sans-serif;font-size:.82rem">
         <span style="color:var(--muted);min-width:36px">Size</span>
-        <div class="spin-row"><button class="spin" onclick="adjEntitySize(-1)">−</button><span class="av" id="v-entity-size" style="font-size:1rem">5</span><button class="spin" onclick="adjEntitySize(1)">+</button></div>
+        <div class="spin-row"><button class="spin" onclick="adjEntitySize(-1)">−</button><span class="av" id="v-entity-size" style="font-size:1rem">${STATE.entity_size||5}</span><button class="spin" onclick="adjEntitySize(1)">+</button></div>
       </div>
-      <div class="health-track-wrap">
-        <div class="health-track-lbl">
-          <span>Corpus</span>
-          <span class="derived-spin-row">
-            <button class="spin" onclick="adjCorpusMax(-1)">−</button>
-            <span id="corpus-max-lbl" style="font-size:.78rem;font-weight:700;min-width:16px;text-align:center"></span>
-            <button class="spin" onclick="adjCorpusMax(1)">+</button>
-          </span>
-          <span id="corpus-val-lbl" style="color:var(--muted);font-size:.65rem"></span>
-          <span id="corpus-wound-lbl" style="color:var(--info);font-size:.72rem;font-family:sans-serif;font-weight:700;display:none"></span>
-        </div>
-        <div class="health-boxes" id="corpus-boxes"></div>
-        <div style="display:flex;align-items:center;justify-content:space-between">
-          <div class="health-legend">
-            <span class="hl-item"><svg width="12" height="12" viewBox="0 0 12 12"><rect x="1" y="1" width="10" height="10" rx="1" fill="none" stroke="#999" stroke-width="1"/><line x1="1" y1="11" x2="11" y2="1" stroke="#b85c00" stroke-width="1.2"/></svg> Bashing</span>
-            <span class="hl-item"><svg width="12" height="12" viewBox="0 0 12 12"><rect x="1" y="1" width="10" height="10" rx="1" fill="none" stroke="#999" stroke-width="1"/><line x1="1" y1="11" x2="11" y2="1" stroke="#333" stroke-width="1.2"/><line x1="11" y1="11" x2="1" y2="1" stroke="#333" stroke-width="1.2"/></svg> Lethal</span>
-            <span class="hl-item"><svg width="12" height="12" viewBox="0 0 12 12"><rect x="1" y="1" width="10" height="10" rx="1" fill="none" stroke="#999" stroke-width="1"/><line x1="1" y1="11" x2="11" y2="1" stroke="#5a0000" stroke-width="1.2"/><line x1="11" y1="11" x2="1" y2="1" stroke="#5a0000" stroke-width="1.2"/><line x1="6" y1="1" x2="6" y2="11" stroke="#5a0000" stroke-width="1.2"/><line x1="1" y1="6" x2="11" y2="6" stroke="#5a0000" stroke-width="1.2"/></svg> Aggravated</span>
-          </div>
-          <button class="sm" onclick="clearCorpusTrack()" style="font-size:.62rem;color:var(--faint);padding:1px 5px">Clear</button>
-        </div>
-      </div>
-      <div class="tracker-wrap">
-        <div class="tracker-lbl">
-          <span>Willpower</span>
-          <span class="derived-spin-row">
-            <button class="spin" onclick="adjEntityWpMax(-1)">−</button>
-            <span id="entity-wp-max-lbl" style="font-size:.78rem;font-weight:700;min-width:16px;text-align:center;color:var(--text)"></span>
-            <button class="spin" onclick="adjEntityWpMax(1)">+</button>
-          </span>
-          <span id="entity-wp-val-lbl" style="color:var(--muted);font-size:.65rem"></span>
-        </div>
-        <div class="tracker-circles" id="entity-wp-circles"></div>
-        <div class="tracker-squares" id="entity-wp-squares"></div>
-      </div>
+      ${hasMortalTraits()&&hasEntityTraits()?`<div class="extra-vitals">${buildSheetVitals(true,true)}</div>`:''}
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-family:sans-serif;font-size:.82rem">
         <span style="color:var(--muted);min-width:36px">Essence</span>
         <div class="spin-row">
@@ -2286,24 +2427,8 @@ function buildSectionHTML(sd){
           <button class="spin" onclick="adjEntityEssenceMax(1)">+</button>
         </div>
       </div>
-      <div class="derived-grid">
-        <div class="dr"><span class="dl">Defense</span>
-          <span style="display:flex;align-items:center;gap:4px">
-            <span class="derived-spin-row"><button class="spin" onclick="adjEntityDerived('entity_defense',-1)">−</button><span id="d-entity-defense" class="dv"></span><button class="spin" onclick="adjEntityDerived('entity_defense',1)">+</button></span>
-          </span>
-        </div>
-        <div class="dr"><span class="dl">Initiative</span>
-          <span style="display:flex;align-items:center;gap:4px">
-            <span class="derived-spin-row"><button class="spin" onclick="adjEntityDerived('entity_initiative',-1)">−</button><span id="d-entity-initiative" class="dv"></span><button class="spin" onclick="adjEntityDerived('entity_initiative',1)">+</button></span>
-          </span>
-        </div>
-        <div class="dr"><span class="dl">Speed</span>
-          <span style="display:flex;align-items:center;gap:4px">
-            <span class="derived-spin-row"><button class="spin" onclick="adjEntityDerived('entity_speed',-1)">−</button><span id="d-entity-speed" class="dv"></span><button class="spin" onclick="adjEntityDerived('entity_speed',1)">+</button></span>
-          </span>
-        </div>
-      <div id="d-entity-coverage-row" class="equipped-armour" style="display:none;grid-column:1/-1"></div>
-      </div>
+      ${buildTraitBreakdown(true)}
+      ${buildTrackAdjustments(true)}
       <div style="text-align:right;margin-top:4px">
         <button class="sm" onclick="resetEntityDerivedOverrides()" style="font-size:.62rem;color:var(--faint)">Reset to formula</button>
       </div>
@@ -2371,9 +2496,9 @@ function buildSectionHTML(sd){
 
 function buildBeatsXpHTML(sd,hidden){
   const bk=sd.beats_key||'beats',xk=sd.xp_key||'experience';
-  const lbl=escH(sd.label);
-  return `<div class="sec-block ${hidden}" id="secblock-${sd.key}" style="display:inline-flex;flex-direction:column;gap:4px">
-    <div class="bx-lbl" style="font-size:.58rem;font-family:sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--faint)">${lbl}</div>
+  const lbl=escH(sd.label), main=sd.key==='beats-xp';
+  return `<div class="sec-block ${hidden}${main?' sheet-metric sheet-advancement':''}" id="secblock-${sd.key}">
+    ${main?'':`<div class="bx-lbl">${lbl}</div>`}
     <div style="display:flex;gap:16px;align-items:flex-start">
       <div class="bx-cell">
         <div class="bx-lbl">Beats</div>
@@ -2495,11 +2620,12 @@ function buildArmorHTML(hidden){
 }
 function buildEquipmentHTML(hidden){
   return `<div class="sec-block ${hidden}" id="secblock-equipment">
-    <div class="sec">Equipment</div>
+    <div class="sec">Tools, vehicles and possessions</div>
     <div class="sec-collapsible-body"><div id="equipList"></div>
     <div class="add-row">
       <input id="equipSearch" placeholder="${ADD_ENTRY_PLACEHOLDER}" oninput="filterSelect('equipSearch','equipDrop',DB.equipment)">
       <select id="equipDrop"><option disabled selected value="">— pick —</option></select>
+      <select id="equipKind" aria-label="New item type">${equipmentKindOptions('Tool')}</select>
       <button onclick="addEquip()">Add</button>
     </div>
     </div></div>`;
@@ -2697,8 +2823,7 @@ function updateEntityDerived(){
   // Essence display
   const ecEl=document.getElementById('v-essence-current');if(ecEl)ecEl.textContent=STATE.entity_essence_current||0;
   const emEl=document.getElementById('v-essence-max');if(emEl)emEl.textContent=STATE.entity_essence_max||10;
-  const gm=calcGearMods();
-  renderEquippedArmour('d-entity-coverage-row',gm);
+  renderTraitBreakdowns();
   renderCorpusTracker();renderEntityWpTracker();
 }
 
@@ -2706,17 +2831,10 @@ function renderCorpusTracker(){
   const max=Math.max(0,getCorpusMax());
   _syncCorpusTrack(max);
   const track=STATE.corpus_track||[];
-  const dmgCount=track.filter(x=>x!=='').length;
-  const el=document.getElementById('corpus-boxes');
-  const lbl=document.getElementById('corpus-val-lbl'),ml=document.getElementById('corpus-max-lbl');
-  const wlbl=document.getElementById('corpus-wound-lbl');
-  if(!el)return;
-  if(ml)ml.textContent=max;
-  if(lbl)lbl.textContent=`(${max-dmgCount} undamaged)`;
-  let wp=0;for(let o=0;o<Math.min(3,max);o++){if(track[max-1-o]&&track[max-1-o]!=='')wp++;}
-  if(wlbl){if(wp>0){wlbl.textContent=`−${wp} wound`;wlbl.style.display='';}else wlbl.style.display='none';}
-  el.innerHTML=track.map((s,i)=>`<div class="hbox" onclick="cycleCorpus(${i})" title="Click to cycle: empty → bashing → lethal → aggravated → empty">${healthSVG(s)}</div>`).join('');
+  const penalty=track.slice(Math.max(0,max-3),max).filter(Boolean).length;
+  renderDamageTrack('corpus',track,max,penalty,'cycleCorpus');
 }
+
 function _syncCorpusTrack(max){
   if(!Array.isArray(STATE.corpus_track))STATE.corpus_track=[];
   while(STATE.corpus_track.length<max)STATE.corpus_track.push('');
@@ -2733,13 +2851,7 @@ function clearCorpusTrack(){
   renderCorpusTracker();autoSave();
 }
 function renderEntityWpTracker(){
-  const max=Math.max(0,getEntityWpMax()),spent=Math.min(max,STATE.entity_wp_spent||0),avail=max-spent;
-  const c=document.getElementById('entity-wp-circles'),s=document.getElementById('entity-wp-squares');
-  const l=document.getElementById('entity-wp-val-lbl'),ml=document.getElementById('entity-wp-max-lbl');
-  if(!c||!s)return;
-  if(ml)ml.textContent=max;if(l)l.textContent=`(${avail} remaining)`;
-  c.innerHTML=Array.from({length:max},()=>'<span class="tcircle"></span>').join('');
-  s.innerHTML=Array.from({length:max},(_,i)=>`<span class="tsquare${i<avail?' on':''}" onclick="toggleEntityWpBox(${i})"></span>`).join('');
+  renderWillpowerBoxes('entity-wp',Math.max(0,getEntityWpMax()),STATE.entity_wp_spent||0,'toggleEntityWpBox');
 }
 function toggleEntityWpBox(idx){
   const max=getEntityWpMax(),avail=max-(STATE.entity_wp_spent||0);
@@ -2918,6 +3030,7 @@ function renderSkillBlock(){
   const el=document.getElementById('skillBlock');
   if(!el)return;
 
+  const descriptions=new Map((window._DB_RAW?.skill_definitions||[]).map(sd=>[sd.key,sd.description]));
   const eligibleSkills=ALL_SKILLS.filter(sk=>{
     const selected=STATE.skills[sk]&&Array.isArray(STATE.skills[sk].specialties)
       ? STATE.skills[sk].specialties
@@ -2951,6 +3064,7 @@ function renderSkillBlock(){
       ${allSpecialtiesOpen?'▾':'▸'} Show/Hide All Specialties
     </button>
   </div>
+<div class="skill-category-grid">
 ` + Object.entries(SKILLS).map(([cat,skillList])=>{
 
     const skillRows=skillList.map(sk=>{
@@ -2975,12 +3089,10 @@ function renderSkillBlock(){
       const open=OPEN_SKILL_SPECIALTIES.has(sk);
       const editing=EDITING_SKILL_SPECIALTIES.has(sk);
 
-      const dots=[1,2,3,4,5].map(d=>
-        `<span
-          class="dot${rating>=d?' filled':''}"
-          onclick="setSkillRating('${sk}',${d})"
-        ></span>`
-      ).join('');
+      const dots=[1,2,3,4,5].map(d=>`
+        <button type="button" class="dot${rating>=d?' filled':''}"
+          onclick="setSkillRating('${sk}',${d})" aria-label="${escH(label)} dot ${d} of 5"
+          aria-pressed="${rating>=d}"></button>`).join('');
 
       // ── Specialty area ────────────────────────────────────────────────
       let specialtyPanel='';
@@ -3130,6 +3242,7 @@ function renderSkillBlock(){
           <input
             type="checkbox"
             class="skill-rote"
+            aria-label="${escH(label)} Rote reminder"
             title="Rote reminder — requires an applicable ability or rule"
             ${rote?'checked':''}
             onchange="STATE.skills['${sk}'].rote=this.checked"
@@ -3140,9 +3253,8 @@ function renderSkillBlock(){
             value="${escH(label)}"
             onchange="STATE.skills['${sk}'].label=this.value"
             onclick="event.stopPropagation()"
-            title="${getUntrainedSkillPenalty(sk)===-2
-              ?'Untrained Skill: −2 dice. Click to rename.'
-              :'Click to rename'}"
+            aria-label="${escH(label)} Skill name"
+            title="${escH([descriptions.get(sk),getUntrainedSkillPenalty(sk)===-2?'Untrained Skill: −2 dice.':''].filter(Boolean).join(' '))}"
           >
 
           <div class="dot-row">
@@ -3152,7 +3264,7 @@ function renderSkillBlock(){
           <button
             type="button"
             class="skill-spec"
-            onclick="toggleSkillSpecialties('${sk}')"
+            onclick="toggleSkillSpecialties('${sk}')" aria-expanded="${open}" aria-label="${escH(label)} Specialties"
           >
             ${open?'▾':'▸'}${specialties.length?` (${specialties.length})`:''}
           </button>
@@ -3165,13 +3277,13 @@ function renderSkillBlock(){
     }).join('');
 
     return `
-      <div class="skill-cat-lbl">${cat}</div>
-      <div class="skill-list">
-        ${skillRows}
-      </div>
+      <section class="skill-category">
+        <h3 class="skill-cat-lbl">${escH(cat)}</h3>
+        <div class="skill-list">${skillRows}</div>
+      </section>
     `;
 
-  }).join('');
+  }).join('')+'</div>';
 }
 
 function toggleAllSkillSpecialties(){
@@ -3256,16 +3368,7 @@ function updateDerived(){
     el.textContent=STATE[k];el.style.color=hasOv?'var(--info)':'';
     el.title=hasOv?`Formula: ${base[k]}  Override: ${ov[k]>0?'+':''}${ov[k]}`:'';
   });
-  const gm=calcGearMods();
-  for(const [key,modifier] of [['defense',gm.defenceBonus],['initiative',gm.initMod]]){
-    const el=document.getElementById('d-'+key+'-calc');
-    if(!el)continue;
-    el.style.display=modifier?'':'none';
-    el.textContent=modifier?'→'+(STATE[key]+modifier):'';
-    el.title=key==='defense'?'With equipped armour':'With equipped weapons';
-  }
-  renderEquippedArmour('d-coverage-row',gm);
-  if(document.getElementById('d-entity-coverage-row'))renderEquippedArmour('d-entity-coverage-row',gm);
+  renderTraitBreakdowns();
   syncHealthTrackLength();renderHealthTrack();renderWpTracker();
   SECTION_DEFS.filter(s=>s.type==='forms-block').forEach(s=>{
     if(secVisible(s.key))renderFormsBlock(s);
@@ -3290,18 +3393,36 @@ function adjHealthMax(delta){
   STATE.derivedOverrides.health=newMax===base?0:newOv;
   syncHealthTrackLength();renderHealthTrack();
 }
+function renderHealthBoxes(element,track,handler){
+  const focus=document.activeElement?.parentElement===element?document.activeElement.dataset.trackBox:null;
+  const labels={b:'Bashing',l:'Lethal',a:'Aggravated'};
+  element.innerHTML=track.map((mark,index)=>`<button type="button" class="hbox" data-track-box="${index}"
+    onclick="${handler}(${index})" aria-label="Box ${index+1}, ${labels[mark]||'undamaged'}. Change damage"
+    title="${labels[mark]||'Undamaged'} · click to change damage">${healthSVG(mark)}</button>`).join('');
+  if(focus!=null)element.querySelector(`[data-track-box="${focus}"]`)?.focus({preventScroll:true});
+}
+
+function renderDamageTrack(prefix,track,max,penalty,handler){
+  const remaining=max-track.filter(Boolean).length;
+  const count=document.getElementById(prefix+'-max-lbl');
+  if(count)count.textContent=max;
+  const available=document.getElementById(prefix+'-val-lbl');
+  if(available)available.textContent=remaining+'/'+max;
+  const wound=document.getElementById(prefix+'-wound-lbl');
+  if(wound){
+    wound.hidden=!penalty;
+    wound.textContent=penalty?'−'+penalty+' wound':'';
+  }
+  const boxes=document.getElementById(prefix+'-boxes');
+  if(boxes)renderHealthBoxes(boxes,track,handler);
+}
+
 function renderHealthTrack(){
   syncHealthTrackLength();
-  const max=getHealthMax(),track=STATE.health_track,dmgCount=track.filter(x=>x!=='').length;
-  const el=document.getElementById('health-boxes'),lbl=document.getElementById('health-val-lbl');
-  const mlbl=document.getElementById('health-max-lbl'),wlbl=document.getElementById('health-wound-lbl');
-  if(!el)return;
-  if(mlbl)mlbl.textContent=max;
-  if(lbl)lbl.textContent=`(${max-dmgCount} undamaged)`;
-  const wp=woundPenalty(track,max);
-  if(wlbl){if(wp>0){wlbl.textContent=`−${wp} wound`;wlbl.style.display='';}else wlbl.style.display='none';}
-  el.innerHTML=track.map((state,i)=>`<div class="hbox" onclick="cycleHealth(${i})" title="Click to cycle: empty → bashing → lethal → aggravated → empty">${healthSVG(state)}</div>`).join('');
+  const max=getHealthMax(),track=STATE.health_track;
+  renderDamageTrack('health',track,max,woundPenalty(track,max),'cycleHealth');
 }
+
 function healthSVG(s){
   if(!s)return'';
   if(s==='b')return`<svg viewBox="0 0 14 14"><line x1="0" y1="14" x2="14" y2="0" stroke="#b85c00" stroke-width="1.8"/></svg>`;
@@ -3415,14 +3536,22 @@ function clearCustomTrack(sk,sdKey){
   autoSave();
 }
 
+function renderWillpowerBoxes(prefix,max,spent,handler){
+  const count=document.getElementById(prefix+'-max-lbl');
+  const available=document.getElementById(prefix+'-val-lbl');
+  const boxes=document.getElementById(prefix+'-squares');
+  const remaining=Math.max(0,max-spent);
+  if(count)count.textContent=max;
+  if(available)available.textContent=remaining+'/'+max;
+  if(!boxes)return;
+  const focus=document.activeElement?.parentElement===boxes?document.activeElement.dataset.trackBox:null;
+  boxes.innerHTML=Array.from({length:max},(_,index)=>`
+    <button type="button" data-track-box="${index}" class="tsquare${index<remaining?' on':''}"
+      onclick="${handler}(${index})" aria-label="Willpower point ${index+1}" aria-pressed="${index<remaining}"></button>`).join('');
+  if(focus!=null)boxes.querySelector(`[data-track-box="${focus}"]`)?.focus({preventScroll:true});
+}
 function renderWpTracker(){
-  const max=Math.max(0,getWpMax()),spent=Math.min(max,STATE.willpower_spent||0),avail=max-spent;
-  const c=document.getElementById('wp-circles'),s=document.getElementById('wp-squares');
-  const l=document.getElementById('wp-val-lbl'),ml=document.getElementById('wp-max-lbl');
-  if(!c||!s)return;
-  if(ml)ml.textContent=max;if(l)l.textContent=`(${avail} remaining)`;
-  c.innerHTML=Array.from({length:max},()=>'<span class="tcircle"></span>').join('');
-  s.innerHTML=Array.from({length:max},(_,i)=>`<span class="tsquare${i<avail?' on':''}" onclick="toggleWpBox(${i})"></span>`).join('');
+  renderWillpowerBoxes('wp',Math.max(0,getWpMax()),STATE.willpower_spent||0,'toggleWpBox');
 }
 function toggleWpBox(idx){
   const max=getWpMax(),avail=max-(STATE.willpower_spent||0);
@@ -3462,9 +3591,15 @@ function renderDotTrack(sd){
   // DOM IDs use sd.key (unique) to avoid collisions when multiple sections share a state_key
   const sk=sd.state_key||sd.key,val=STATE[sk]||0,max=sd.max||10;
   const dotsEl=document.getElementById(`${sd.key}-dots`),lblEl=document.getElementById(`${sd.key}-val-lbl`);
-  if(dotsEl)dotsEl.innerHTML=Array.from({length:max},(_,i)=>i+1).map(d=>
+  if(dotsEl&&sd.key==='risk'){
+    const focus=document.activeElement?.parentElement===dotsEl?document.activeElement.dataset.riskDot:null;
+    dotsEl.innerHTML=Array.from({length:max},(_,i)=>i+1).map(d=>
+      `<button type="button" class="dot${val>=d?' filled':''}" data-risk-dot="${d}" onclick="setDotTrack('${sk}',${d},${max})"
+        aria-label="Risk dot ${d} of ${max}" aria-pressed="${val>=d}"></button>`).join('');
+    if(focus!=null)dotsEl.querySelector(`[data-risk-dot="${focus}"]`)?.focus({preventScroll:true});
+  }else if(dotsEl) dotsEl.innerHTML=Array.from({length:max},(_,i)=>i+1).map(d=>
     `<span class="dot${val>=d?' filled':''}" onclick="setDotTrack('${sk}',${d},${max})"></span>`).join('');
-  if(lblEl)lblEl.textContent=`(${val}/${max})`;
+  if(lblEl)lblEl.textContent=sd.key==='risk'?`${val}/${max}`:`(${val}/${max})`;
 }
 
 function setDotSquareMax(sk,val,max){
@@ -5209,7 +5344,7 @@ function changeMeritUsage(input){
 function refreshMeritUsageControls(){
 
   document.querySelectorAll(
-    '#meritList input[data-usage-key]'
+    '#editorWrap input[data-usage-key]'
   ).forEach(input=>{
 
     const {
@@ -5230,38 +5365,19 @@ function refreshMeritUsageControls(){
 
 
 function resetMeritUsage(period){
-
-  if(!['scene','chapter'].includes(period))return;
-
-  const message=period==='chapter'
-    ? 'End chapter and reset chapter and scene usage?'
-    : 'End scene and reset scene usage?';
-
-  if(!confirm(message))return;
-
+  const periods={turn:['turn'],scene:['scene'],chapter:['chapter','scene']}[period];
+  if(!periods)return;
+  if(period!=='turn'&&!confirm(period==='chapter'
+    ?'End chapter and reset chapter and scene usage?'
+    :'End scene and reset scene usage?'))return;
   const storage=meritUsageState();
-
-  const periods=period==='chapter'
-    ? ['chapter','scene']
-    : ['scene'];
-
   Object.keys(storage).forEach(key=>{
-    if(periods.includes(storage[key]?.reset)){
-      delete storage[key];
-    }
+    if(periods.includes(storage[key]?.reset))delete storage[key];
   });
-
   refreshMeritUsageControls();
   autoSave();
-
-  showStatus(
-    period==='chapter'
-      ? 'Chapter and scene usage reset.'
-      : 'Scene usage reset.'
-  );
-
+  showStatus({turn:'Turn started.',scene:'Scene usage reset.',chapter:'Chapter and scene usage reset.'}[period]);
 }
-
 
 function resetMeritRitual(button){
 
@@ -5303,9 +5419,7 @@ function meritUsageRow(t){
   return `
     <div class="merit-usage-row">
 
-      <span title="${escH(t.label)}">
-        ${period}
-      </span>
+      <span>${escH(t.label)} <small class="merit-usage-period">${period}</small></span>
 
       <span class="merit-usage-boxes">
         ${boxes} Used
@@ -5743,7 +5857,7 @@ function renderGenericRatedListBase(sd){
       `<span class="dot${rating>=d?' filled':''}" onclick="setGenericRatedRating('${sk}',${i},${d},'${sd.key}')"></span>`).join('');
     return `<div class="item-card${(!isMerits||OPEN_MERIT_CARDS.has(m))?' open':''}" ${isMerits?`data-merit-index="${i}"`:''}>
       <div class="item-hd" onclick="toggleCard(this)">
-        <span class="item-toggle">&#9654;</span>
+        <button class="item-toggle item-expander" type="button" aria-label="Toggle Merit details">&#9654;</button>
         <input class="item-name" value="${escH(m.name||'')}" placeholder="Name"
           style="${isMerits?'flex:0 1 auto;min-width:0;width:'+Math.max(8,(m.name||'').length+2)+'ch;':''}"
           onclick="event.stopPropagation()" onchange="STATE['${sk}'][${i}].name=this.value">
@@ -5900,9 +6014,50 @@ function addGenericRated(sk,sId,dId,listId,max,dbList,sdKey){
   renderGenericRatedList(sd);drop.selectedIndex=0;search.value='';
 }
 
+function conditionEffect(description){
+  const text=String(description||'').trim();
+  const effect=text.match(/(?:^|\n)\*\*Effect:\*\*[ \t]*([\s\S]*?)(?=\n\s*\*\*(?:Resolution|Beat):\*\*|$)/i);
+  return (effect?.[1]||text.split(/\n\s*\*\*(?:Resolution|Beat):\*\*/i)[0]).trim();
+}
+function renderConditionSummary(){
+  const shortcut=document.getElementById('conditionShortcut');
+  if(!shortcut)return;
+  shortcut.hidden=!secVisible('conditions');
+  const names=(STATE[SECTION_MAP.conditions?.state_key||'conditions']||[]).map(item=>item.name).filter(Boolean);
+  const visible=names.slice(0,2).join(', ')+(names.length>2?' +'+(names.length-2):'');
+  shortcut.innerHTML='<span class="sheet-label">Conditions</span><span>'+escH(visible||'None')+'</span>';
+  shortcut.title=names.join(', ');
+}
+function setConditionField(key,index,field,value,listId){
+  STATE[key][index][field]=value;
+  if(field==='name')renderConditionSummary();
+  else{
+    const effect=document.getElementById(listId)?.querySelector(`[data-condition-effect="${index}"]`);
+    if(effect)effect.innerHTML=mdH(conditionEffect(value));
+  }
+}
+function renderConditionCards(list,key,listId,definition){
+  const opened=new Set([...list.querySelectorAll('details[open]')].map(el=>el.dataset.condition));
+  list.innerHTML=(STATE[key]||[]).map((item,i)=>`
+    <article class="condition-card">
+      <div class="condition-heading">
+        <input type="text" value="${escH(item.name||'')}" placeholder="Condition name" aria-label="Condition name"
+          oninput="setConditionField('${key}',${i},'name',this.value,'${listId}')">
+        ${_libSyncBtn(definition.db_key,item,key,i)}
+        <button type="button" class="sm danger" onclick="removeNamedItem('${key}',${i},'${listId}')">Remove</button>
+      </div>
+      <div class="condition-effect" data-condition-effect="${i}">${mdH(conditionEffect(item.desc))}</div>
+      <details data-condition="${i}" ${opened.has(String(i))?'open':''}>
+        <summary>Full description</summary>
+        ${descField(`setConditionField('${key}',${i},'desc',this.value,'${listId}')`,item.desc||'')}
+      </details>
+    </article>`).join('')||'<p class="quiet">No active Conditions.</p>';
+  renderConditionSummary();
+}
 function renderNamedList(sk,listId){
   const el=document.getElementById(listId);if(!el)return;
   const sd=SECTION_DEFS.find(s=>(s.state_key||s.key)===sk&&s.type==='named-list');
+  if(sd?.key==='conditions'){renderConditionCards(el,sk,listId,sd);return;}
   el.innerHTML=(STATE[sk]||[]).map((item,i)=>`
     <div class="item-card open">
       <div class="item-hd" onclick="toggleCard(this)">
@@ -6000,7 +6155,7 @@ function addPoolEntry(sk,listId){
 // The merits sd object is available via SECTION_MAP once data loads; fall back
 // to a synthetic sd if called before SECTION_MAP is populated.
 function _getMeritsSd(){return SECTION_MAP['merits']||{key:'merits',state_key:'merits',max_rating:STATE.meritMaxDots||5,special_renderer:'merits',db_key:'merits'};}
-function renderMeritList(){renderGenericRatedList(_getMeritsSd());}
+function renderMeritList(){renderGenericRatedList(_getMeritsSd());renderCombatMerits();}
 function setMeritRating(i,val){setGenericRatedRating('merits',i,val,'merits');}
 function meritAlreadyOwned(name){
   const value=typeof name==='string'?name:name?.name;
@@ -7175,6 +7330,139 @@ function renderMeritCompendium(){
 
 // ── End Merit Compendium ───────────────────────────────
 
+function openRulesSection(key){
+  openRulesPage();
+  const category=document.getElementById('rulesCategory');
+  const search=document.getElementById('rulesSearch');
+  if(category)category.value=key;
+  if(search)search.value='';
+  renderRulesPage();
+}
+
+function renderCombatTab(){
+  const target=document.getElementById('combatReference');
+  if(!target)return;
+  const open=new Set([...target.querySelectorAll('details[open][data-combat-detail]')].map(el=>el.dataset.combatDetail));
+  const hasTraits=hasMortalTraits()||hasEntityTraits();
+  const defence=DB.rulesSections?.find(section=>section.key==='combat')?.entries.find(entry=>entry.key==='defence');
+  const attack=DB.rulesSections?.find(section=>section.key==='combat')?.entries.find(entry=>entry.key==='attack_pools');
+  target.innerHTML=`
+    <div class="combat-heading">
+      <h2>Combat</h2>
+      <button type="button" class="sm" onclick="openRulesSection('combat')">Combat rules</button>
+    </div>
+    <div class="combat-grid">
+      <div class="combat-primary">
+        ${hasTraits?`<section class="combat-section">
+          <div class="section-heading"><h3>Defence</h3>${defenceControl()}</div>
+          <dl class="combat-defence-values">
+            <div><dt>Base</dt><dd data-combat-defence="base"></dd></div>
+            <div><dt>Adjustment</dt><dd data-combat-defence="adjustment"></dd></div>
+            <div><dt>General armour</dt><dd data-combat-defence="armour"></dd></div>
+            <div><dt>Maximum</dt><dd data-combat-defence="maximum"></dd></div>
+          </dl>
+          <p class="trait-context" data-combat-defence="context" hidden></p>
+          ${defence?`<details class="combat-reference" data-combat-detail="defence">
+            <summary>When Defence applies</summary>${renderRulesTable(defence)}
+          </details>`:''}
+        </section>`:''}
+        <div id="combatGear"></div>
+        ${attack?`<details class="combat-reference" data-combat-detail="attack">
+          <summary>Attack pools</summary>${renderRulesTable(attack)}
+        </details>`:''}
+      </div>
+      <div id="combatMerits"></div>
+    </div>`;
+  renderCombatGear(open);
+  renderCombatMerits(open);
+  target.querySelectorAll('[data-combat-detail]').forEach(el=>{if(open.has(el.dataset.combatDetail))el.open=true;});
+  renderTraitBreakdowns();
+}
+
+function combatOpenDetails(target){
+  return new Set([...target.querySelectorAll('details[open][data-combat-detail]')].map(el=>el.dataset.combatDetail));
+}
+function combatGearCard(item,key,stats,details,open){
+  return `<details class="combat-gear-card" data-combat-detail="${key}" ${open.has(key)?'open':''}>
+    <summary><strong>${escH(item.name)}</strong><span>${escH(stats)}</span></summary>
+    <div class="combat-card-detail">${details}</div>
+  </details>`;
+}
+function gearField(label,value){
+  return `<dt>${label}</dt><dd>${escH(String(value??'—'))}</dd>`;
+}
+function renderCombatGear(previous){
+  const target=document.getElementById('combatGear');
+  if(!target)return;
+  const open=previous||combatOpenDetails(target);
+  const loadout=[
+    ['weapons','Equipped weapons',(item,key)=>combatGearCard(item,key,weaponDamageStats(item),
+      `<dl class="combat-gear-values">
+        ${gearField('Initiative modifier',item.initiative_mod||0)}
+        ${gearField('Strength requirement',item.strength_req)}
+        ${gearField('Size',item.size)}${gearField('Availability',item.availability)}
+        ${item.weapon_type==='ranged'?gearField('Range',item.ranges)+gearField('Clip',item.clip):''}
+      </dl>${item.notes?mdH(item.notes):''}`,open)],
+    ['armor','Equipped armour',(item,key)=>{
+      const defence=armourNumber(item.defence_bonus), conversion=armourNumber(item.lethal_to_bashing);
+      const current=armourStructure(item), maximum=armourNumber(item.structure);
+      const scope=item.scope==='head'?'Head attacks only':'General protection';
+      const status=current===0?'Ineffective':scope;
+      const details=`<dl class="combat-gear-values">
+        ${defence==null?'':gearField('Defence bonus','+'+defence)}
+        ${conversion==null?'':gearField('Lethal to Bashing',conversion)}
+        ${gearField('Structure',(current??'—')+(maximum==null?'':' / '+maximum))}
+        ${gearField('Availability',item.availability)}
+        ${gearField('Applies to',scope)}
+      </dl>${item.notes?mdH(item.notes):''}`;
+      const summary=[
+        defence==null?'':'Defence +'+defence,
+        conversion==null?'':conversion+' Lethal to Bashing',status
+      ].filter(Boolean).join(' · ');
+      return combatGearCard(item,key,summary,details,open);
+    }]
+  ];
+  target.innerHTML=loadout.filter(([key])=>secVisible(key)).map(([key,label,card])=>{
+    const items=(STATE[key]||[]).map((item,index)=>item.equipped?card(item,key+'-'+index):'').filter(Boolean);
+    return `<section class="combat-section">
+      <div class="section-heading"><h3>${label}</h3>
+        <button type="button" class="sm" onclick="jumpToSheetSection('${key}')">Manage</button>
+      </div>
+      ${items.join('')||'<p class="quiet">None equipped.</p>'}
+    </section>`;
+  }).join('');
+}
+
+function renderCombatMerits(previous){
+  const target=document.getElementById('combatMerits');
+  if(!target)return;
+  if(!secVisible('merits')){target.innerHTML='';target.hidden=true;return;}
+  target.hidden=false;
+  const open=previous||combatOpenDetails(target);
+  const relevant=['combat','defence','damage'];
+  const merits=(STATE.merits||[]).filter(merit=>
+    (meritDefinition(merit)?.tags||[]).some(tag=>relevant.includes(String(tag).toLowerCase()))
+  );
+  target.innerHTML=`<section class="combat-section combat-merit-section">
+    <div class="section-heading"><h3>Combat Merits</h3>
+      <button type="button" class="sm" onclick="jumpToSheetSection('merits')">All Merits</button>
+    </div>
+    ${merits.map((merit,index)=>{
+      const key='merit-'+(merit.id||index);
+      const definition=meritDefinition(merit);
+      const description=meritDescriptionAtRating(merit)??merit.desc??definition?.desc??'';
+      const tracker=meritUsageDefinitions(merit).filter(item=>item.unlock_rating<=Number(merit.rating));
+      return `<div class="combat-merit-card">
+        <details data-combat-detail="${escH(key)}" ${open.has(key)?'open':''}>
+          <summary><strong>${escH(merit.name)}</strong><span>${escH(meritSubjectLabel(merit))}</span></summary>
+          <div class="combat-card-detail">${mdH(description)}</div>
+        </details>
+        ${tracker.map(meritUsageRow).join('')}
+      </div>`;
+    }).join('')||'<p class="quiet">No combat Merits.</p>'}
+  </section>`;
+}
+
 function weaponDamageStats(weapon){
   const bonus=armourNumber(weapon.attack_dice_bonus);
   return `Dmg +${Number(weapon.damage)||0}${bonus?' | Attack dice +'+bonus:''}`;
@@ -7185,12 +7473,12 @@ function renderWeaponList(){
     const isRanged=(w.weapon_type||'melee')==='ranged';
     const availDots=[1,2,3,4,5].map(d=>`<span class="dot${(w.availability||0)>=d?' filled':''}" onclick="setAvailability('weapons',${i},${d},renderWeaponList)"></span>`).join('');
     const summary=isRanged?`${weaponDamageStats(w)} | Rng ${w.ranges||'—'} | Clip ${w.clip||0} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0} | Sz ${w.size||0}`:`${weaponDamageStats(w)} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0} | Sz ${w.size||0}`;
-    const equippedChk=`<label class="equip-chk-wrap" onclick="event.stopPropagation()"><input type="checkbox" ${w.equipped?'checked':''} onchange="STATE.weapons[${i}].equipped=this.checked;updateDerived()"> Equipped</label>`;
+    const equippedChk=`<label class="equip-chk-wrap" onclick="event.stopPropagation()"><input type="checkbox" ${w.equipped?'checked':''} onchange="STATE.weapons[${i}].equipped=this.checked;updateDerived();renderCombatGear()"> Equipped</label>`;
     const sharedFields=`<div class="field-wrap"><span class="field-lbl">Damage</span><input class="field-inp" type="number" value="${w.damage||0}" onchange="STATE.weapons[${i}].damage=+this.value"></div><label class="field-wrap"><span class="field-lbl">Attack dice bonus</span><input class="field-inp" type="number" min="0" step="1" value="${armourNumber(w.attack_dice_bonus)??''}" onchange="STATE.weapons[${i}].attack_dice_bonus=armourNumber(this.value);renderWeaponList()"></label><div class="field-wrap"><span class="field-lbl">Initiative mod</span><input class="field-inp" type="number" value="${w.initiative_mod||0}" onchange="STATE.weapons[${i}].initiative_mod=+this.value;updateDerived()"></div><div class="field-wrap"><span class="field-lbl">Strength req</span><input class="field-inp" type="number" value="${w.strength_req||0}" onchange="STATE.weapons[${i}].strength_req=+this.value"></div><div class="field-wrap"><span class="field-lbl">Size</span><input class="field-inp" type="number" value="${w.size||0}" onchange="STATE.weapons[${i}].size=+this.value"></div><div class="field-wrap"><span class="field-lbl">Availability</span><div class="dot-row">${availDots}</div></div>`;
     const rangedFields=isRanged?`<div class="field-wrap"><span class="field-lbl">Ranges (S/M/L)</span><input class="field-inp" type="text" value="${escH(w.ranges||'')}" placeholder="e.g. 20/40/80" onchange="STATE.weapons[${i}].ranges=this.value"></div><div class="field-wrap"><span class="field-lbl">Clip</span><input class="field-inp" type="number" value="${w.clip||0}" onchange="STATE.weapons[${i}].clip=+this.value"></div>`:'';
     const notesField=`<div class="field-wrap" style="grid-column:1/-1"><span class="field-lbl">Notes</span>${descField(`STATE.weapons[${i}].notes=this.value`,w.notes||'')}</div>`;
-    return `<div class="item-card open"><div class="item-hd" onclick="toggleCard(this)">
-      <span class="item-toggle">&#9654;</span>
+    return `<div ${gearCardAttributes('weapons',w,i)}><div class="item-hd" onclick="toggleCard(this)">
+      <button type="button" class="item-toggle item-expander" aria-label="Toggle weapon details">&#9654;</button>
       <input class="item-name" value="${escH(w.name)}" placeholder="Weapon name" onclick="event.stopPropagation()" onchange="STATE.weapons[${i}].name=this.value">
       <span class="item-key-stat">${summary}</span>${equippedChk}
       <select class="field-inp" style="width:auto;font-size:.72rem;min-height:0;padding:2px 4px" onclick="event.stopPropagation()" onchange="STATE.weapons[${i}].weapon_type=this.value;renderWeaponList()">
@@ -7201,6 +7489,7 @@ function renderWeaponList(){
       <button class="sm danger" onclick="event.stopPropagation();removeStruct('weapons',${i},renderWeaponList)">Remove</button>
       </div><div class="item-body"><div class="struct-fields" style="grid-template-columns:repeat(3,1fr)">${sharedFields}${rangedFields}${notesField}</div></div></div>`;
   }).join('');
+  renderCombatGear();
 }
 // addWeapon / addArmor / addEquip share the search-drop-push-render pattern.
 function addWeapon(){
@@ -7209,6 +7498,7 @@ function addWeapon(){
   if(!STATE.weapons)STATE.weapons=[];
   const found=DB.weapons.find(w=>w.name===val);
   STATE.weapons.push(found?{...found,equipped:false}:{name:val,weapon_type:'melee',damage:0,initiative_mod:0,strength_req:0,size:0,availability:0,ranges:'',clip:0,notes:'',equipped:false});
+  OPEN_GEAR_CARDS.add(STATE.weapons.at(-1));
   renderWeaponList();drop.selectedIndex=0;search.value='';refillSelect('weaponDrop',DB.weapons);
 }
 function addArmor(){
@@ -7217,6 +7507,7 @@ function addArmor(){
   if(!STATE.armor)STATE.armor=[];
   const found=DB.armor.find(a=>a.name===val);
   STATE.armor.push(found?{...found,equipped:false}:{name:val,structure:0,scope:'general',notes:'',equipped:false});
+  OPEN_GEAR_CARDS.add(STATE.armor.at(-1));
   renderArmorList();drop.selectedIndex=0;search.value='';refillSelect('armorDrop',DB.armor);
 }
 function addEquip(){
@@ -7224,7 +7515,11 @@ function addEquip(){
   const val=(drop.value&&drop.value!=='')?drop.value:search.value.trim();if(!val)return;
   if(!STATE.equipment)STATE.equipment=[];
   const found=DB.equipment.find(e=>e.name===val);
-  STATE.equipment.push(found?{...found}:{name:val,dice_bonus:0,durability:0,size:0,structure:0,availability:0,desc:''});
+  const kind=document.getElementById('equipKind')?.value||'Tool';
+  const item=found?{...found,equipped:false,equipment_kind:found.equipment_kind||kind}
+    :{name:val,equipment_kind:kind,dice_bonus:0,durability:0,size:0,availability:0,desc:'',equipped:false};
+  STATE.equipment.push(item);
+  OPEN_GEAR_CARDS.add(item);
   renderEquipList();drop.selectedIndex=0;search.value='';refillSelect('equipDrop',DB.equipment);
 }
 
@@ -7253,12 +7548,12 @@ function renderArmorList(){
     ].map(([key,label,value])=>`<label class="field-wrap"><span class="field-lbl">${label}</span>
       <input class="field-inp" type="number" min="0" step="1" value="${value??''}"
         onchange="setArmourField(${i},'${key}',this.value)"></label>`).join('');
-    return `<div class="item-card open"><div class="item-hd" onclick="toggleCard(this)">
-      <span class="item-toggle">&#9654;</span>
+    return `<div ${gearCardAttributes('armor',a,i)}><div class="item-hd" onclick="toggleCard(this)">
+      <button type="button" class="item-toggle item-expander" aria-label="Toggle armour details">&#9654;</button>
       <input class="item-name" value="${escH(a.name)}" placeholder="Armour name" onclick="event.stopPropagation()" onchange="STATE.armor[${i}].name=this.value;updateDerived()">
       <span class="item-key-stat">${escH(armourStats(a))}</span>
       <label class="equip-chk-wrap" onclick="event.stopPropagation()"><input type="checkbox" ${a.equipped?'checked':''}
-        onchange="STATE.armor[${i}].equipped=this.checked;updateDerived()"> Equipped</label>
+        onchange="STATE.armor[${i}].equipped=this.checked;updateDerived();renderCombatGear()"> Equipped</label>
       ${_libSyncBtn('armor',a,'armor',i)}
       <button class="sm danger" onclick="event.stopPropagation();removeStruct('armor',${i},renderArmorList)">Remove</button>
       </div><div class="item-body"><div class="struct-fields" style="grid-template-columns:repeat(3,1fr)">
@@ -7274,28 +7569,88 @@ function renderArmorList(){
         </div>
       </div></div></div>`;
   }).join('');
+  renderCombatGear();
+}
+const EQUIPMENT_KINDS=['Tool','Possession','Vehicle'];
+const OPEN_GEAR_CARDS=new WeakSet();
+
+function equipmentKind(item){
+  return EQUIPMENT_KINDS.includes(item.equipment_kind)?item.equipment_kind:'Tool';
+}
+function equipmentKindOptions(selected){
+  return EQUIPMENT_KINDS.map(kind=>`<option value="${kind}" ${selected===kind?'selected':''}>${kind}</option>`).join('');
+}
+function equipmentReadout(item){
+  return [
+    'Availability '+(item.availability??'—'),'Dice bonus '+(item.dice_bonus??'—'),
+    'Durability '+(item.durability??'—'),'Size '+(item.size??'—'),
+    'Structure '+(item.structure??'—'),vehicleReadout(item)
+  ].filter(Boolean).join(' · ');
+}
+function gearCardAttributes(type,item,index){
+  return `class="item-card${OPEN_GEAR_CARDS.has(item)?' open':''}" data-gear-type="${type}" data-gear-index="${index}"`;
+}
+function rememberGearCard(card){
+  const item=STATE[card.dataset.gearType]?.[Number(card.dataset.gearIndex)];
+  if(!item)return;
+  if(card.classList.contains('open'))OPEN_GEAR_CARDS.add(item);
+  else OPEN_GEAR_CARDS.delete(item);
+}
+function setEquipmentKind(index,value){
+  const item=STATE.equipment[index];
+  item.equipment_kind=EQUIPMENT_KINDS.includes(value)?value:'Tool';
+  OPEN_GEAR_CARDS.add(item);
+  renderEquipList();
+  autoSave();
+}
+function vehicleReadout(item){
+  const specs=[['Acceleration',item.acceleration],['Safe speed',item.safe_speed],['Maximum speed',item.maximum_speed]];
+  return equipmentKind(item)==='Vehicle'?specs.filter(([,value])=>armourNumber(value)!=null)
+    .map(([label,value])=>label+' '+value+' m/turn').join(' · '):'';
 }
 function renderEquipList(){
   const el=document.getElementById('equipList');if(!el)return;
-  el.innerHTML=(STATE.equipment||[]).map((e,i)=>{
-    const eAvailDots=Array.from({length:10},(_,d)=>`<span class="dot${(e.availability||0)>d?' filled':''}" onclick="STATE.equipment[${i}].availability=${d+1};renderEquipList()"></span>`).join('');
-    const summary=`Bonus +${e.dice_bonus||0} | Dur ${e.durability||0} | Sz ${e.size||0} | Str ${e.structure||0}`;
-    return `<div class="item-card open"><div class="item-hd" onclick="toggleCard(this)">
-      <span class="item-toggle">&#9654;</span>
-      <input class="item-name" value="${escH(e.name)}" placeholder="Item name" onclick="event.stopPropagation()" onchange="STATE.equipment[${i}].name=this.value">
-      <span class="item-key-stat">${summary}</span>
-      ${_libSyncBtn('equipment',e,'equipment',i)}
-      <button class="sm danger" onclick="event.stopPropagation();removeStruct('equipment',${i},renderEquipList)">Remove</button>
-      </div><div class="item-body"><div class="struct-fields" style="grid-template-columns:repeat(3,1fr);margin-bottom:5px">
-        <div class="field-wrap"><span class="field-lbl">Dice bonus</span><input class="field-inp" type="number" value="${e.dice_bonus||0}" onchange="STATE.equipment[${i}].dice_bonus=+this.value"></div>
-        <div class="field-wrap"><span class="field-lbl">Durability</span><input class="field-inp" type="number" value="${e.durability||0}" onchange="STATE.equipment[${i}].durability=+this.value"></div>
-        <div class="field-wrap"><span class="field-lbl">Size</span><input class="field-inp" type="number" value="${e.size||0}" onchange="STATE.equipment[${i}].size=+this.value"></div>
-        <div class="field-wrap"><span class="field-lbl">Structure</span><input class="field-inp" type="number" value="${e.structure||0}" onchange="STATE.equipment[${i}].structure=+this.value"></div>
-        <div class="field-wrap" style="grid-column:span 2"><span class="field-lbl">Availability (1–10)</span><div class="dot-row">${eAvailDots}</div></div>
-      </div>
-      <div class="field-wrap"><span class="field-lbl">Description</span>
-        ${descField(`STATE.equipment[${i}].desc=this.value`,e.desc||'')}
-      </div></div></div>`;
+  const items=STATE.equipment||[];
+  const groups={'Tool':'Tools','Possession':'Possessions','Vehicle':'Vehicles'};
+  const fields=(item,index)=>[
+    ['dice_bonus','Dice bonus'],['durability','Durability'],['size','Size'],
+    ['structure','Structure'],...(
+      equipmentKind(item)==='Vehicle'
+        ?[['acceleration','Acceleration (m/turn)'],['safe_speed','Safe speed (m/turn)'],['maximum_speed','Maximum speed (m/turn)']]
+        :[]
+    )
+  ].map(([key,label])=>`<label class="field-wrap"><span class="field-lbl">${label}</span>
+    <input class="field-inp" type="number" min="0" value="${armourNumber(item[key])??''}"
+      onchange="STATE.equipment[${index}]['${key}']=armourNumber(this.value);renderEquipList()">
+  </label>`).join('');
+  el.innerHTML=Object.entries(groups).map(([kind,label])=>{
+    const cards=items.map((e,i)=>{
+      if(equipmentKind(e)!==kind)return '';
+      const eAvailDots=Array.from({length:10},(_,d)=>`<span class="dot${(e.availability||0)>d?' filled':''}" onclick="STATE.equipment[${i}].availability=${d+1};renderEquipList()"></span>`).join('');
+      const summary=`Bonus +${e.dice_bonus||0} · Durability ${e.durability||0} · Size ${e.size||0} · Structure ${e.structure??'—'}`;
+      return `<div ${gearCardAttributes('equipment',e,i)}><div class="item-hd" onclick="toggleCard(this)">
+        <button type="button" class="item-toggle item-expander" aria-label="Toggle item details">&#9654;</button>
+        <input class="item-name" value="${escH(e.name)}" placeholder="Item name" aria-label="Item name"
+          onclick="event.stopPropagation()" onchange="STATE.equipment[${i}].name=this.value">
+        <span class="item-key-stat">${escH(summary)}</span>
+        <label class="equip-chk-wrap" onclick="event.stopPropagation()"><input type="checkbox" ${e.equipped?'checked':''}
+          onchange="STATE.equipment[${i}].equipped=this.checked"> Equipped</label>
+        ${_libSyncBtn('equipment',e,'equipment',i)}
+        <button class="sm danger" onclick="event.stopPropagation();removeStruct('equipment',${i},renderEquipList)">Remove</button>
+      </div><div class="item-body">
+        <div class="struct-fields equipment-fields">
+          <label class="field-wrap"><span class="field-lbl">Type</span><select class="field-inp"
+            onchange="setEquipmentKind(${i},this.value)">${equipmentKindOptions(kind)}</select></label>
+          ${fields(e,i)}
+          <div class="field-wrap"><span class="field-lbl">Availability</span><div class="dot-row">${eAvailDots}</div></div>
+        </div>
+        <div class="field-wrap"><span class="field-lbl">Description</span>
+          ${descField(`STATE.equipment[${i}].desc=this.value`,e.desc||'')}
+        </div></div></div>`;
+    }).filter(Boolean);
+    return `<div class="equipment-card-group"><h4>${label}</h4>
+      ${kind==='Vehicle'?'<button type="button" class="sm no-print" onclick="openRulesSection(\'equipment\')">Vehicle rules</button>':''}
+    </div>${cards.join('')||'<p class="quiet">None recorded.</p>'}`;
   }).join('');
 }
 function setAvailability(key,i,val,renderFn){STATE[key][i].availability=val;renderFn();}
@@ -7306,38 +7661,39 @@ function toggleCard(el){
 
   card.classList.toggle('open');
   rememberMeritCard(card);
+  rememberGearCard(card);
 }
 function collapseAll(){
+  document.querySelectorAll('#editorWrap details').forEach(el=>{el.open=false;});
   document.querySelectorAll('.item-card').forEach(c=>{
     c.classList.remove('open');
     rememberMeritCard(c);
+    rememberGearCard(c);
   });
   // Also collapse all collapsible sec-blocks
   const collapsed=_getCollapsed();
-  COLLAPSIBLE_ZONES.forEach(zone=>{
-    const container=document.getElementById(ZONE_IDS[zone]);
-    if(!container)return;
+  document.querySelectorAll('[data-sheet-zone]').forEach(container=>{
     container.querySelectorAll(':scope>.sec-block[id^="secblock-"]').forEach(block=>{
       const key=block.id.replace('secblock-','');
-      block.classList.add('sec-collapsed');
+      setSectionCollapsed(block,true);
       collapsed.add(key);
     });
   });
   _saveCollapsed(collapsed);
 }
 function expandAll(){
+  document.querySelectorAll('#editorWrap details').forEach(el=>{el.open=true;});
   document.querySelectorAll('.item-card').forEach(c=>{
     c.classList.add('open');
     rememberMeritCard(c);
+    rememberGearCard(c);
   });
   // Also expand all collapsible sec-blocks
   const collapsed=_getCollapsed();
-  COLLAPSIBLE_ZONES.forEach(zone=>{
-    const container=document.getElementById(ZONE_IDS[zone]);
-    if(!container)return;
+  document.querySelectorAll('[data-sheet-zone]').forEach(container=>{
     container.querySelectorAll(':scope>.sec-block[id^="secblock-"]').forEach(block=>{
       const key=block.id.replace('secblock-','');
-      block.classList.remove('sec-collapsed');
+      setSectionCollapsed(block,false);
       collapsed.delete(key);
     });
   });
@@ -7369,15 +7725,15 @@ function closeHelpOnBackdrop(e){
 const ST_HELP_SECTIONS=[
   {
     title:'What is Storyteller Mode?',
-    content:`Storyteller Mode is a live scene runner for the Storyteller — a workspace for tracking multiple characters during play.\n\nThe panel shows all characters currently in your scene as compact cards. Each card displays health, willpower, resources, derived stats, armour coverage, and any equipped gear, conditions, tilts, and notes at a glance — everything you need to run a scene without switching between sheets.`
+    content:`Storyteller Mode is a live scene runner for the Storyteller — a workspace for tracking multiple characters during play.\n\nScene cards show Health, Willpower, resources, derived traits, equipped gear, Conditions, Tilts and instance notes.`
   },
   {
     title:'Adding characters to a scene',
-    content:`Use **Add to Scene** in the sidebar to bring saved characters into the scene. Characters are shown grouped by folder if you have folders set up. Each entry you add becomes an **instance** — an independent copy tied to the saved character as a read-only source.\n\nInstances are separate from the main character sheet. Anything you change on an instance (health damage, conditions, equipped gear, notes) exists only in the scene and never affects the original saved sheet. You can spawn multiple instances of the same character — useful for groups of identical NPCs.`
+    content:`Open **Add to scene** from Storyteller mode to bring saved characters into the scene. Characters are shown grouped by folder if you have folders set up. Each entry you add becomes an **instance** — an independent copy tied to the saved character as a read-only source.\n\nInstances are separate from the main character sheet. Anything you change on an instance (health damage, conditions, equipped gear, notes) exists only in the scene and never affects the original saved sheet. You can spawn multiple instances of the same character — useful for groups of identical NPCs.`
   },
   {
     title:'Initiative tracker',
-    content:`Click **Init** in the Storyteller Mode toolbar to open the Initiative Tracker.\n\nAll characters in the scene appear in the tracker, ordered by Initiative value (highest first). Enter each character's final Initiative total from the table, including exploding tens and applicable modifiers.\n\nClick a character's row to mark them as **acted** for the current round. Once everyone has acted, click **Next Round** to advance the round counter and reset all acted markers.\n\nFor minor NPCs not in the main scene, use **+ Add entry** to create ad-hoc tracker entries with a name and Initiative value.\n\nThe tracker saves Initiative totals, the round count and acted markers.`
+    content:`Click **Initiative** in the Storyteller header to open the Initiative Tracker.\n\nAll characters in the scene appear in the tracker, ordered by Initiative value (highest first). Enter each character's final Initiative total from the table, including exploding tens and applicable modifiers.\n\nClick a character's row to mark them as **acted** for the current round. Once everyone has acted, click **Next Round** to advance the round counter and reset all acted markers.\n\nFor minor NPCs not in the main scene, use **+ Add entry** to create ad-hoc tracker entries with a name and Initiative value.\n\nThe tracker saves Initiative totals, the round count and acted markers.`
   },
   {
     title:'Equipping items and pinning sections',
@@ -7743,6 +8099,7 @@ function meritSelectionText(merit){
 }
 function copyText(){
   const a=k=>getAttr(k),sk=k=>getSkill(k),gm=calcGearMods();
+  const defence=sheetTraitBreakdown(false,gm);
   const attrStr=Object.entries(ATTRIBUTES).map(([cat,attrs])=>
     `  ${cat.toUpperCase()}: `+attrs.map(k=>`${ATTR_LABELS[k]} ${a(k)}`).join(' | ')).join('\n');
   const skillStr=Object.entries(SKILLS).map(([cat,skList])=>
@@ -7794,7 +8151,8 @@ function copyText(){
     const ewpMax=STATE.entity_wp_max_override!=null?STATE.entity_wp_max_override:
       (getEntityAttrVal('resistance')+getEntityAttrVal('finesse'));
     const ewpSpent=STATE.entity_wp_spent||0;
-    return `\nENTITY TRAITS\n  Corpus: ${corpusMax-corpusDmgCount} / ${corpusMax}  ${corpusStr}\n  Willpower: ${ewpMax} (${ewpMax-ewpSpent} remaining)\n  Essence: ${STATE.entity_essence_current||0} / ${STATE.entity_essence_max||10}\n  Defense: ${STATE.entity_defense||0}\n  Initiative: ${STATE.entity_initiative||0}\n  Speed: ${STATE.entity_speed||0}`;
+    const entityDefence=sheetTraitBreakdown(true,gm);
+    return `\nENTITY TRAITS\n  Corpus: ${corpusMax-corpusDmgCount} / ${corpusMax}  ${corpusStr}\n  Willpower: ${ewpMax} (${ewpMax-ewpSpent} remaining)\n  Essence: ${STATE.entity_essence_current||0} / ${STATE.entity_essence_max||10}\n  Defence: ${entityDefence.remaining}/${entityDefence.maximum}\n  Initiative: ${entityDefence.initiative}\n  Speed: ${STATE.entity_speed||0}`;
   })():'';
   // Entity attributes block
   const entityAttrStr=showEntityAttrs?`\nATTRIBUTES (ENTITY)\n  Power: ${getEntityAttrVal('power')} | Finesse: ${getEntityAttrVal('finesse')} | Resistance: ${getEntityAttrVal('resistance')}`:'';
@@ -7803,7 +8161,7 @@ function copyText(){
     +(showMortalAttrs?`\n\nATTRIBUTES\n${attrStr}`:'')
     +(entityAttrStr)
     +(showMortalSkills?`\n\nSKILLS\n${skillStr||'  None'}`:'')
-    +(showMortalDerived?`\n\nDERIVED TRAITS\n  Health: ${healthStr}\n  Willpower: ${getWpMax()} (${getWpMax()-(STATE.willpower_spent||0)} remaining)\n  Defence: ${STATE.defense||0}${gm.defenceBonus?` (→${STATE.defense+gm.defenceBonus} with armour)`:''}\n  Initiative: ${STATE.initiative||0}${gm.initMod?` (→${STATE.initiative+gm.initMod} with gear)`:''}\n  Speed: ${STATE.speed||0}\n  Size: ${STATE.size||5}${moralityStr}`:'')
+    +(showMortalDerived?`\n\nDERIVED TRAITS\n  Health: ${healthStr}\n  Willpower: ${getWpMax()} (${getWpMax()-(STATE.willpower_spent||0)} remaining)\n  Defence: ${defence.remaining}/${defence.maximum} (base ${defence.base.defence}, adjustment ${defence.adjustment.defence}, armour ${gm.defenceBonus})\n  Initiative: ${STATE.initiative||0}${gm.initMod?` (→${STATE.initiative+gm.initMod} with gear)`:''}\n  Speed: ${STATE.speed||0}\n  Size: ${STATE.size||5}${moralityStr}`:'')
     +(entityDerivedStr)
     +(showMerits?`\n\nMERITS\n${(STATE.merits||[]).map(m=>{
       const summary=`  ${meritOutputName(m)} ${'●'.repeat(m.rating||0)||'(unrated)'}`;
@@ -7812,8 +8170,9 @@ function copyText(){
     }).join('\n')||'  None'}`:'')
     +(showWeapons?`\n\nWEAPONS\n${(STATE.weapons||[]).map(w=>w.weapon_type==='ranged'?`  ${w.name}${w.equipped?' [Equipped]':''}\n    ${weaponDamageStats(w)} | Ranges: ${w.ranges||'—'} | Clip: ${w.clip||0} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0} | Sz ${w.size||0}`:`  ${w.name}${w.equipped?' [Equipped]':''}\n    ${weaponDamageStats(w)} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0} | Sz ${w.size||0}`).join('\n')||'  None'}`:'')
     +(showArmor?`\n\nARMOUR\n${(STATE.armor||[]).map(a=>`  ${a.name}${a.equipped?' [Equipped]':''}\n    ${armourStats(a)}${a.notes?'\n    '+a.notes:''}`).join('\n')||'  None'}`:'')
-    +(showEquip?`\n\nEQUIPMENT\n${(STATE.equipment||[]).map(e=>`  ${e.name}\n    Dice Bonus +${e.dice_bonus||0} | Durability ${e.durability||0} | Size ${e.size||0} | Structure ${e.structure||0}${e.desc?'\n    '+e.desc:''}`).join('\n')||'  None'}`:'')
+    +(showEquip?`\n\nEQUIPMENT\n${(STATE.equipment||[]).map(item=>`  ${item.name} · ${equipmentKind(item)}${item.equipped?' [Equipped]':''}\n    ${equipmentReadout(item)}${item.desc?'\n    '+item.desc:''}`).join('\n')||'  None'}`:'')
     +(listStr?'\n\n'+listStr:'')
+    +(secVisible('background')&&STATE.background?'\n\nBACKGROUND\n  '+STATE.background:'')
     +(STATE.notes?'\n\nNOTES\n  '+STATE.notes:'')
     +'\n=====================================').trim();
   navigator.clipboard.writeText(txt).then(()=>showStatus('Copied to clipboard.'));
@@ -8039,30 +8398,22 @@ function autoSave(){
   },1500);
   pendingCharacterSaves.set(state.id,{state,timer});
 }
-// _buildSaveItemHTML — renders a single character save-item row.
-// context: 'sidebar' (default) — full controls (tag editing, folder-move select).
-//          'drawer' — tag pills read-only, no folder-move select, closes drawer on load.
-function _buildSaveItemHTML(s,folders,context){
-  const isDrawer=context==='drawer';
-  const tagPills=(s.tags||[]).map(t=>isDrawer
-    ?`<span class="si-tag">${escH(t)}</span>`
-    :`<span class="si-tag" onclick="event.stopPropagation();removeTagFromSave('${s.id}','${escH(t)}')" title="Remove tag">${escH(t)} ✕</span>`
+
+function _buildSaveItemHTML(s,folders){
+  const tagPills=(s.tags||[]).map(t=>
+    `<span class="si-tag" onclick="event.stopPropagation();removeTagFromSave('${s.id}','${escH(t)}')" title="Remove tag">${escH(t)} ✕</span>`
   ).join('');
-  const addTagInput=isDrawer?'':`<span class="si-tag si-tag-add" onmousedown="event.stopPropagation()" onclick="event.stopPropagation();_showTagInput('${s.id}',this)" title="Add tag">+</span>`;
-  // Folder move select — sidebar only
-  const folderOpts=(!isDrawer&&folders.length)?`<option value="">— Ungrouped —</option>`+folders.map(f=>
+  const addTagInput=`<button type="button" class="si-tag si-tag-add" onclick="event.stopPropagation();_showTagInput('${s.id}',this)" aria-label="Add tag">+</button>`;
+  const folderOpts=folders.length?`<option value="">— Ungrouped —</option>`+folders.map(f=>
     `<option value="${escH(f.id)}"${s.folder===f.id?' selected':''}>${escH(f.name)}</option>`
   ).join(''):'';
-  const folderMove=(!isDrawer&&folders.length)?`<select class="si-move-select" title="Move to folder" onclick="event.stopPropagation()" onchange="setCharFolder('${s.id}',this.value||null)">${folderOpts}</select>`:'';
-  const onclick=isDrawer?`loadCharacter('${s.id}');closeDrawer()`:`loadCharacter('${s.id}')`;
-  return `<div class="save-item ${s.id===currentSaveId?'active':''}" onclick="${onclick}">
+  const folderMove=folders.length?`<select class="si-move-select" aria-label="Move to folder" onclick="event.stopPropagation()" onchange="setCharFolder('${s.id}',this.value||null)">${folderOpts}</select>`:'';
+  return `<div class="save-item ${s.id===currentSaveId?'active':''}" onclick="loadCharacter('${s.id}')">
     <span class="si-body">
-      <span class="si-name-row">
-        <span class="si-name">${escH(s.name||'Unnamed')}</span>
-      </span>
+      <button type="button" class="si-open">${escH(s.name||'Unnamed')}</button>
       <span class="si-tags">${tagPills}${addTagInput}${folderMove}</span>
     </span>
-    <button class="sm danger" onclick="event.stopPropagation();deleteSave('${s.id}')" title="Delete">Del</button>
+    <button class="sm danger" onclick="event.stopPropagation();deleteSave('${s.id}')" aria-label="Delete saved character">Delete</button>
   </div>`;
 }
 async function loadSaves(){
@@ -8170,12 +8521,9 @@ async function loadSaves(){
 
   const fullHTML=storageHTML+`<div class="save-list">${itemsHTML}</div>`;
 
-  // Update desktop sidebar
   const el=document.getElementById('saveListWrap');
   if(el)el.innerHTML=fullHTML;
 
-  // Also refresh drawer save list, passing the already-merged data
-  _refreshDrawerSaveList(rawList,list,folders);
 }
 function _renameFolderPrompt(fid,currentName){
   const name=prompt('Rename folder:',currentName);
@@ -8201,7 +8549,7 @@ function _showTagInput(id,btn){
   drop.className='si-tag-drop';
   drop.style.display='none';
   drop.style.position='fixed';
-  document.body.appendChild(drop);
+  (btn.closest('dialog')||document.body).appendChild(drop);
 
   const positionDrop=()=>{
     const r=inp.getBoundingClientRect();
@@ -8388,7 +8736,7 @@ function importSheet(input){
 
 // ── Share Sheet URL ───────────────────────────────────────────────────────────
 // shareSheetURL — compresses STATE to a #share= URL and copies it to clipboard.
-// Also displays the URL inline in #shareUrlResult on the sidebar.
+// Also displays the URL in Sheet tools.
 function shareSheetURL(){
   if(!STATE.name&&!STATE.id){showStatus('Nothing to share — load or create a sheet first.');return;}
   if(typeof LZString==='undefined'){showStatus('Share unavailable — compression library failed to load.');return;}
@@ -8401,7 +8749,7 @@ function shareSheetURL(){
   }).catch(()=>{
     showStatus('Share URL generated — see below to copy.');
   });
-  // Show inline result in sidebar (drawer users see toast only — no result div there)
+  // Show inline result with the sheet tools.
   _showImportResult('shareUrlResult',true,'✓ URL copied to clipboard.');
 }
 
@@ -8778,10 +9126,14 @@ const LIB_FIELD_SCHEMAS={
   ],
   equipment:[
     {key:'name',label:'Name',type:'text'},
+    {key:'equipment_kind',label:'Type',type:'select',options:EQUIPMENT_KINDS},
     {key:'dice_bonus',label:'Dice Bonus',type:'number',min:0,max:10},
     {key:'durability',label:'Durability',type:'number',min:0,max:10},
     {key:'size',label:'Size',type:'number',min:1,max:10},
-    {key:'structure',label:'Structure',type:'number',min:1,max:20},
+    {key:'structure',label:'Structure',type:'number',min:0,optional:true},
+    {key:'acceleration',label:'Vehicle acceleration (m/turn)',type:'number',min:0,optional:true},
+    {key:'safe_speed',label:'Vehicle safe speed (m/turn)',type:'number',min:0,optional:true},
+    {key:'maximum_speed',label:'Vehicle maximum speed (m/turn)',type:'number',min:0,optional:true},
     {key:'availability',label:'Availability',type:'number',min:1,max:10},
     {key:'desc',label:'Description',type:'textarea',rows:4},
   ],
@@ -9115,9 +9467,8 @@ function importSupplement(input){
   reader.readAsText(file);input.value='';
 }
 function showStatus(msg,duration){
-  // Inline status bar — retained for backward compatibility and print context
-  const el=document.getElementById('statusBar');
-  if(el){el.textContent=msg;el.classList.add('show');clearTimeout(el._hideTimer);el._hideTimer=setTimeout(()=>el.classList.remove('show'),duration||2500);}
+  const drawer=document.getElementById('drawerBackdrop');
+  if(drawer?.open)document.getElementById('drawerFeedback').textContent=msg;
   // Fixed toast — always visible regardless of scroll position
   const toast=document.getElementById('toast');
   if(toast){
@@ -9132,6 +9483,7 @@ function showStatus(msg,duration){
 // Use for conditions that need user attention and may not be noticed
 // if auto-dismissed (e.g. data.json fallback, unrecoverable FSS errors).
 function showWarning(msg){
+  if(document.getElementById('drawerBackdrop')?.open)document.getElementById('drawerFeedback').textContent=msg;
   const banner=document.getElementById('warningBanner');
   const msgEl=document.getElementById('warningBannerMsg');
   if(!banner||!msgEl)return;
@@ -9531,24 +9883,29 @@ function _fssShowFolderWarning(lsFlag,typeLabel){
   if(alreadySeen)return Promise.resolve(true);
 
   return new Promise(resolve=>{
-    const modal=document.createElement('div');
-    modal.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;display:flex;align-items:center;justify-content:center';
-    modal.innerHTML=`<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:1.5rem;max-width:400px;font-family:sans-serif;color:var(--text);box-shadow:0 4px 24px rgba(0,0,0,.3)">
-      <div style="font-weight:700;margin-bottom:.75rem;font-size:1rem">📁 Connect ${typeLabel}</div>
-      <div style="font-size:.85rem;line-height:1.6;color:var(--faint);margin-bottom:1.25rem">Mortals+ will be able to read and write files in the folder you choose.<br><br><strong style="color:var(--text)">Use a dedicated folder</strong> — do not point this at a general-purpose folder like Documents or a cloud storage root. Mortals+ may overwrite existing <code>.json</code> files whose names match your characters or library files.<br><br>A folder named <em>Mortals+</em> or similar, inside your preferred sync location, is recommended.</div>
-      <div style="display:flex;gap:.5rem;justify-content:flex-end">
-        <button id="_fssWarnCancel" style="min-width:80px">Cancel</button>
-        <button id="_fssWarnProceed" class="primary" style="min-width:120px">Choose folder</button>
+    const modal=document.createElement('dialog');
+    modal.className='folder-warning-dialog no-print';
+    modal.setAttribute('aria-label','Connect '+typeLabel);
+    modal.innerHTML=`<div class="folder-warning-content">
+      <h2>Connect ${escH(typeLabel)}</h2>
+      <p>Mortals+ can read and write files in the folder you choose. Use a dedicated folder for your characters or libraries.</p>
+      <div class="io-row">
+        <button type="button" id="_fssWarnCancel">Cancel</button>
+        <button type="button" id="_fssWarnProceed" class="primary">Choose folder</button>
       </div>
     </div>`;
-    document.body.appendChild(modal);
-    modal.querySelector('#_fssWarnProceed').onclick=()=>{
+    const finish=accepted=>{
+      modal.close();
       modal.remove();
-      try{localStorage.setItem(lsFlag,'1');}catch(e){}
-      resolve(true);
+      if(accepted){try{localStorage.setItem(lsFlag,'1');}catch{}}
+      resolve(accepted);
     };
-    modal.querySelector('#_fssWarnCancel').onclick=()=>{modal.remove();resolve(false);};
-    modal.addEventListener('click',e=>{if(e.target===modal){modal.remove();resolve(false);}});
+    modal.querySelector('#_fssWarnProceed').onclick=()=>finish(true);
+    modal.querySelector('#_fssWarnCancel').onclick=()=>finish(false);
+    modal.addEventListener('cancel',event=>{event.preventDefault();finish(false);});
+    modal.addEventListener('click',event=>{if(event.target===modal)finish(false);});
+    document.body.appendChild(modal);
+    modal.showModal();
   });
 }
 
@@ -9634,16 +9991,15 @@ async function fssDisconnectSupp(){
 }
 
 // ── UI update ─────────────────────────────────────────────────────────────────
-// Renders the current connection state into all six button sets
-// (3 connections × desktop sidebar + mobile drawer).
+// Reflect folder permissions in the shared utility drawer.
 async function _fssUpdateUI(){
   const supported=fssSupported();
   const configs=[
     {
       idbKey:IDB_KEY_CHARS,
       handle:_fssCharsHandle,
-      btnIds:['fssCharsBtn','fssCharsBtnDrawer'],
-      hintIds:['fssCharsHint','fssCharsHintDrawer'],
+      btnIds:['fssCharsBtn'],
+      hintIds:['fssCharsHint'],
       connectFn:'fssConnectChars()',
       disconnectFn:'fssDisconnectChars()',
       label:'Connect characters folder',
@@ -9651,8 +10007,8 @@ async function _fssUpdateUI(){
     {
       idbKey:IDB_KEY_DATA,
       handle:_fssDataHandle,
-      btnIds:['fssDataBtn','fssDataBtnDrawer'],
-      hintIds:['fssDataHint','fssDataHintDrawer'],
+      btnIds:['fssDataBtn'],
+      hintIds:['fssDataHint'],
       connectFn:'fssConnectData()',
       disconnectFn:'fssDisconnectData()',
       label:'Connect data.json folder',
@@ -9660,8 +10016,8 @@ async function _fssUpdateUI(){
     {
       idbKey:IDB_KEY_SUPP,
       handle:_fssSuppHandle,
-      btnIds:['fssSuppBtn','fssSuppBtnDrawer'],
-      hintIds:['fssLibHint','fssLibHintDrawer'],
+      btnIds:['fssSuppBtn'],
+      hintIds:['fssLibHint'],
       connectFn:'fssConnectSupp()',
       disconnectFn:'fssDisconnectSupp()',
       label:'Connect supplement folder',
@@ -9757,7 +10113,8 @@ function _fssUnsupportedPopup(){
     <button onclick="document.getElementById('fssUnsupportedModal').remove()" style="width:100%">OK</button>
   </div>`;
   modal.addEventListener('click',e=>{if(e.target===modal)modal.remove();});
-  document.body.appendChild(modal);
+  const drawer=document.getElementById('drawerBackdrop');
+  (drawer?.open?drawer:document.body).appendChild(modal);
 }
 
 _fssRestoreHandles().then(()=>{
@@ -9834,38 +10191,34 @@ function _stLoadCols(){
 }
 
 // ── Mode toggle ───────────────────────────────────────────────────────────────
+function openCharacterSheet(){
+  if(_stModeActive)toggleStoryteller();
+  else document.getElementById('editorCol').scrollIntoView({block:'start'});
+}
 function toggleStoryteller(){
   _stModeActive=!_stModeActive;
   document.body.classList.toggle('st-mode',_stModeActive);
-  const btn=document.getElementById('stModeToggleBtn');
-  if(btn){btn.classList.toggle('active',_stModeActive);btn.textContent=_stModeActive?'✕ Exit Storyteller Mode':'⚔ Storyteller Mode';}
-  // Toggle main toolbar visibility
-  const toolbar=document.querySelector('.toolbar');
-  if(toolbar)toolbar.style.display=_stModeActive?'none':'';
-  // Toggle gen bar visibility
-  const genBar=document.querySelector('.gen-bar');
-  if(genBar)genBar.style.display=_stModeActive?'none':'';
-  // Toggle editor/ST panel
-  const editorWrap=document.getElementById('editorWrap');
-  const emptyState=document.getElementById('emptyState');
-  const stPanel=document.getElementById('stPanel');
+  const sheetButton=document.getElementById('sheetNavBtn');
+  const storytellerButton=document.getElementById('stModeToggleBtn');
   if(_stModeActive){
-    if(editorWrap)editorWrap.style.display='none';
-    if(emptyState)emptyState.style.display='none';
-    if(stPanel)stPanel.style.display='block';
-  } else {
-    if(stPanel)stPanel.style.display='none';
-    // Restore editor state
-    if(currentSaveId||STATE.id){if(editorWrap)editorWrap.style.display='block';}
-    else{if(emptyState)emptyState.style.display='';}
+    sheetButton?.removeAttribute('aria-current');
+    storytellerButton?.setAttribute('aria-current','page');
+  }else{
+    storytellerButton?.removeAttribute('aria-current');
+    sheetButton?.setAttribute('aria-current','page');
   }
-  // Toggle sidebar panels
-  const normal=document.getElementById('normalSidebarContent');
-  const stSide=document.getElementById('stSidebarContent');
-  if(normal)normal.style.display=_stModeActive?'none':'';
-  if(stSide)stSide.style.display=_stModeActive?'block':'none';
-  if(_stModeActive){_stLoadCols();stRenderPanel();stRenderAddToScene();stSetCols(_stCols);stRenderInitTracker();loadSaves();}
-  else{_stInitResizeWired=false;}
+  const activeSheet=Boolean(currentSaveId||STATE.id);
+  document.getElementById('stPanel').style.display=_stModeActive?'block':'none';
+  document.getElementById('editorWrap').style.display=!_stModeActive&&activeSheet?'block':'none';
+  document.getElementById('emptyState').style.display=!_stModeActive&&!activeSheet?'':'none';
+  if(_stModeActive){
+    _stLoadCols();
+    stSetCols(_stCols);
+    stRenderInitTracker();
+    loadSaves();
+  }else{
+    _stInitResizeWired=false;
+  }
 }
 
 // ── New scene ─────────────────────────────────────────────────────────────────
@@ -11259,7 +11612,7 @@ function stRenderAddToScene(){
 // Catches all input/change/click events bubbling up from #editorCol and
 // debounces autoSave(). This covers all inline oninput/onchange/onclick
 // handlers on the sheet without them needing to call autoSave() individually.
-// Scoped to #editorCol so sidebar and toolbar interactions do not trigger it.
+// Scoped to the character editor. Utility actions save independently.
 // File inputs are excluded to avoid firing on the import-file dialog.
 // JS-driven mutations that bypass the DOM (e.g. dot clicks that call setState)
 // should call autoSave() directly — setState() does this automatically.
@@ -11268,11 +11621,15 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(!col)return;
   const handler=e=>{
     if(e.target.type==='file')return;
+    if(e.type!=='click'&&e.target.closest('#weaponList,#armorList'))renderCombatGear();
+    if(e.type==='change'&&e.target.closest('#meritList'))renderCombatMerits();
     autoSave();
   };
   col.addEventListener('input',handler);
   col.addEventListener('change',handler);
   col.addEventListener('click',handler);
+  const sticky=document.getElementById('sheetSticky');
+  if(sticky&&typeof ResizeObserver==='function')new ResizeObserver(measureSheetHeader).observe(sticky);
 });
 
 // ── Compact print renderers ───────────────────────────────────────────────────
@@ -11308,9 +11665,8 @@ function renderAttrBlockCompact(){
 
 function renderSkillBlockCompact(){
   const el=document.getElementById('skillBlock');if(!el)return;
-  const rows=[];
-  Object.entries(SKILLS).forEach(([cat,skillList])=>{
-    rows.push(`<div class="print-skill-cat">${cat}</div>`);
+  const categories=Object.entries(SKILLS).map(([cat,skillList])=>{
+    const rows=[`<div class="print-skill-cat">${escH(cat)}</div>`];
     skillList.forEach(sk=>{
       const sd=STATE.skills[sk]||{rating:0,rote:false,specialties:[],label:SKILL_LABELS[sk]};
       const rating=sd.rating||0;
@@ -11325,8 +11681,9 @@ function renderSkillBlockCompact(){
       const rote=sd.rote?'<span class="print-skill-rote">●</span>':'<span class="print-skill-rote-empty"></span>';
       rows.push(`<div class="print-skill-row">${rote}<span class="print-skill-name">${escH(sd.label||SKILL_LABELS[sk])}</span><span class="print-skill-dots">${dots}</span>${spec}</div>`);
     });
+    return `<section class="print-skill-category">${rows.join('')}</section>`;
   });
-  el.innerHTML=`<div class="print-skill-col">${rows.join('')}</div>`;
+  el.innerHTML=`<div class="print-skill-col">${categories.join('')}</div>`;
 }
 
 // Generic compact renderer for rated-list sections (Merits, Disciplines,
@@ -11594,10 +11951,10 @@ function renderGearCompact(){
   // Equipment
   const eEl=document.getElementById('equipList');
   if(eEl) eEl.innerHTML=(STATE.equipment||[]).map(e=>{
-    const stats=`Bonus +${e.dice_bonus||0} | Dur ${e.durability||0} | Sz ${e.size||0} | Str ${e.structure||0}`;
+    const stats=escH(equipmentReadout(e));
     const desc=e.desc?`<div class="print-item-desc">${mdH(e.desc)}</div>`:'';
     return `<div class="print-item-row"><div class="print-item-hd">
-      <span class="print-item-name">${escH(e.name)}</span>
+      <span class="print-item-name">${escH(e.name)} · ${equipmentKind(e)}${e.equipped?' (Equipped)':''}</span>
       <span class="print-gear-stats">${stats}</span>
     </div>${desc}</div>`;
   }).join('');

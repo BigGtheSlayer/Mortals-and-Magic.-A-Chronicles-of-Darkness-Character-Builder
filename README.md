@@ -85,7 +85,7 @@ Apply a preset from the **Sheet Configuration** panel to enable all sections for
 
 ### Generation
 
-- **Generate Mortal**: distributes dots using standard Chronicles of Darkness creation spreads (Attributes 5/4/3, Skills 11/7/4), picks a random name. Respects the preset currently selected in Sheet Configuration to generate a Hunter, Mage, or any other splat directly
+- **Generate Mortal** uses the configured Attribute and Skill spreads and picks a random name. Choose the preset in the Generate drawer. The default spreads are 5/4/3/2 for Attributes and 11/7/4/3 for Skills.
 - **Generate Ephemeral Entity**: generates a stat block scaled to the selected Rank, sampling Numina, Manifestations, Influences, Ban, and Bane from the library. Applies the Ephemeral Entity preset automatically
 - **New blank sheet**: all attributes at 1, all skills at 0. Respects the selected preset
 
@@ -101,29 +101,32 @@ Description fields support lightweight markdown:
 
 Press Enter for line breaks. Fields show rendered text by default. Click to edit, click away to save. In `data.json`, use `\n` for line breaks in JSON strings.
 
-### Layout
+### Character workspace
 
-Section titles are drag handles. Drag any section to reorder it or move it between columns. Layout is saved per character. Use **Reset layout to defaults** to restore the original positions. Use **Lock layout** to prevent accidental drags during play.
+The header keeps Health, Willpower, Defence, Initiative, Speed, Risk, and advancement controls available across the sheet. Open the Conditions summary to see effects and resolution details.
 
-### Collapsible sections
+| Tab | Contents |
+| --- | --- |
+| Overview | Identity, Attributes, Other Traits, Integrity and Conditions |
+| Skills | Mental, Physical, Social and Magical Skills, with Specialties and Rote reminders |
+| Combat | Remaining Defence, equipped gear, relevant Merits and Combat rules |
+| Merits | Owned Merits, prerequisites, selections and usage |
+| Equipment | Weapons, armour, tools, vehicles and possessions |
+| Journal | Concept, Virtue, Vice, Aspirations, Touchstones, Background and Notes |
 
-Click any section header to collapse it. Collapsed state is preserved across page refreshes.
+**Abilities** appears for enabled preset-specific traits, resources and powers. Use **Settings** to apply a preset or change section visibility. **Unlock layout** enables dragging between columns within each tab. Choose **Reset layout to defaults** to restore the section arrangement.
+
+**Start turn** restores ordinary remaining Defence and clears per-turn Merit usage. **End scene**, **End chapter** and the applicable ritual controls use their own reset periods.
 
 ### Print / Save as PDF
 
-Click **Print / Save as PDF** in the toolbar. Use your browser's **Save as PDF** destination with **Letter** paper size.
+Open **Sheet tools** and choose **Print / Save as PDF**. Select the browser’s **Save as PDF** destination for a file. The print layout uses Letter paper and includes all enabled sections across the tabs. Active Health marks, Willpower, Risk, and advancement values appear in the printed header. Conditions and Tilts include spare lines for pencil entries.
 
-- **Chrome is the recommended browser** for printing. Firefox does not reliably handle page breaks at the attributes/columns boundary
-- Before printing, sections are automatically compacted into a space-efficient layout: attributes, skills, arcana, renown, pillars, merits, ability lists, gear, covers, and the Werewolf forms table all switch to compact renderers. The live sheet is fully restored after the print dialog closes
-- Tilts and Conditions always print with at least 3 rows (filled entries plus blank ruled lines) for pencil use at the table
-- All collapsed sections and closed item cards are automatically expanded before printing, then restored afterwards
-- Consumable tracks (health, willpower, resource tracks, dot tracks) print empty so they can be filled in pencil at the table
-- Beats trackers do not print (they are live-play tools only)
-- The PDF filename defaults to the character's name (Chrome)
+The app compacts Attributes, Skills, gear and ability lists for print. The live layout and selected tab return when printing finishes.
 
 ### Mobile and tablet
 
-On touch devices the desktop sidebar is replaced by a floating button that opens a bottom drawer with the same Save, Configure, Sheet, and Library panels. Section drag-and-drop and textarea resize handles are touch-compatible.
+The application navigation opens the same utility drawer on desktop, tablet and mobile. Skill and Attribute grids reflow on narrower screens. Drag-and-drop and textarea resize handles support touch input.
 
 ---
 
@@ -137,10 +140,10 @@ Characters are saved in your **browser's local storage** with no account or serv
 
 ### Organising saved characters
 
-The Saves panel supports two organisational tools:
+The **Characters** drawer supports tags and folders.
 
 - **Tags**: attach freeform labels to any character (e.g. `PC`, `NPC`, `active`). The filter bar searches by both name and tag. Tags are added and removed directly on each save-item row.
-- **Folders**: group characters into named folders for broader organisation (e.g. by chronicle or faction). Folders are collapsible and appear in the Saves panel, the tablet drawer, and the Storyteller Mode "Add to Scene" sidebar. Characters not assigned to a folder appear in an ungrouped section at the bottom. Create folders via the input at the bottom of the Saves panel; rename or delete via the buttons that appear on hover.
+- **Folders** group characters by chronicle, faction or another category. They appear in **Characters** and the Storyteller **Add to scene** drawer. Create folders below the character list and use each character’s folder menu to move them.
 
 Tags and folders are complementary: use folders for broad grouping and tags for cross-cutting labels that span folders.
 
@@ -148,7 +151,7 @@ Tags and folders are complementary: use folders for broad grouping and tags for 
 
 ## Storyteller Mode
 
-Storyteller Mode is a desktop-only GM overlay for running live scenes with multiple characters. Access it via the **⚔ Storyteller Mode** button in the sidebar. It is hidden on touch devices.
+Open **Storyteller** from the application navigation to manage an active scene.
 
 The scene workspace shows all active characters as compact cards. Each card displays:
 
@@ -176,7 +179,7 @@ The scene panel includes a built-in **Initiative Tracker**, accessible via the *
 
 ### Adding characters and managing the scene
 
-Use **Add to Scene** in the sidebar to bring saved characters into play. Characters are shown grouped by folder if folders are set up. Each character you add becomes an independent **instance**, so you can add multiple instances of the same character for groups of identical NPCs.
+Use **Add to scene** in the Storyteller header to open the saved character list. Each entry added to the scene is an independent instance.
 
 Use the **− Columns +** control in the toolbar to organise cards across up to five columns. Drag cards by their title bar to move them between columns. Use **New Scene** to clear the scene and start fresh (with confirmation).
 
@@ -184,7 +187,7 @@ Use the **− Columns +** control in the toolbar to organise cards across up to 
 
 ## Data library editor
 
-The **Library Editor** (accessible via the Data Library panel in the sidebar or drawer) lets you extend the built-in ability lists with your own entries: merits from a supplement, homebrew abilities, weapons from the rulebook, and so on.
+Open **Data library**, then **Edit library**, to extend the built-in lists with custom abilities, Merits, gear and other entries.
 
 ### How it works
 

@@ -10,110 +10,69 @@
 <link rel="stylesheet" href="style.css?split=1">
 </head>
 
-<!-- ═══════════════════════════════════════════════════════════════════════════
-     HTML SKELETON — Static page structure. Most containers are empty shells
-     that JavaScript fills at runtime via renderSheetZone() / renderEditor().
-     Zone container IDs must match the ZONE_IDS map in JS.
-
-     Key landmarks:
-       #splat-watermark  — Fixed skull silhouette behind all content
-       .gen-bar          — Generate / Blank buttons at the top of the page
-       #editorCol        — The entire character sheet area (left side)
-         #emptyState       — Placeholder shown before any character loads
-         #editorWrap       — The actual sheet; hidden until a character loads
-           #dynamicHeader  — Splat-specific identity header (injected by JS)
-           #zone-beats     — Beats/XP trackers (injected by JS)
-           #zone-full-width-top    — Attributes block
-           #zone-left-column       — Skills and ability lists
-           #zone-right-column      — Traits, resources, roleplaying
-           #zone-full-width-bottom — Merits, gear, notes
-       .desktop-sidebar  — Sidebar column (desktop only, hidden on touch)
-         #cfgPanel         — Section toggle checkboxes (built by buildCfgPanel)
-       .sidebar-fab      — Floating action button (touch devices only)
-       .drawer-backdrop  — Bottom-sheet modal drawer (touch devices only)
-         #drawerCfgPanel   — Mirror of #cfgPanel inside the drawer
-       #helpBackdrop     — Help modal (rendered lazily on first open)
-     ═══════════════════════════════════════════════════════════════════════════ -->
 <body>
 <div id="splat-watermark"><img id="splatWatermarkImg" src="assets/skull-mortal.jpg" alt="" style="opacity:0.035" onerror="this.style.display='none'"></div>
 <div class="page">
-<h1>Mortals+</h1>
-<p class="app-sub">Chronicles of Darkness — character sheet builder &nbsp;·&nbsp; <a href="https://github.com/bonewolf22/Mortals-A-Chronicles-of-Darkness-Character-Builder" target="_blank" rel="noopener" class="app-sub-link">GitHub</a></p>
+<header class="app-header no-print">
+  <div class="app-brand">
+    <h1>Mortals+</h1>
+    <span>Chronicles of Darkness</span>
+  </div>
+  <nav class="app-nav" aria-label="Application">
+    <button id="sheetNavBtn" type="button" aria-current="page" onclick="openCharacterSheet()">Sheet</button>
+    <button type="button" onclick="openDrawer('saves')">Characters</button>
+    <button type="button" onclick="openDrawer('generate')">Generate</button>
+    <button type="button" onclick="openRulesPage()">Rules</button>
+    <button type="button" onclick="openMeritCompendium()">Merit Compendium</button>
+    <button type="button" onclick="openDrawer('library')">Data library</button>
+    <button id="stModeToggleBtn" type="button" onclick="toggleStoryteller()">Storyteller</button>
+    <button type="button" onclick="openDrawer('config')">Settings</button>
+  </nav>
+</header>
 
-<div class="gen-bar">
-  <div class="gen-group">
-    <div class="gen-group-label">Mortal</div>
-    <div class="gen-group-row">
-      <button class="primary" onclick="generateMortal()">Generate Mortal</button>
-    </div>
-    <div class="gen-group-row">
-      <button onclick="blank()">Generate Blank Mortal</button>
+<main id="editorCol">
+  <div class="empty-state sheet-empty" id="emptyState">
+    <h2>Character sheet</h2>
+    <p>Open a saved character or generate a new sheet.</p>
+    <div class="empty-actions">
+      <button type="button" class="primary" onclick="openDrawer('generate')">Generate a character</button>
+      <button type="button" onclick="openDrawer('saves')">Open character library</button>
     </div>
   </div>
-  <div class="gen-group">
-    <div class="gen-group-label">Ephemeral Entity</div>
-    <div class="gen-group-row">
-      <button class="primary" onclick="generateEphemeral()">Generate Ephemeral Entity</button>
-      <div id="entityRankWrap" style="display:flex;align-items:center;gap:.35rem">
-        <label class="lbl" style="font-size:.65rem">Rank</label>
-        <select id="entityRankSelect" style="font-size:.85rem;padding:.3rem .5rem">
-          <option value="1">Rank 1 — Minor</option>
-          <option value="2">Rank 2 — Common</option>
-          <option value="3" selected>Rank 3 — Established</option>
-          <option value="4">Rank 4 — Greater</option>
-          <option value="5">Rank 5 — Mighty</option>
-        </select>
-      </div>
-    </div>
-    <div class="gen-group-row">
-      <button onclick="blankEntity()">Generate Blank Entity</button>
-    </div>
-  </div>
-  <button onclick="openHelp()" class="primary" style="margin-left:auto;align-self:flex-start">Get Started Here</button>
-</div>
-
-<div class="app-cols">
-<div id="editorCol">
-  <div class="empty-state" id="emptyState">Click <strong>Generate Mortal</strong> for a randomised mortal character, <strong>Generate Ephemeral Entity</strong> for an entity stat block, or <strong>Generate Blank Mortal</strong> / <strong>Generate Blank Entity</strong> to start from scratch.</div>
   <div id="editorWrap" style="display:none">
-    <div class="toolbar">
-      <button class="primary" onclick="saveCharacter()">Save</button>
-      <button onclick="copyText()">Copy text</button>
-      <button onclick="window.print()" class="no-print">Print / Save as PDF</button>
-      <button onclick="cloneCharacter()" class="no-print">Clone</button>
-      <button onclick="collapseAll()" class="sm no-print">Collapse all</button>
-      <button onclick="expandAll()" class="sm no-print">Expand all</button>
-    </div>
-    <div class="status-bar" id="statusBar"></div>
-    <div class="sb-card">
-      <!-- Static: name -->
-      <div class="hdr-grid" style="grid-template-columns:1fr;margin-bottom:6px">
-        <div class="hdr-field hdr-field-name">
-          <span class="hdr-lbl">Name</span>
-          <input class="hdr-inp name-inp" id="charName" placeholder="Character name" oninput="STATE.name=this.value">
+    <div class="sheet-sticky" id="sheetSticky">
+      <header class="sheet-header">
+        <div class="sheet-identity">
+          <div class="sheet-name">
+            <input id="charName" class="name-inp" aria-label="Character name" placeholder="Character name" oninput="STATE.name=this.value">
+            <div id="sheetIdentitySummary" class="sheet-identity-summary"></div>
+          </div>
+          <div class="sheet-actions no-print">
+            <button type="button" class="primary" onclick="saveCharacter()">Save</button>
+            <button type="button" onclick="openDrawer('sheet')">Sheet tools</button>
+          </div>
         </div>
-      </div>
-      <!-- Dynamic header fields -->
-      <div id="dynamicHeader"></div>
-      <!-- Beats / XP trackers (data-driven, zone: beats) -->
-      <div id="zone-beats" style="display:flex;flex-wrap:wrap;gap:0 24px;margin-bottom:10px"></div>
-      <!-- Full-width-top: wide sections above the two columns -->
-      <div id="zone-full-width-top"></div>
-      <!-- Two-column sheet -->
-      <div class="sheet-cols">
-        <div id="zone-left-column"></div>
-        <div id="zone-right-column"></div>
-      </div>
-      <!-- Full-width-bottom sections -->
-      <div id="zone-full-width-bottom"></div>
+        <div id="sheetMetrics" class="sheet-metrics"></div>
+        <div class="sheet-play no-print">
+          <button type="button" class="condition-shortcut" id="conditionShortcut" onclick="jumpToSheetSection('conditions')"></button>
+          <div class="turn-actions">
+            <button type="button" class="primary" onclick="startTurn()">Start turn</button>
+            <button type="button" onclick="resetMeritUsage('scene')">End scene</button>
+            <button type="button" onclick="resetMeritUsage('chapter')">End chapter</button>
+          </div>
+        </div>
+      </header>
+      <div id="sheetTabs" class="sheet-tabs no-print" role="tablist" aria-label="Character sheet" onkeydown="handleSheetTabKey(event)"></div>
     </div>
+    <div id="sheetPanels" class="sheet-panels"></div>
   </div>
 
   <!-- ── Storyteller Mode panel ──────────────────────────────────────────── -->
   <div id="stPanel" style="display:none">
     <div class="st-panel-header no-print">
-      <span class="st-panel-title">⚔ Storyteller Mode</span>
-      <span style="display:flex;align-items:center;gap:10px">
+      <h2 class="st-panel-title">Storyteller Mode</h2>
+      <span class="st-panel-actions">
+        <button type="button" onclick="openDrawer('scene')">Add to scene</button>
         <button class="sm" style="font-size:.8rem;padding:4px 12px;font-weight:700;background:var(--accent);color:#f5f0e8;border-color:var(--accent)" onclick="openStHelp()" title="How to use Storyteller Mode">? How to use</button>
         <button class="sm" style="font-size:.8rem;padding:4px 12px;font-weight:700;background:var(--accent);color:#f5f0e8;border-color:var(--accent)" onclick="stToggleInitTracker()" id="stInitTrackerBtn" title="Toggle Initiative Tracker">⚡ Initiative</button>
         <span class="st-col-picker">
@@ -128,7 +87,7 @@
     <div id="stMainArea" class="st-main-area">
       <div style="flex:1;min-width:0">
         <div id="stEmptyState" class="empty-state" style="display:none">
-          No instances in this scene.<br>Use <strong>Add to Scene</strong> in the sidebar to spawn characters.
+          No instances in this scene.<br>Use <strong>Add to scene</strong> to bring in saved characters.
         </div>
         <div id="stInstanceList" class="st-instance-list"></div>
       </div>
@@ -164,15 +123,26 @@
   </div>
   <!-- ── End Storyteller Mode panel ─────────────────────────────────────── -->
 
-</div>
+</main>
+</div><!-- /.page -->
 
-<!-- Desktop sidebar (hidden on tablet via CSS) -->
-<div class="desktop-sidebar">
-  <!-- Persistent Storyteller Mode toggle — always visible in sidebar header -->
-  <div class="st-mode-toggle-wrap no-print">
-    <button id="stModeToggleBtn" class="st-mode-btn" onclick="toggleStoryteller()">⚔ Storyteller Mode</button>
-  </div>
-  <div id="normalSidebarContent">
+<dialog id="drawerBackdrop" class="utility-drawer no-print" aria-labelledby="drawerTitle" onclick="closeDrawerOnBackdrop(event)" onclose="drawerClosed()">
+  <div class="drawer-panel" id="drawerPanel">
+    <header class="drawer-heading">
+      <h2 id="drawerTitle">Settings</h2>
+      <button type="button" onclick="closeDrawer()" aria-label="Close drawer">×</button>
+    </header>
+    <nav class="drawer-tabs" aria-label="Utilities">
+      <button type="button" class="drawer-tab" id="dtab-saves" aria-controls="dpane-saves" onclick="switchDrawerTab('saves')">Characters</button>
+      <button type="button" class="drawer-tab" id="dtab-generate" aria-controls="dpane-generate" onclick="switchDrawerTab('generate')">Generate</button>
+      <button type="button" class="drawer-tab" id="dtab-config" aria-controls="dpane-config" onclick="switchDrawerTab('config')">Configure</button>
+      <button type="button" class="drawer-tab" id="dtab-sheet" aria-controls="dpane-sheet" onclick="switchDrawerTab('sheet')">Sheet tools</button>
+      <button type="button" class="drawer-tab" id="dtab-library" aria-controls="dpane-library" onclick="switchDrawerTab('library')">Data library</button>
+      <button type="button" class="drawer-tab" id="dtab-scene" aria-controls="dpane-scene" onclick="switchDrawerTab('scene')" hidden>Scene</button>
+    </nav>
+    <div class="drawer-feedback" id="drawerFeedback" role="status"></div>
+    <div class="drawer-body">
+      <section class="drawer-pane" id="dpane-saves" aria-labelledby="dtab-saves" hidden>
   <div class="sidebar-card">
     <div class="sidebar-title">Saved characters</div>
     <input id="saveFilterInput" placeholder="Filter by name or tag…"
@@ -181,6 +151,42 @@
     <div id="saveListWrap"></div>
     <div class="save-list-resize" id="saveListResize" title="Drag to resize"></div>
   </div>
+      </section>
+      <section class="drawer-pane" id="dpane-generate" aria-labelledby="dtab-generate" hidden>
+<div class="gen-bar">
+  <div class="gen-group">
+    <h3 class="gen-group-label">Mortal or supernatural character</h3>
+    <label class="cfg-preset-row">Preset <select id="generationPresetSelect"></select></label>
+    <div class="gen-group-row">
+      <button class="primary" onclick="generateMortal()">Generate Mortal</button>
+    </div>
+    <div class="gen-group-row">
+      <button onclick="blank()">Generate Blank Mortal</button>
+    </div>
+  </div>
+  <div class="gen-group">
+    <h3 class="gen-group-label">Ephemeral Entity</h3>
+    <div class="gen-group-row">
+      <button class="primary" onclick="generateEphemeral()">Generate Ephemeral Entity</button>
+      <div id="entityRankWrap" style="display:flex;align-items:center;gap:.35rem">
+        <label class="lbl" for="entityRankSelect">Rank</label>
+        <select id="entityRankSelect" style="font-size:.85rem;padding:.3rem .5rem">
+          <option value="1">Rank 1 — Minor</option>
+          <option value="2">Rank 2 — Common</option>
+          <option value="3" selected>Rank 3 — Established</option>
+          <option value="4">Rank 4 — Greater</option>
+          <option value="5">Rank 5 — Mighty</option>
+        </select>
+      </div>
+    </div>
+    <div class="gen-group-row">
+      <button onclick="blankEntity()">Generate Blank Entity</button>
+    </div>
+  </div>
+  <button onclick="closeDrawer();openHelp()">Generation help</button>
+</div>
+      </section>
+      <section class="drawer-pane" id="dpane-config" aria-labelledby="dtab-config" hidden>
   <div class="sidebar-card">
     <div class="sidebar-title">Sheet configuration</div>
     <div class="cfg-section-hdr">Visuals</div>
@@ -247,15 +253,26 @@
       </select>
     </div>
     <div class="hint" style="margin-bottom:6px">Toggle sections on or off. Data is preserved when hidden.</div>
-    <div class="hint" style="margin-bottom:6px">Drag section titles on the sheet to reorder or move between columns.</div>
+    <div class="hint" style="margin-bottom:6px">Unlock to drag section titles between columns within their tab.</div>
     <div style="margin-bottom:8px;display:flex;gap:6px;flex-wrap:wrap">
-      <button class="sm layout-lock-btn" onclick="toggleLayoutLock()" style="font-size:.72rem;color:var(--faint)">🔓 Lock layout</button>
+      <button class="sm layout-lock-btn" onclick="toggleLayoutLock()" style="font-size:.72rem;color:var(--faint)">Unlock layout</button>
       <button class="sm" onclick="resetLayout()" style="font-size:.72rem;color:var(--faint)">Reset layout to defaults</button>
     </div>
     <div id="cfgPanel"></div>
   </div>
+      </section>
+      <section class="drawer-pane" id="dpane-sheet" aria-labelledby="dtab-sheet" hidden>
   <div class="sidebar-card">
     <div class="sidebar-title">Character sheet</div>
+    <div class="io-row sheet-file-actions">
+      <button onclick="copyText()">Copy text</button>
+      <button onclick="closeDrawer();window.print()">Print / Save as PDF</button>
+      <button onclick="cloneCharacter()">Clone</button>
+    </div>
+    <div class="io-row sheet-file-actions">
+      <button onclick="collapseAll()">Collapse all</button>
+      <button onclick="expandAll()">Expand all</button>
+    </div>
     <div class="io-section">
       <div class="io-row">
         <button onclick="exportSheet()">&#8615; Export sheet</button>
@@ -276,18 +293,15 @@
       <div id="fssCharsHint" class="hint fss-hint"></div>
     </div>
   </div>
+      </section>
+      <section class="drawer-pane" id="dpane-library" aria-labelledby="dtab-library" hidden>
   <div class="sidebar-card">
     <div class="sidebar-title">Data library</div>
     <div class="io-section">
       <div class="io-row">
-        <button onclick="openLibEditor()">&#9998; Edit library</button> <button type="button" onclick="openMeritCompendium()">Merits</button> 
-        <button
-        type="button"
-        class="sm"
-        onclick="openRulesPage()"
-      >
-        Rules
-      </button>
+        <button onclick="closeDrawer();openLibEditor()">Edit library</button>
+        <button onclick="closeDrawer();openMeritCompendium()">Merit Compendium</button>
+        <button onclick="closeDrawer();openRulesPage()">Rules</button>
       </div>
       <div class="hint">Add, edit, and override library entries. Export your supplement regularly as a backup.</div>
       <div class="io-row fss-row">
@@ -300,10 +314,8 @@
       <div id="fssLibHint" class="hint fss-hint"></div>
     </div>
   </div>
-  </div><!-- /#normalSidebarContent -->
-
-  <!-- Storyteller Mode sidebar — shown when ST mode is active -->
-  <div id="stSidebarContent" style="display:none">
+      </section>
+      <section class="drawer-pane" id="dpane-scene" aria-labelledby="dtab-scene" hidden>
     <div class="sidebar-card">
       <div class="sidebar-title">Add to Scene</div>
       <div id="stAddToScenePanel"></div>
@@ -311,154 +323,14 @@
     <div class="sidebar-card" style="margin-top:4px">
       <button class="sm" onclick="stNewScene()" style="width:100%;font-size:.75rem;color:var(--danger)">⟳ New scene…</button>
     </div>
-  </div><!-- /#stSidebarContent -->
-
-</div><!-- /.desktop-sidebar -->
-</div><!-- /.app-cols -->
-</div><!-- /.page -->
-
-<!-- ── Tablet floating button ──────────────────────────────────────────── -->
-<button class="sidebar-fab no-print" onclick="openDrawer()" aria-label="Open sidebar">&#9776;</button>
-
-<!-- ── Tablet modal drawer ─────────────────────────────────────────────── -->
-<div class="drawer-backdrop" id="drawerBackdrop" onclick="closeDrawerOnBackdrop(event)">
-  <div class="drawer-panel" id="drawerPanel">
-    <div class="drawer-pill"></div>
-
-    <!-- Tab bar -->
-    <div class="drawer-tabs" role="tablist">
-      <button class="drawer-tab active" id="dtab-saves"    onclick="switchDrawerTab('saves')"    role="tab">Saved</button>
-      <button class="drawer-tab"        id="dtab-config"   onclick="switchDrawerTab('config')"   role="tab">Configure</button>
-      <button class="drawer-tab"        id="dtab-sheet"    onclick="switchDrawerTab('sheet')"    role="tab">Sheet</button>
-      <button class="drawer-tab"        id="dtab-library"  onclick="switchDrawerTab('library')"  role="tab">Library</button>
+      </section>
+      <div class="drawer-links">
+        <button type="button" onclick="closeDrawer();openHelp()">Help</button>
+        <a href="https://github.com/bonewolf22/Mortals-A-Chronicles-of-Darkness-Character-Builder" target="_blank" rel="noopener" class="app-sub-link">GitHub</a>
+      </div>
     </div>
-
-    <!-- Tab bodies -->
-    <div class="drawer-body">
-
-      <!-- Saved characters -->
-      <div class="drawer-pane active" id="dpane-saves">
-        <div id="drawerSaveList" class="save-list" style="margin-bottom:10px">
-          <span style="font-size:.8rem;color:var(--faint);font-family:sans-serif">No saved characters yet.</span>
-        </div>
-      </div>
-
-      <!-- Sheet configuration -->
-      <div class="drawer-pane" id="dpane-config">
-        <div class="cfg-section-hdr">Visuals</div>
-        <div class="cfg-preset-row">
-          <label>Theme</label>
-          <select id="drawerThemeSelect" onchange="applyTheme(this.value)">
-            <option value="neutral">Neutral</option>
-            <option value="mortal">Mortal</option>
-            <option value="hunter">Hunter</option>
-            <option value="mage">Mage</option>
-            <option value="ascension">Mage (Ascension)</option>
-            <option value="werewolf">Werewolf</option>
-            <option value="vampire">Vampire</option>
-            <option value="changeling">Changeling</option>
-            <option value="demon">Demon</option>
-            <option value="deviant">Deviant</option>
-            <option value="promethean">Promethean</option>
-            <option value="geist">Geist</option>
-            <option value="entity">Ephemeral Entity</option>
-            <option value="beast">Beast</option>
-            <option value="mummy">Mummy</option>
-          </select>
-        </div>
-        <div class="cfg-preset-row">
-          <label>Watermark</label>
-          <select id="drawerWatermarkSelect" onchange="applyWatermark(this.value)">
-            <option value="none">— None —</option>
-            <option value="mortal" selected>Mortal</option>
-            <option value="mage">Mage</option>
-            <option value="ascension">Mage (Ascension)</option>
-            <option value="vampire">Vampire</option>
-            <option value="werewolf">Werewolf</option>
-            <option value="changeling">Changeling</option>
-            <option value="hunter">Hunter</option>
-            <option value="demon">Demon</option>
-            <option value="deviant">Deviant</option>
-            <option value="promethean">Promethean</option>
-            <option value="geist">Geist</option>
-            <option value="beast">Beast</option>
-            <option value="mummy">Mummy</option>
-            <option value="custom">Custom…</option>
-          </select>
-        </div>
-        <div id="drawerCustomWatermarkUpload" style="display:none;margin-bottom:6px">
-          <label class="hint" style="display:block;margin-bottom:3px">Upload image (JPG/PNG with light background works best)</label>
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-            <input type="file" accept="image/*" onchange="loadCustomWatermark(this)" style="font-size:.75rem;font-family:sans-serif;flex:1;min-width:0">
-            <button class="sm danger" onclick="clearCustomWatermark()" style="font-size:.72rem;white-space:nowrap">Clear</button>
-          </div>
-        </div>
-        <div id="drawerWatermarkOpacityRow" class="cfg-preset-row" style="display:none;align-items:center;gap:6px;flex-wrap:nowrap">
-          <label style="flex-shrink:0">Watermark Opacity</label>
-          <input type="range" id="drawerWatermarkOpacitySlider" min="0.02" max="0.06" step="0.005"
-            style="flex:1;min-width:0;accent-color:var(--accent)"
-            oninput="applyWatermarkOpacity(+this.value)">
-          <span id="drawerWatermarkOpacityVal" style="font-family:sans-serif;font-size:.75rem;color:var(--muted);min-width:32px;text-align:right"></span>
-          <button class="sm" onclick="applyWatermarkOpacity(0.035)" style="font-size:.68rem;flex-shrink:0">Reset</button>
-        </div>
-        <div class="cfg-section-hdr">Sections</div>
-        <div class="cfg-preset-row">
-          <label>Preset</label>
-          <select id="drawerPresetSelect" onchange="applyPreset(this.value)">
-            <option value="">— Custom —</option>
-          </select>
-        </div>
-        <div class="hint" style="margin-bottom:6px">Toggle sections on or off. Data is preserved when hidden.</div>
-        <div class="hint" style="margin-bottom:6px">Drag section titles on the sheet to reorder or move between columns.</div>
-        <div style="margin-bottom:8px;display:flex;gap:6px;flex-wrap:wrap">
-          <button class="sm layout-lock-btn" onclick="toggleLayoutLock()" style="font-size:.72rem;color:var(--faint)">🔓 Lock layout</button>
-          <button class="sm" onclick="resetLayout()" style="font-size:.72rem;color:var(--faint)">Reset layout to defaults</button>
-        </div>
-        <div id="drawerCfgPanel"></div>
-      </div>
-
-      <!-- Character sheet import/export -->
-      <div class="drawer-pane" id="dpane-sheet">
-        <div class="io-section">
-          <div class="io-row">
-            <button onclick="exportSheet()">&#8615; Export sheet</button>
-            <button onclick="document.getElementById('importSheetFileDrawer').click()">&#8613; Import sheet</button>
-          </div>
-          <input type="file" id="importSheetFileDrawer" accept=".json" style="display:none" onchange="importSheet(this)">
-          <div class="hint">Export saves the current sheet as JSON. Import loads a sheet file.</div>
-          <div class="io-row">
-            <button onclick="shareSheetURL()">&#128279; Share sheet URL</button>
-            <button onclick="loadSheetURL()">&#8613; Load sheet URL</button>
-          </div>
-          <div class="hint">Share generates a URL containing the full sheet. Load reads a share URL.</div>
-          <div class="io-row fss-row">
-            <button id="fssCharsBtnDrawer" onclick="fssConnectChars()">📁 Connect characters folder</button>
-          </div>
-          <div id="fssCharsHintDrawer" class="hint fss-hint"></div>
-        </div>
-      </div>
-
-      <!-- Data library -->
-      <div class="drawer-pane" id="dpane-library">
-        <div class="io-section">
-          <div class="io-row">
-            <button onclick="openLibEditor()">&#9998; Edit library</button> <button type="button" onclick="openMeritCompendium()">Merits</button>
-          </div>
-          <div class="hint">Add, edit, and override library entries. Export your supplement regularly as a backup.</div>
-          <div class="io-row fss-row">
-            <button id="fssDataBtnDrawer" onclick="fssConnectData()">📁 Connect data.json folder</button>
-          </div>
-          <div id="fssDataHintDrawer" class="hint fss-hint"></div>
-          <div class="io-row fss-row">
-            <button id="fssSuppBtnDrawer" onclick="fssConnectSupp()">📁 Connect supplement folder</button>
-          </div>
-          <div id="fssLibHintDrawer" class="hint fss-hint"></div>
-        </div>
-      </div>
-
-    </div><!-- /.drawer-body -->
-  </div><!-- /.drawer-panel -->
-</div><!-- /.drawer-backdrop -->
+  </div>
+</dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
 <script src="app.js?split=1"></script>

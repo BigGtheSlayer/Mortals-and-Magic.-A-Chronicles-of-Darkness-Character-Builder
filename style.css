@@ -1,9 +1,7 @@
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;touch-action:manipulation}
 /* ── Colour tokens ────────────────────────────────────────────────────────── */
 /* All colours are CSS variables. Splat themes below override these values.   */
-/* To add a new theme: copy a [data-theme] block, change the values, add the  */
-/* theme name to both <select> elements in the HTML, add a WATERMARK_MAP entry */
-/* in applyTheme() in JS, and add an assets/skull-{theme}.jpg asset.          */
+/* A new theme needs a token block and an option in the Settings selector. */
 :root{
   --bg:#f7f5f0;--surface:#fff;--border:#d4cfc5;--border-light:#e8e4dd;
   --text:#1a1916;--muted:#6b6760;--faint:#999690;
@@ -309,7 +307,7 @@
 /* ── End splat watermark ──────────────────────────────────────────────────── */
 
 body{font-family:Georgia,'Times New Roman',serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:15px}
-.page{max-width:1000px;margin:0 auto;padding:2rem 1.25rem 5rem}
+.page{max-width:1536px;margin:0 auto;padding:0 clamp(12px,3vw,44px) 3.5rem}
 h1{font-size:1.6rem;font-weight:normal;letter-spacing:.03em;margin-bottom:.2rem}
 .app-sub{font-size:.8rem;font-family:sans-serif;color:var(--muted);margin-bottom:2rem}
 .app-sub-link{color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--faint)}
@@ -327,9 +325,6 @@ button.primary:hover{background:var(--accent-hover)}
 button.danger{color:var(--danger);border-color:transparent}
 button.danger:hover{background:var(--danger-bg)}
 button.sm{font-size:.75rem;padding:.25rem .6rem}
-.app-cols{display:grid;grid-template-columns:1fr 290px;gap:1.25rem;align-items:start}
-@media(max-width:830px){.app-cols{grid-template-columns:1fr}}
-.sb-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:1.25rem 1.5rem}
 .sec{font-size:.8rem;font-family:sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700;padding-bottom:5px;border-bottom:1px solid var(--border-light);margin-bottom:8px;margin-top:14px}
 .sec:first-child{margin-top:0}
 /* Collapsible section headers */
@@ -365,8 +360,6 @@ button.sm{font-size:.75rem;padding:.25rem .6rem}
 .spin-row{display:flex;align-items:center;justify-content:center;gap:5px}
 .spin{width:20px;height:20px;border-radius:3px;font-size:14px;padding:0;display:flex;align-items:center;justify-content:center;line-height:1;flex-shrink:0}
 .av{font-size:1.3rem;font-family:sans-serif;font-weight:700;min-width:24px;text-align:center}
-.sheet-cols{display:grid;grid-template-columns:1.15fr 1fr;gap:0 18px}
-@media(max-width:600px){.sheet-cols{grid-template-columns:1fr}}
 .attr-wrap{display:flex;align-items:stretch;gap:0}
 .attr-row-labels{display:grid;grid-template-rows:auto 1fr 1fr 1fr;padding-right:6px;gap:5px;align-items:stretch}
 .attr-row-lbl-spacer{font-size:.6rem;line-height:1.4;padding-bottom:3px;border-bottom:1px solid transparent;margin-bottom:2px;flex-shrink:0;visibility:hidden}
@@ -494,9 +487,6 @@ button.sm{font-size:.75rem;padding:.25rem .6rem}
 .io-preview b{color:var(--text)}
 .io-actions{display:flex;gap:5px;margin-top:6px}
 .io-actions button{flex:1;font-size:.75rem;padding:.3rem .5rem}
-.toolbar{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
-.status-bar{font-size:.78rem;font-family:sans-serif;color:var(--green);background:var(--green-bg);border:1px solid #b8dfc8;border-radius:4px;padding:5px 10px;margin-bottom:10px;opacity:0;transition:opacity .3s}
-.status-bar.show{opacity:1}
 .empty-state{text-align:center;padding:4rem 1rem;color:var(--muted);font-family:sans-serif;font-size:.9rem;background:var(--surface);border:1px solid var(--border);border-radius:6px}
 .resource-track-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-bottom:3px}
 /* ── Quintessence/Paradox wheel ───────────────────────────────────────────── */
@@ -654,21 +644,9 @@ body.touch-device .resource-track-grid{gap:4px;}
 body.touch-device .skill-rote{width:20px;height:20px;}
 body.touch-device .sec{font-size:.9rem;}
 
-/* Sidebar: hide desktop sidebar, show FAB drawer trigger */
-.desktop-sidebar{display:block}
-body.touch-device .desktop-sidebar{display:none}
-body.touch-device .app-cols{grid-template-columns:1fr}
-
 /* ── Width-based layout reflow (≤830px) ──────────────────────────────────── */
 /* These respond to narrow viewports on any device — desktop or touch.        */
 @media(max-width:830px){
-  /* Full-width zones must not overflow the viewport */
-  #zone-full-width-top,
-  #zone-full-width-bottom{
-    max-width:100%;
-    overflow-x:hidden;
-  }
-
   /* Forms table: allow horizontal scroll within its own wrapper */
   .forms-wrap{
     overflow-x:auto;
@@ -700,119 +678,60 @@ body.touch-device .app-cols{grid-template-columns:1fr}
   }
 }
 
-/* ── Tablet drawer ────────────────────────────────────────────────────────── */
-/* On touch devices the desktop sidebar is hidden. A floating action button   */
-/* (FAB) opens a bottom-sheet modal with four tabs: Saved, Configure, Sheet,  */
-/* Library. The drawer is z-index:1001, above the FAB at 1000.                */
-
-/* FAB — hidden by default; display:flex set by body.touch-device rule above  */
-.sidebar-fab{
-  display:none;
-  position:fixed;
-  bottom:1.25rem;
-  right:1.25rem;
-  z-index:1000;
-  width:48px;
-  height:48px;
-  border-radius:50%;
-  background:var(--accent);
-  color:#f5f0e8;
-  border:none;
-  font-size:1.2rem;
-  line-height:1;
-  cursor:pointer;
-  box-shadow:0 2px 8px rgba(0,0,0,.25);
-  align-items:center;
-  justify-content:center;
-  padding:0;
-  transition:background .15s,box-shadow .15s;
+/* Application navigation and shared drawer */
+.app-header{
+  display:flex;align-items:center;justify-content:space-between;gap:1rem;
+  padding:18px 0;border-bottom:1px solid var(--border);margin-bottom:18px
 }
-.sidebar-fab:hover{background:var(--accent-hover);box-shadow:0 4px 12px rgba(0,0,0,.3)}
-body.touch-device .sidebar-fab{display:flex}
-
-/* Backdrop — full-screen translucent overlay; clicking it closes the drawer  */
-.drawer-backdrop{
-  display:none;
-  position:fixed;
-  inset:0;
-  background:rgba(0,0,0,.45);
-  z-index:1001;
-  animation:fadeIn .2s ease;
+.app-brand{flex-shrink:0}
+.app-brand h1{font-size:1.72rem;letter-spacing:-.045em;line-height:1.05;font-weight:700}
+.app-brand span{font:.7rem system-ui,sans-serif;color:var(--muted)}
+.app-nav,.sheet-actions,.turn-actions,.empty-actions,.st-panel-actions{
+  display:flex;align-items:center;gap:5px;flex-wrap:wrap
 }
-.drawer-backdrop.open{display:block}
-@keyframes fadeIn{from{opacity:0}to{opacity:1}}
-
-/* Panel — slides up from the bottom, rounded top corners, max 85vh height    */
-.drawer-panel{
-  position:absolute;
-  bottom:0;
-  left:0;
-  right:0;
-  max-height:85vh;
-  background:var(--bg);
-  border-radius:12px 12px 0 0;
-  display:flex;
-  flex-direction:column;
-  animation:slideUp .25s ease;
-  overflow:hidden;
+.app-nav{justify-content:flex-end}
+.app-nav button{border-color:transparent;background:transparent;padding:.42rem .6rem;color:var(--muted);white-space:nowrap}
+.app-nav button:hover,.app-nav button[aria-current]{background:var(--chip);color:var(--text)}
+.app-nav button[aria-current]{font-weight:700}
+.sheet-empty{
+  display:grid;justify-items:start;gap:.8rem;padding:clamp(20px,5vw,64px);
+  text-align:left;border:1px solid var(--border);background:var(--surface);margin-top:28px
 }
-@keyframes slideUp{from{transform:translateY(60px);opacity:.6}to{transform:translateY(0);opacity:1}}
+.sheet-empty h2{font-size:clamp(1.5rem,3vw,2.3rem);font-weight:400;color:var(--text)}
+.sheet-empty p{color:var(--muted);font:.92rem system-ui,sans-serif}
+.empty-actions{gap:8px}
 
-/* Drag-handle pill at top of panel — decorative, matches native sheet UX     */
-.drawer-pill{
-  width:36px;height:4px;
-  background:var(--border);
-  border-radius:2px;
-  margin:.75rem auto .5rem;
-  flex-shrink:0;
+body.utility-open{overflow:hidden}
+.utility-drawer{
+  position:fixed;inset:0 0 0 auto;margin:0;padding:0;width:min(100%,31rem);
+  max-width:none;max-height:none;height:100%;height:100dvh;
+  border:0;border-left:1px solid var(--border);background:var(--surface);color:var(--text)
 }
-
-/* Tab bar — horizontal strip of four tab buttons; hides scrollbar on narrow  */
-.drawer-tabs{
-  display:flex;
-  border-bottom:1px solid var(--border);
-  background:var(--surface);
-  flex-shrink:0;
-  overflow-x:auto;
-  scrollbar-width:none;
-}
-.drawer-tabs::-webkit-scrollbar{display:none}
-.drawer-tab{
-  flex:1;
-  min-width:0;
-  padding:.55rem .5rem .45rem;
-  font-family:sans-serif;
-  font-size:.72rem;
-  letter-spacing:.04em;
-  text-transform:uppercase;
-  color:var(--muted);
-  background:transparent;
-  border:none;
-  border-bottom:2px solid transparent;
-  cursor:pointer;
-  white-space:nowrap;
-  text-align:center;
-  transition:color .15s,border-color .15s;
-}
-.drawer-tab:hover{color:var(--text);background:var(--chip)}
-.drawer-tab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
-
-/* Scrollable content area beneath the tab bar                                */
-.drawer-body{
-  flex:1;
-  overflow-y:auto;
-  padding:1rem 1.25rem 1.5rem;
-  -webkit-overflow-scrolling:touch;
-}
-
-/* Each tab pane; only the active pane is visible                             */
-.drawer-pane{display:none}
-.drawer-pane.active{display:block}
-
-/* Drawer save list has no max-height — the panel itself constrains scroll    */
+.utility-drawer::backdrop{background:rgba(23,20,16,.36)}
+.drawer-panel{height:100%;display:flex;flex-direction:column}
+.drawer-heading{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--border)}
+.drawer-heading h2{font-size:1.26rem;font-weight:400}
+.drawer-heading button{padding:.15rem .64rem;font-size:1.2rem}
+.drawer-tabs{display:flex;flex-wrap:wrap;gap:2px;padding:5px 12px;background:var(--bg);border-bottom:1px solid var(--border)}
+.drawer-tab{padding:.43rem .47rem;font-size:.74rem;border-color:transparent;background:transparent;color:var(--muted);white-space:nowrap}
+.drawer-tab[aria-current]{background:var(--surface);border-color:var(--border);color:var(--text);font-weight:700}
+.drawer-body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 18px}
+.drawer-body .sidebar-card{margin:0;border:0;background:transparent;padding:0}
+.drawer-body .sidebar-card+.sidebar-card{margin-top:14px}
+.drawer-links{display:flex;align-items:center;gap:12px;font:.78rem system-ui,sans-serif;margin-top:18px}
+.drawer-body .gen-bar{padding:0;border:0;gap:16px;margin:0;background:transparent}
+.drawer-body .gen-group{width:100%;padding:0 0 12px;border-bottom:1px solid var(--border-light)}
+.drawer-body .gen-group-label{font-size:.72rem;color:var(--muted)}
+.drawer-body .gen-group .cfg-preset-row select{min-width:0;max-width:100%}
 .drawer-body .save-list{max-height:none}
+.drawer-feedback:empty{display:none}
+.drawer-feedback{padding:6px 18px;color:var(--muted);font:.78rem system-ui,sans-serif;background:var(--chip)}
+.sheet-file-actions{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.drawer-body .si-tag-add,.drawer-body .si-move-select{display:inline-flex}
+.si-open{text-align:left;background:none;border:0;font-weight:700;padding:2px 0;overflow-wrap:anywhere}
+.si-open:hover{text-decoration:underline;background:none}
 
-/* ── End tablet drawer ───────────────────────────────────────────────────── */
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
 
 /* ── Help modal ──────────────────────────────────────────────────────────── */
 .help-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:2000;animation:fadeIn .2s ease;overflow-y:auto;padding:2rem 1rem}
@@ -882,9 +801,6 @@ body.touch-device .ta-wrap textarea{
   /* ── Hide all live-sheet-only UI ──────────────────────────────────────── */
   .no-print,
   .gen-bar,
-  .toolbar,
-  .status-bar,
-  .app-cols>div:last-child,
   .drag-handle,
   .add-row,
   .hint,
@@ -900,8 +816,7 @@ body.touch-device .ta-wrap textarea{
   #health-wound-lbl,
   .derived-spin-row button,
   [id$="-calc"],
-  .sidebar-fab,
-  .drawer-backdrop,
+  .utility-drawer,
   .help-backdrop,
   .sec-chevron{display:none!important}
   /* Watermark: hide only when toggled off; otherwise inherits fixed position from base CSS */
@@ -919,19 +834,7 @@ body.touch-device .ta-wrap textarea{
   .page{max-width:100%;padding:.1in 0 0;margin:0}
   h1,.app-sub{display:none}
 
-  /* ── Sheet fills full width — no sidebar column ───────────────────────── */
-  .app-cols{display:block}
   #editorCol{width:100%}
-
-  /* ── Card and surface colours ─────────────────────────────────────────── */
-  .sb-card{border:none;padding:0;background:#fff}
-
-  /* ── Keep attributes and two-column layout on the same page ──────────── */
-  /* Chrome: break-after + break-before on both sides of the seam is        */
-  /* sufficient. Firefox does not reliably honour these across grid          */
-  /* boundaries — Chrome is the recommended browser for printing.           */
-  #zone-full-width-top{display:block;break-after:avoid}
-  .sheet-cols{display:grid;grid-template-columns:0.7fr 1fr;gap:0 18px;break-before:avoid}
 
   /* ── Force all collapsible content visible ────────────────────────────── */
   /* Collapsed sections (.sec-collapsed) must show their body on print.     */
@@ -949,14 +852,8 @@ body.touch-device .ta-wrap textarea{
   .desc-ta-wrap{display:none!important}
   .desc-edit-hint{display:none!important}
 
-  /* ── Beats zone — live tracking only, never prints ────────────────────── */
-  #zone-beats{display:none!important}
-
   /* ── Empty state never prints ─────────────────────────────────────────── */
   #emptyState{display:none!important}
-
-  /* ── Status bar never prints ──────────────────────────────────────────── */
-  .status-bar{display:none!important}
 
   /* ── Suppress hover/focus outlines ───────────────────────────────────── */
   *:focus{outline:none}
@@ -1069,7 +966,8 @@ body.touch-device .ta-wrap textarea{
   .print-attr-cell-inner{background:var(--chip);border-radius:3px;padding:2px 4px;display:inline-block;width:100%}
 
   /* ── Compact skill column (single column, tight rows) ────────────────── */
-  .print-skill-col{display:flex;flex-direction:column}
+  .print-skill-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 10px}
+  .print-skill-category{min-width:0;break-inside:avoid}
   /* Option B: tinted background on skill category labels */
   .print-skill-cat{font-size:.65rem;font-family:sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);background:var(--chip);padding:1px 3px;margin:4px 0 2px;border-radius:2px}
   .print-skill-row{display:grid;grid-template-columns:9px 95px 59px 1fr;align-items:center;gap:3px;border-bottom:1px solid var(--border-light);padding:0;font-family:sans-serif;font-size:.78rem;min-height:13px;line-height:1.2}
@@ -1135,16 +1033,7 @@ body.touch-device .ta-wrap textarea{
   .print-forms-compact .dot-row{gap:1px}
   .print-forms-compact .dot{width:6px!important;height:6px!important}
 }
-/* ST mode: break out of page max-width constraint for wider displays */
-body.st-mode .page{max-width:none;padding-left:1.25rem;padding-right:1.25rem}
-body.st-mode .app-cols{grid-template-columns:1fr 300px}
-.st-mode-toggle-wrap{padding:0 0 10px 0;margin-bottom:4px}
-.st-mode-btn{width:100%;font-family:sans-serif;font-size:.9rem;font-weight:700;padding:.6rem .75rem;background:var(--accent);color:#f5f0e8;border:1px solid var(--accent);border-radius:4px;cursor:pointer;text-align:center;letter-spacing:.02em;transition:background .15s,border-color .15s}
-.st-mode-btn:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
-.st-mode-btn.active{background:var(--accent);color:#f5f0e8;border-color:var(--accent);opacity:.85}
-.st-mode-btn.active:hover{opacity:1}
-/* Hide ST toggle on touch devices — ST mode is desktop only */
-body.touch-device .st-mode-toggle-wrap{display:none}
+body.st-mode .page{max-width:none}
 
 /* ── v29: Save item enrichments ───────────────────────────────────────────── */
 .si-theme-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;display:inline-block;margin-right:2px}
@@ -1609,25 +1498,8 @@ body.touch-device .st-mode-toggle-wrap{display:none}
   padding: 2px 6px;
 }
 
-/* ── Global usage reset controls ─────────────── */
-#meritUsageResetBar {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-left: auto;
-  font-size: .7rem;
-  color: var(--muted);
-}
-
-#meritUsageResetBar button {
-  font-size: .7rem;
-  padding: 3px 8px;
-}
-
 @media print {
 
-  #meritUsageResetBar,
   .merit-usage-row,
   .merit-ritual-reset {
     display: none !important;
@@ -2198,13 +2070,6 @@ body.touch-device .st-mode-toggle-wrap{display:none}
   color: var(--muted);
 }
 
-.equipped-armour {
-  border-bottom: 1px solid var(--border-light);
-  padding: 4px 0;
-  font-size: 0.75rem;
-  overflow-wrap: anywhere;
-}
-
 .creation-allowance {
   font-size: 0.72rem;
   color: var(--muted);
@@ -2421,6 +2286,265 @@ body.touch-device .st-mode-toggle-wrap{display:none}
   font-size: 0.68rem;
   color: var(--muted);
   font-style: italic;
+}
+
+
+/* A folder confirmation opens above the utility drawer. */
+.folder-warning-dialog{
+  margin:auto;width:min(calc(100% - 24px),420px);padding:0;border:1px solid var(--border);
+  background:var(--surface);color:var(--text)
+}
+.folder-warning-dialog::backdrop{background:rgba(23,20,16,.32)}
+.folder-warning-content{padding:18px;font-family:system-ui,sans-serif}
+.folder-warning-content h2{font-size:1.1rem;margin-bottom:6px}
+.folder-warning-content p{font-size:.84rem;line-height:1.55}
+.folder-warning-content .io-row{justify-content:flex-end;margin:13px 0 0}
+
+/* Character workspace */
+.sheet-sticky{
+  position:sticky;top:0;z-index:20;background:var(--bg);
+  padding-top:4px;isolation:isolate
+}
+.sheet-header{
+  border:1px solid var(--border);background:var(--surface);
+  padding:10px 16px 8px;border-top:3px solid var(--accent)
+}
+.sheet-identity{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.sheet-name{flex:1;min-width:0}
+#charName{
+  display:block;width:100%;border:0;border-bottom:1px solid transparent;border-radius:0;
+  background:transparent;padding:0;color:var(--text);font:700 clamp(1.34rem,2.5vw,2.05rem)/1.12 Georgia,serif;
+  letter-spacing:-.039em
+}
+#charName:hover,#charName:focus{border-bottom-color:var(--border)}
+.sheet-identity-summary{font:.75rem system-ui,sans-serif;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sheet-actions{flex-shrink:0}
+.sheet-actions button,.turn-actions button{font-size:.77rem;min-height:30px;padding:.33rem .6rem}
+.sheet-metrics,.extra-vitals{
+  display:flex;flex-wrap:wrap;align-items:stretch;gap:0;
+  border-top:1px solid var(--border-light);border-bottom:1px solid var(--border-light)
+}
+.sheet-metrics[hidden]{display:none}
+.sheet-metric{padding:6px 12px;min-width:0;flex:1 1 auto;border-right:1px solid var(--border-light)}
+.sheet-metric:last-child{border-right:0}
+.sheet-label,.metric-heading,.combat-defence-values dt{
+  font:650 .69rem/1.25 system-ui,sans-serif;color:var(--muted);letter-spacing:.045em;text-transform:uppercase
+}
+.metric-heading{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-bottom:4px}
+.metric-heading strong{color:var(--text);font-size:.85rem;letter-spacing:0}
+.sheet-defence{min-width:112px}
+.sheet-defence>.sheet-label,.sheet-initiative>.sheet-label,.sheet-speed>.sheet-label{display:block;margin-bottom:4px}
+.sheet-initiative strong,.sheet-speed strong,.defence-control strong{font:700 1rem/1 system-ui,sans-serif;color:var(--text)}
+.defence-control{display:flex;gap:6px;align-items:center;white-space:nowrap}
+.sheet-wound{color:var(--danger);font-size:.69rem;letter-spacing:0;text-transform:none;white-space:nowrap}
+.sheet-health .health-boxes,.sheet-willpower .tracker-squares{display:flex;flex-wrap:wrap;gap:3px;margin:0}
+.sheet-health .hbox,.sheet-willpower .tsquare{
+  width:21px;height:21px;padding:0;min-width:0;min-height:0;border-color:var(--muted)
+}
+.sheet-willpower .tsquare.on{background:var(--accent);border-color:var(--accent)}
+.sheet-metrics .spin{min-width:22px;min-height:22px}
+.sheet-metrics .sheet-risk button.dot{width:15px;height:15px;padding:0;border-color:var(--muted)}
+.sheet-metrics .sheet-advancement{margin:0;display:flex;flex-direction:column;justify-content:center}
+.sheet-metrics .sheet-advancement>div{gap:9px!important}
+.sheet-metrics .bx-lbl,.sheet-metrics .av{color:var(--text)}
+.sheet-metrics .bx-lbl{color:var(--muted)}
+.sheet-play{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:7px}
+.condition-shortcut{display:flex;align-items:baseline;gap:7px;min-width:0;text-align:left;padding:.25rem .42rem;background:var(--bg)}
+.condition-shortcut[hidden]{display:none}
+.condition-shortcut span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.79rem}
+.turn-actions{margin-left:auto;justify-content:flex-end;flex-shrink:0}
+.sheet-tabs{
+  display:flex;align-items:stretch;overflow-x:auto;margin-top:5px;border-bottom:1px solid var(--border);
+  scrollbar-width:thin;background:var(--bg)
+}
+.sheet-tabs button{
+  flex:1 0 auto;padding:.59rem .9rem .48rem;border:0;border-bottom:2px solid transparent;
+  border-radius:0;color:var(--muted);background:transparent;font-weight:600
+}
+.sheet-tabs button[aria-selected="true"]{color:var(--text);border-bottom-color:var(--accent);background:var(--surface)}
+.sheet-tabs button:hover{color:var(--text);background:var(--chip)}
+.app-nav button:focus-visible,.sheet-tabs button:focus-visible,#editorWrap button:focus-visible,.utility-drawer :focus-visible{
+  outline:2px solid var(--info);outline-offset:2px
+}
+.sheet-tabs button:focus-visible{outline-offset:-3px}
+#editorWrap button:disabled{opacity:.46;cursor:default}
+.sheet-panel{min-width:0;padding:13px 0 0}
+.sheet-panel[hidden]{display:none}
+.sheet-zone>.sec-block{scroll-margin-top:calc(var(--sheet-header-height,240px) + 8px)}
+.sheet-zones,.combat-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px
+}
+.sheet-zone{min-width:0}
+.sheet-zone--full-width-top,.sheet-zone--full-width-bottom{grid-column:1/-1}
+.sheet-zone--left-column{grid-column:1}
+.sheet-zone--right-column{grid-column:2}
+.sheet-zone:not(:has(>.sec-block:not(.hidden))){display:none}
+.sheet-zones:not(:has(.sheet-zone--left-column>.sec-block:not(.hidden)))>.sheet-zone--right-column,
+.sheet-zones:not(:has(.sheet-zone--right-column>.sec-block:not(.hidden)))>.sheet-zone--left-column{grid-column:1/-1}
+.layout-unlocked .sheet-zone:not(:has(>.sec-block:not(.hidden))){display:block;min-height:24px;border:1px dashed var(--border)}
+.layout-unlocked .sheet-zones>.sheet-zone--left-column{grid-column:1}
+.layout-unlocked .sheet-zones>.sheet-zone--right-column{grid-column:2}
+.sheet-panel .sheet-zone>.sec-block,.sheet-personal>.sec-block,.combat-section{
+  margin:0 0 10px;background:var(--surface);border:1px solid var(--border-light);padding:10px 13px
+}
+.sheet-zone>.sec-block:last-child{margin-bottom:0}
+.sheet-panel .sec-block>.sec,.sheet-panel .sec-block>.merit-toggle-hd{
+  background:transparent;border-radius:0;margin:0 0 9px;padding:0 0 6px;border-bottom:1px solid var(--border-light);color:var(--text)
+}
+.sheet-personal:not(:empty){margin-bottom:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+.sheet-personal .sheet-identity-section{margin:0;min-width:0}
+.sheet-personal .hdr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:9px;margin:6px 0 0}
+.sheet-personal input{width:100%;min-width:0}
+.sheet-personal .hdr-lbl{color:var(--muted)}
+.sheet-panel .merit-toggle-hd.collapsible{justify-content:flex-start;gap:8px}
+.sheet-panel .merit-toggle-hd.collapsible .sec-chevron{margin-left:auto}
+.print-tab-title{display:none}
+.sheet-tab-empty,.quiet{font:.8rem/1.45 system-ui,sans-serif;color:var(--muted)}
+.sheet-tab-empty{padding:13px;border:1px solid var(--border-light);background:var(--surface)}
+.sheet-tab-empty[hidden]{display:none}
+.sheet-tab-empty button{margin-left:4px}
+.trait-breakdowns{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,142px),1fr));gap:9px;
+  margin-bottom:8px;font-family:system-ui,sans-serif
+}
+.trait-breakdown{padding:7px 8px;background:var(--bg)}
+.trait-breakdown h4{font-size:.81rem;margin-bottom:3px}
+.trait-breakdown dl,.combat-gear-values{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 8px;font-size:.78rem}
+.trait-breakdown dt,.combat-gear-values dt,.trait-tools{color:var(--muted)}
+.trait-breakdown dd,.combat-gear-values dd{text-align:right;font-variant-numeric:tabular-nums}
+.trait-total{font-weight:700}
+.trait-adjustment{display:inline-flex;align-items:center;gap:5px;justify-content:flex-end}
+.trait-tools{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font:.77rem system-ui,sans-serif}
+.trait-context{font:.76rem/1.45 system-ui,sans-serif;color:var(--muted);margin:6px 0}
+.extra-vitals{margin-bottom:8px}
+.skill-category-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:8px}
+.skill-category{padding:6px 8px;background:var(--bg);min-width:0}
+.skill-category .skill-cat-lbl{margin:0 0 5px;color:var(--muted);font-size:.67rem}
+.skill-category .skill-list{margin:0}
+.skill-row .dot{padding:0;min-height:0;border-color:var(--muted)}
+.skill-category select{max-width:100%;min-width:0}
+.attr-cat-lbl,.attr-cell .an{color:var(--muted)}
+.sec-chevron{border:0;background:transparent;color:var(--muted);padding:2px 4px;line-height:1}
+
+.condition-card{border:1px solid var(--border-light);margin:6px 0;padding:7px 9px;font:.82rem/1.4 system-ui,sans-serif}
+.condition-heading{display:flex;align-items:center;gap:5px;margin-bottom:2px}
+.condition-heading input{flex:1;min-width:0;border:0;padding:0;color:var(--text);font-weight:700}
+.condition-effect{overflow-wrap:anywhere}
+.condition-card details{margin-top:5px}
+.condition-card summary,.combat-reference summary,.combat-gear-card summary,.combat-merit-card summary{
+  cursor:pointer;color:var(--muted);font:.77rem/1.4 system-ui,sans-serif
+}
+.condition-card details[open]>.field-wrap{margin-top:4px}
+.combat-grid{grid-template-columns:minmax(0,1.23fr) minmax(0,1fr)}
+.combat-heading,.section-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+.combat-heading h2{font:400 1.35rem Georgia,serif}
+.section-heading h3{font:700 .87rem system-ui,sans-serif;color:var(--text)}
+.combat-defence-values{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px 10px;margin:8px 0}
+.combat-defence-values dt{font-size:.62rem}
+.combat-defence-values dd{font:700 .92rem system-ui,sans-serif}
+.combat-gear-card,.combat-merit-card,.combat-reference{border-top:1px solid var(--border-light);padding:6px 0}
+.combat-gear-card summary strong,.combat-merit-card summary strong{color:var(--text);margin-right:6px}
+.combat-gear-card summary span,.combat-merit-card summary span{overflow-wrap:anywhere}
+.combat-card-detail{padding:5px 0 0 12px;font:.79rem/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+.combat-gear-values{max-width:350px;margin-bottom:5px}
+.combat-reference .rules-table-wrap{margin:4px 0}
+.combat-reference .rules-table{font-size:.75rem}
+.combat-merit-card .merit-usage-row{margin:.25rem 0 .1rem .65rem}
+.merit-usage-period{display:block;font-weight:400;color:var(--muted)}
+.equipment-card-group{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:10px 0 4px}
+.equipment-card-group h4{font:.78rem system-ui,sans-serif;font-weight:700}
+#meritList .item-hd:focus-within{border-color:var(--border)}
+#meritList .item-name{min-width:0}
+@media screen and (min-width:1080px){
+  #sheet-panel-equipment .sheet-zone--full-width-bottom{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start
+  }
+  #sheet-panel-equipment #secblock-equipment{grid-column:1/-1}
+}
+@media (max-width:1090px){
+  .skill-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:760px){
+  .app-header{align-items:flex-start;flex-direction:column;gap:9px;padding:10px 0;margin-bottom:7px}
+  .app-nav{justify-content:flex-start;gap:3px}
+  .app-nav button{font-size:.74rem;padding:.32rem .42rem}
+  .sheet-header{padding:8px}
+  .sheet-metric{padding:5px 8px}
+  .sheet-tabs button{padding:.56rem .67rem}
+  .sheet-zones,.combat-grid{grid-template-columns:minmax(0,1fr);gap:8px}
+  .sheet-zones>.sheet-zone--right-column,.layout-unlocked .sheet-zones>.sheet-zone--right-column{grid-column:1}
+}
+@media (max-width:510px){
+  .page{padding-left:8px;padding-right:8px}
+  .app-brand{display:flex;align-items:baseline;gap:7px}
+  .app-brand h1{font-size:1.36rem}
+  .app-brand span{font-size:.64rem}
+  .app-nav button{font-size:.7rem}
+  .sheet-sticky{padding-top:1px}
+  .sheet-name .sheet-identity-summary{font-size:.66rem}
+  .sheet-actions button,.turn-actions button{min-height:28px;font-size:.69rem;padding:.26rem .35rem}
+  .sheet-identity,.sheet-play{gap:5px}
+  .condition-shortcut{gap:4px;padding:.22rem .27rem}
+  .condition-shortcut .sheet-label,.condition-shortcut span:last-child{font-size:.64rem}
+  .sheet-metric{padding:4px 5px}
+  .sheet-health,.sheet-willpower{flex-basis:44%;border-bottom:1px solid var(--border-light)}
+  .sheet-metrics .sheet-willpower{border-right:0}
+  .sheet-advancement{flex-basis:auto}
+  .sheet-risk button.dot{margin:2px 0}
+  .sheet-health .hbox,.sheet-willpower .tsquare{width:20px;height:20px}
+  .sheet-tabs button{font-size:.75rem;padding:.52rem .59rem}
+  .skill-category-grid{grid-template-columns:minmax(0,1fr)}
+  .attr-block{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .attr-row-labels{display:none}
+  .trait-breakdowns{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .st-main-area.tracker-open{flex-direction:column}
+  .st-main-area.tracker-open .st-init-panel{width:100%!important;min-width:0}
+  .st-init-resize-handle{display:none}
+}
+@media print{
+  .sheet-sticky{position:static;padding:0;background:none}
+  .sheet-header{border:0;padding:0 0 5px}
+  .sheet-metric{padding:4px 7px}
+  .sheet-metrics{display:flex!important}
+  .sheet-metrics[hidden]{display:none!important}
+  .sheet-panel,.sheet-panel[hidden]{display:block!important;padding:6px 0}
+  .sheet-panel.sheet-panel-empty{display:none!important}
+  .print-tab-title{display:block;font-size:1rem;border-bottom:1px solid var(--border);margin:2px 0 6px;break-after:avoid}
+  #sheet-panel-combat:not(:has(.sec-block:not(.hidden))){display:none!important}
+  .sheet-panel .sheet-zone>.sec-block,.sheet-personal>.sec-block{margin:0 0 5px;padding:3px 5px;background:transparent;border:none}
+  .sheet-zones{display:block}
+  .sheet-zones>.sheet-zone{display:block}
+  .sheet-zones>.sheet-zone:not(:has(>.sec-block:not(.hidden))){display:none}
+  .sheet-personal{display:block!important}
+  .sheet-personal:empty{display:none!important}
+  .sheet-personal .hdr-grid{display:flex}
+  .sheet-personal input{padding:0;border:0;background:transparent}
+  .sheet-header .hbox svg,.extra-vitals .hbox svg,#health-wound-lbl{display:block!important}
+  .sheet-header .sheet-willpower .tsquare.on,.extra-vitals .sheet-willpower .tsquare.on{
+    background:var(--accent)!important;border-color:var(--accent)!important
+  }
+  .sheet-header .sheet-wound[hidden]{display:none!important}
+  .sheet-header .sheet-defence .defence-control{display:inline}
+}
+
+
+.item-expander{
+  border:0;background:transparent;color:var(--muted);padding:4px;line-height:1;
+  min-width:21px;min-height:21px
+}
+.equipment-fields{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:6px}
+@media screen and (min-width:820px){
+  .attr-row-labels{min-width:70px}
+  .attr-row-lbl{min-height:0;writing-mode:horizontal-tb;transform:none;justify-content:flex-start}
+  .attr-block{margin-bottom:0}
+  .attr-cat-lbl{line-height:16px}
+  .attr-cell{display:grid;grid-template-columns:minmax(0,1fr) auto;min-height:42px;padding:5px 7px}
+  .attr-cell .an{text-align:left}
+  .attr-spinner{grid-column:1/-1;justify-content:end}
+}
+@media (max-width:510px){
+  .equipment-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sheet-personal input,.condition-heading input{font-size:1rem}
 }
 
 #risk-dots .dot.filled {
