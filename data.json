@@ -741,7 +741,7 @@
     },
     {
       "key": "armor",
-      "label": "Armor",
+      "label": "Armour",
       "group": "Mortal",
       "zone": "full-width-bottom",
       "order": 21,
@@ -3718,7 +3718,7 @@
       "Control",
       "Defence"
     ],
-    "desc": "**Prerequisites:** Control ••, Disjunction ••\n\nOnce per scene, when you perceive another character performing a magical action, spend 1 Willpower to attempt to interfere reflexively. Make an appropriate magical action using Disjunction, contested by the opposing magical action. If you achieve more successes, the opposing action fails. You must be capable of perceiving and interfering with the magic. This does not affect abilities that cannot reasonably be interrupted.",
+    "desc": "**Prerequisites:** Control ••, Disjunction ••\n\nOnce per scene, when you perceive another character performing a magical action, spend 1 Willpower to attempt to interfere reflexively. Make an appropriate magical action using Disjunction, contested by the opposing magical action. Use the same success threshold as the magical action being countered. If you achieve more successes, the opposing action fails. You must be capable of perceiving and interfering with the magic. This does not affect abilities that cannot reasonably be interrupted.",
     "trackers": [
       {
         "key": "counterspell_interrupt",
@@ -4368,24 +4368,15 @@
   },
   {
     "name": "Quick Draw",
-    "rating": 1,
-    "min_rating": 1,
-    "max_rating": 1,
-    "summary": "Retrieve accessible equipment reflexively once per turn.",
+    "rating": 2,
+    "min_rating": 2,
+    "max_rating": 2,
+    "summary": "Gain +3 Initiative when carrying an accessible weapon at the beginning of combat.",
     "tags": [
       "Combat",
       "Utility"
     ],
-    "desc": "**Prerequisites:** Wits ••• or Dexterity •••\n\nOnce per turn, reflexively retrieve a weapon, tool or other accessible piece of equipment when physically possible. This does not allow inaccessible items to be retrieved or reduce the time required to use them.",
-    "trackers": [
-      {
-        "key": "quick_draw_retrieve",
-        "label": "Quick Draw",
-        "unlock_rating": 1,
-        "uses": 1,
-        "reset": "turn"
-      }
-    ]
+    "desc": "**Prerequisites:** Wits ••• or Dexterity •••\n\nGain +3 Initiative when carrying an accessible weapon at the beginning of combat."
   },
   {
     "name": "Quick Recovery",
@@ -4511,7 +4502,7 @@
         "reset": "ritual"
       }
     ],
-    "desc": "**Prerequisites:** Arcana ••, Ritual ••\n\nYour character has extensive training in structured magical rituals and understands how to maintain complicated workings over long periods. This Merit applies only to magical Rituals performed as Extended Actions.\n\n**• Careful Preparation:** When beginning a magical Ritual with appropriate tools, time, and components, gain +1 die on the first roll of the Extended Action.\n\n**•• Salvage the Working:** Once per Ritual, when you fail an Extended Action roll and choose to take a Condition rather than abandon the action, you do not lose your accumulated successes. All other consequences still apply.\n\n**••• Practiced Working:** Once per Ritual, treat a roll contributing towards the Ritual as a free Rote Action."
+    "desc": "**Prerequisites:** Arcana ••, Ritual ••\n\nYour character has extensive training in structured magical rituals and understands how to maintain complicated workings over long periods. This Merit applies only to magical Rituals performed as Extended Actions.\n\n**• Careful Preparation:** When beginning a magical Ritual with appropriate tools, time, and components, gain +1 die on the first roll of the Extended Action.\n\n**•• Salvage the Working:** Once per Ritual, preserve accumulated successes after a failed Extended Action roll without accepting a Condition. The failed roll still consumes an attempt, and Risk complications remain applicable. Cannot salvage a Dramatic Failure.\n\n**••• Practiced Working:** Once per Ritual, treat a roll contributing towards the Ritual as a free Rote Action."
   },
   {
     "name": "Safe Place",
@@ -4760,34 +4751,57 @@
   "armor": [
     {
       "name": "Reinforced Clothing",
-      "armor_general": 1,
-      "armor_ballistic": 0,
-      "defense_penalty": 0,
-      "strength_req": 1,
-      "availability": 1,
-      "notes": "This armor is concealed. Covers torso, arms, and legs.",
-      "coverage": {
-        "head": false,
-        "torso": true,
-        "arms": true,
-        "legs": true
-      }
+      "defence_bonus": 1,
+      "lethal_to_bashing": 1,
+      "structure": 14,
+      "availability": 2,
+      "scope": "general",
+      "notes": ""
     },
     {
-      "name": "Plate",
-      "armor_general": 4,
-      "armor_ballistic": 2,
-      "defense_penalty": -2,
-      "speed_penalty": -3,
-      "strength_req": 3,
+      "name": "Kevlar Vest",
+      "defence_bonus": 1,
+      "lethal_to_bashing": 3,
+      "structure": 16,
+      "availability": 3,
+      "scope": "general",
+      "notes": ""
+    },
+    {
+      "name": "Flak Jacket",
+      "defence_bonus": 2,
+      "lethal_to_bashing": 4,
+      "structure": 18,
       "availability": 4,
-      "notes": "Covers torso, arms, and legs.",
-      "coverage": {
-        "head": false,
-        "torso": true,
-        "arms": true,
-        "legs": true
-      }
+      "scope": "general",
+      "notes": ""
+    },
+    {
+      "name": "Full Riot Gear",
+      "defence_bonus": 4,
+      "lethal_to_bashing": 6,
+      "structure": 20,
+      "availability": 4,
+      "scope": "general",
+      "notes": ""
+    },
+    {
+      "name": "Military Helmet",
+      "defence_bonus": 2,
+      "lethal_to_bashing": 5,
+      "structure": 15,
+      "availability": 4,
+      "scope": "head",
+      "notes": ""
+    },
+    {
+      "name": "Sports Helmet",
+      "defence_bonus": null,
+      "lethal_to_bashing": null,
+      "structure": 12,
+      "availability": 3,
+      "scope": "head",
+      "notes": "Prevents attacks targeting the head from inflicting Stunned."
     }
   ],
   "equipment": [
@@ -4810,24 +4824,163 @@
       "desc": "Increases dice bonus to +2 if bought at Availability 3. A smartphone with camera, GPS, and internet access. Battery lasts approximately one day of moderate use."
     }
   ],
-  "tilts": [
+  "tilts": [],
+  "conditions": [
+    {
+      "name": "Amnesiac",
+      "desc": "The character has lost some or all memories of their past.\n\n**Effect:** Cannot recall information associated with the lost memories.\n\n**Resolution:** The memories are restored.\n\n**Beat:** An additional Beat if restoring the memories profoundly changes the character."
+    },
+    {
+      "name": "Arcane Exhaustion",
+      "desc": "**Effect:** −2 dice to magical actions.\n\n**Resolution:** Appropriate rest or treatment."
+    },
+    {
+      "name": "Arcane Instability",
+      "desc": "**Effect:** +1 situational Risk on magical actions.\n\n**Resolution:** Stabilise the magical disturbance."
+    },
     {
       "name": "Arm Wrack",
-      "desc": "One of the character's arms is damaged and unusable. They cannot use two-handed weapons or take actions requiring both arms. Any action suffers a -2 offhand penalty if taken with the offhand. Ended when the injury is healed."
+      "desc": "A severe injury to one arm.\n\n**Effect:** −2 dice to rolls involving the injured arm. The character cannot wield two-handed weapons.\n\n**Resolution:** The arm heals or receives appropriate treatment.\n\n**Beat:** An additional Beat if the injury significantly hindered an important action."
+    },
+    {
+      "name": "Attuned",
+      "desc": "**Effect:** +2 dice to an appropriate magical action involving a specific object, entity or location.\n\n**Resolution:** Exploit the attunement."
     },
     {
       "name": "Beaten Down",
-      "desc": "The player must spend a point of Willpower each time he wants the character to take a violent action. Ends when the character surrenders."
-    }
-  ],
-  "conditions": [
+      "desc": "Injuries make it difficult to continue fighting.\n\n**Effect:** Spend Willpower to attack.\n\n**Resolution:** Surrender or flee combat.\n\n**Beat:** An additional Beat if surrender places the character in danger."
+    },
     {
-      "name": "Blind",
-      "desc": "Any rolls requiring sight may only use a chance die. If another sense can be reasonably substituted, make the roll at -3 instead."
+      "name": "Blinded",
+      "desc": "The character cannot see.\n\n**Effect:** −5 dice to rolls requiring vision. Defence is reduced to zero.\n\n**Resolution:** Remove the cause of blindness.\n\n**Beat:** An additional Beat if blindness caused a serious complication."
+    },
+    {
+      "name": "Broken",
+      "desc": "The character is emotionally devastated.\n\n**Effect:** −2 dice to Social rolls and Resolve rolls.\n\n**Resolution:** Significant therapy, rest or roleplayed recovery.\n\n**Beat:** An additional Beat if the Condition caused the character to back away from a fight."
+    },
+    {
+      "name": "Confused",
+      "desc": "**Effect:** −2 dice to actions requiring judgement or comprehension.\n\n**Resolution:** Establish what is actually happening."
+    },
+    {
+      "name": "Deafened",
+      "desc": "The character cannot hear.\n\n**Effect:** −5 dice to Perception rolls involving sound.\n\n**Resolution:** Remove the cause of deafness.\n\n**Beat:** An additional Beat if deafness caused a serious complication."
+    },
+    {
+      "name": "Demoralised",
+      "desc": "**Effect:** −2 dice to actions directly related to a significant personal setback.\n\n**Resolution:** Achieve a meaningful victory or regain confidence."
+    },
+    {
+      "name": "Discredited",
+      "desc": "**Effect:** −2 dice to attempts to convince people who doubt the character’s credibility.\n\n**Resolution:** Establish credibility again."
+    },
+    {
+      "name": "Distracted",
+      "desc": "**Effect:** −2 dice to actions requiring sustained concentration.\n\n**Resolution:** Remove the source of distraction."
+    },
+    {
+      "name": "Drugged",
+      "desc": "A substance impairs the character’s actions.\n\n**Effect:** −2 dice to all rolls; halve movement Speed.\n\n**Resolution:** The substance wears off or the character receives medical treatment.\n\n**Beat:** An additional Beat if the altered state caused a regrettable mistake."
+    },
+    {
+      "name": "Exhausted",
+      "desc": "**Effect:** −2 dice to strenuous physical actions.\n\n**Resolution:** Appropriate rest."
+    },
+    {
+      "name": "Extreme Cold",
+      "desc": "Exposure to freezing temperatures.\n\n**Effect:** Suffer one Bashing damage every five minutes for the first 30 minutes, then one Lethal damage every five minutes thereafter.\n\n**Resolution:** Find warmth.\n\n**Beat:** An additional Beat if the cold brought the character near death."
+    },
+    {
+      "name": "Extreme Heat",
+      "desc": "Exposure to high temperatures.\n\n**Effect:** Suffer one Bashing damage every five minutes for the first 30 minutes, then one Lethal damage every five minutes thereafter.\n\n**Resolution:** Cool off.\n\n**Beat:** An additional Beat if the heat brought the character near death."
+    },
+    {
+      "name": "Focused",
+      "desc": "**Effect:** +2 dice to an action requiring concentration.\n\n**Resolution:** Attempt the relevant action."
+    },
+    {
+      "name": "Guilty",
+      "desc": "**Effect:** −2 dice to resisting attempts to exploit the character’s guilt.\n\n**Resolution:** Make amends or confront the guilt."
+    },
+    {
+      "name": "Haunted",
+      "desc": "**Effect:** Supernatural disturbances interfere with the character’s activities at the Storyteller’s discretion.\n\n**Resolution:** Resolve the haunting."
+    },
+    {
+      "name": "Immobilised",
+      "desc": "The character is restrained or otherwise unable to move.\n\n**Effect:** Cannot perform physical actions requiring movement.\n\n**Resolution:** Break free or be released.\n\n**Beat:** An additional Beat if the restriction allowed something terrible to happen."
+    },
+    {
+      "name": "Indebted",
+      "desc": "**Effect:** Someone expects a significant favour from the character.\n\n**Resolution:** Repay or otherwise settle the debt."
+    },
+    {
+      "name": "Informed",
+      "desc": "The character possesses useful information about a topic or situation.\n\n**Effect:** +2 dice to rolls directly related to the information.\n\n**Resolution:** Act on the information in a significant way."
+    },
+    {
+      "name": "Insane",
+      "desc": "The character is experiencing a severe mental disturbance or episode. This is a fictional Condition, not a clinical diagnosis.\n\n**Effect:** Once per chapter, the Storyteller may impose a dice penalty equal to 10 minus Integrity on one roll.\n\n**Resolution:** Significant rest or therapy.\n\n**Beat:** An additional Beat if the disturbance hindered an important action."
     },
     {
       "name": "Inspired",
-      "desc": "When your character takes an action pertaining to that inspiration, you may resolve this Condition. Gain a Willpower point, and consider the roll an Exceptional Success on three successes, instead of five"
+      "desc": "The character feels particularly motivated.\n\n**Effect:** +2 dice to a specific action related to the character’s goal or Aspiration.\n\n**Resolution:** The relevant action succeeds or fails."
+    },
+    {
+      "name": "Leg Wrack",
+      "desc": "A severe injury to one leg.\n\n**Effect:** Halve movement Speed. Apply −2 dice to rolls involving running or Dodging.\n\n**Resolution:** The leg heals or receives appropriate treatment.\n\n**Beat:** An additional Beat if the injury significantly hindered an important action."
+    },
+    {
+      "name": "Leveraged",
+      "desc": "**Effect:** −2 dice to rolls resisting someone exploiting their leverage over the character.\n\n**Resolution:** Remove the leverage or fulfil the demand."
+    },
+    {
+      "name": "Magically Marked",
+      "desc": "**Effect:** Others gain +2 dice on attempts to magically detect or track the character.\n\n**Resolution:** Remove the mark."
+    },
+    {
+      "name": "Notorious",
+      "desc": "**Effect:** −2 dice to appropriate Social rolls among those aware of the character’s reputation.\n\n**Resolution:** Restore the character’s reputation."
+    },
+    {
+      "name": "Obsessed",
+      "desc": "The character is consumed by a particular goal, idea or object.\n\n**Effect:** −2 dice to actions unrelated to the obsession.\n\n**Resolution:** Achieve the obsession, or have another character succeed on Manipulation + Empathy, contested by the affected character’s Resolve + Composure, to break it."
+    },
+    {
+      "name": "Paranoid",
+      "desc": "**Effect:** −2 dice to Social rolls requiring trust or cooperation.\n\n**Resolution:** Confront or resolve the source of suspicion."
+    },
+    {
+      "name": "Poisoned",
+      "desc": "The character has been exposed to a toxin.\n\n**Effect:** −2 dice to all rolls for the duration. Certain poisons also inflict damage over time.\n\n**Resolution:** Medical treatment or the poison wearing off.\n\n**Beat:** An additional Beat if the poison brought the character near death."
+    },
+    {
+      "name": "Prepared",
+      "desc": "**Effect:** +2 dice to an action benefiting from previous preparation.\n\n**Resolution:** Use that preparation."
+    },
+    {
+      "name": "Prone",
+      "desc": "The character is lying on the ground.\n\n**Effect:** −2 dice to physical actions and −2 Defence. Incoming melee attacks gain +2 dice; incoming ranged attacks suffer −2 dice.\n\n**Resolution:** Stand up.\n\n**Beat:** No Beat for resolving this Condition."
+    },
+    {
+      "name": "Shaken",
+      "desc": "The character has experienced something deeply unsettling.\n\n**Effect:** −2 dice to Resolve or Composure rolls.\n\n**Resolution:** Successfully resolve a confrontation or take action to reduce the fear.\n\n**Beat:** An additional Beat if the Condition caused failure on an important action."
+    },
+    {
+      "name": "Sickened",
+      "desc": "**Effect:** −2 dice to physically demanding actions.\n\n**Resolution:** Recover from the illness."
+    },
+    {
+      "name": "Spooked",
+      "desc": "The character has experienced something strange or disturbing.\n\n**Effect:** −1 die to all actions until resolved.\n\n**Resolution:** Explain or resolve the source of fear.\n\n**Beat:** An additional Beat if the Condition led to conflict with the group."
+    },
+    {
+      "name": "Stunned",
+      "desc": "The character is temporarily dazed or disorientated.\n\n**Effect:** Lose the Instant Action on the next turn. Defence is reduced to zero until that turn ends. Applicable Merits may modify the duration.\n\n**Resolution:** The end of the character’s next turn."
+    },
+    {
+      "name": "Swooned",
+      "desc": "**Effect:** −2 dice to actions directly opposing the object of the character’s affection.\n\n**Resolution:** Overcome or act against those feelings."
     }
   ],
   "_beast_content_comment": "── Beast: the Primordial ───────────────────────────────────────────────────",
@@ -5654,17 +5807,21 @@
     }
   },
   "_help_comment": "── HELP ──────────────────────────────────────────────────────────────────────",
-  "rules_sections": 
-  [
+  "rules_sections": [
     {
       "key": "character_creation",
       "title": "Character Creation",
       "description": "Starting allocations, derived traits and character creation requirements.",
       "entries": [
         {
+          "key": "concept",
+          "title": "Character Concept",
+          "content": "Choose a brief description of the character’s identity and place in the world. Use their background, ambitions and relationships to guide the choice of Attributes, Skills, Specialties and Merits."
+        },
+        {
           "key": "attributes",
           "title": "Attributes",
-          "content": "Characters have four Attribute categories: Mental, Physical, Social and Magical. Each Attribute starts at one dot and has a normal maximum rating of five. Prioritise the categories and distribute additional dots as shown. The Magical Attributes are Potency, Control and Fortitude.",
+          "content": "Your Attributes describe your natural abilities. They are divided into four categories: Mental, Physical, Social and Magical. Every Attribute starts at one dot and can normally reach five.\n\nRank the four categories in order of importance to your character, then spend the additional dots shown below within each category. Your Magical Attributes are Potency, Control and Fortitude.",
           "columns": [
             "Priority",
             "Additional dots"
@@ -5692,7 +5849,7 @@
         {
           "key": "skills",
           "title": "Skills",
-          "content": "Skills start at zero and have a normal maximum rating of five. There are four Skill categories: Mental, Physical, Social and Magical. Skill and Attribute category priorities are independent.",
+          "content": "Skills represent what your character has learned. They start at zero dots and can normally reach five. Rank Mental, Physical, Social and Magical Skills separately from your Attributes, then distribute the dots shown below.",
           "columns": [
             "Priority",
             "Skill dots"
@@ -5715,12 +5872,12 @@
               3
             ]
           ],
-          "example": "A character may prioritise Magical Attributes without prioritising Magical Skills."
+          "example": "You might prioritise Magical Attributes but put Physical Skills first. The two choices are independent."
         },
         {
           "key": "starting_allowances",
           "title": "Starting Allowances",
-          "content": "There is no compulsory split between mundane and magical merits. Merit-granted benefits are additional to ordinary starting allowances. Merit prerequisites are advisory in the software; random generation attempts to satisfy them.",
+          "content": "Choose four Skill Specialties and spend ten dots on Merits. You can spend your Merit dots on mundane or magical abilities in any combination. Benefits granted by a Merit are extra, not part of these starting allowances.\n\nCheck each Merit’s prerequisites. The Storyteller can approve exceptions.",
           "columns": [
             "Allowance",
             "Starting amount"
@@ -5739,7 +5896,7 @@
         {
           "key": "derived_traits",
           "title": "Derived Traits",
-          "content": "Size is configurable; five is normal for an adult human. Derived Traits update when the underlying traits change.",
+          "content": "Calculate the following traits from the character’s Attributes and Skills. Size varies with the character’s physical stature; an adult human normally has Size 5. Speed measures movement in metres per turn.",
           "columns": [
             "Trait",
             "Calculation"
@@ -5755,7 +5912,7 @@
             ],
             [
               "Defence",
-              "Lower of Wits or Dexterity + Athletics"
+              "Lower of Wits and Dexterity, plus Athletics"
             ],
             [
               "Initiative modifier",
@@ -5775,32 +5932,32 @@
         {
           "key": "integrity",
           "title": "Integrity",
-          "content": "Characters normally begin with seven Integrity. A lower starting value may be agreed with the Storyteller if appropriate to the background. Breaking Point resolution will be reviewed separately. Ordinary use of magic does not inherently trigger a Breaking Point."
+          "content": "Integrity reflects how your character is affected by experiences that challenge their beliefs. You normally start with seven dots; the Storyteller may approve a lower rating that fits your background. Ordinary magic does not automatically threaten Integrity. See Integrity and Breaking Points for resolution."
         },
         {
           "key": "starting_risk",
           "title": "Starting Risk",
-          "content": "Risk is a persistent, manually editable trait rated from zero to five. The Storyteller determines starting Risk. Existing saves without a Risk rating default to zero for compatibility; this is not a mandatory starting rating. See Risk Dice for accumulation, recovery and temporary Risk."
+          "content": "Risk measures the ongoing pressure on your character. It is recorded on a single track from zero to five. The Storyteller decides your starting rating and when it increases or decreases. See Dice Mechanics and Risk for how it affects rolls."
         },
         {
           "key": "virtue_vice",
           "title": "Virtue and Vice",
-          "content": "Each character has one Virtue and one Vice. A Virtue restores all spent Willpower once per chapter when upheld at meaningful personal risk or cost. A Vice restores one Willpower once per scene when indulging it creates a genuine complication. The same event may also qualify for a Beat reward."
+          "content": "Choose one Virtue and one Vice. Your Virtue is a principle you strive to uphold; your Vice is a weakness or temptation that can get you into trouble.\n\n**Virtue:** Recover all spent Willpower once per chapter when upholding it comes at meaningful personal risk or cost.\n\n**Vice:** Recover one Willpower once per scene when indulging it creates a genuine complication.\n\nEither event may also qualify for a Beat."
         },
         {
           "key": "aspirations",
           "title": "Aspirations",
-          "content": "Each character has exactly three Aspirations. Players may choose any combination of short-term and long-term Aspirations. There is no compulsory two-short-term and one-long-term distribution."
+          "content": "Choose exactly three goals for your character. They can be short-term goals, long-term ambitions or any combination of the two. You do not need to follow a fixed short-term/long-term split."
         },
         {
           "key": "touchstones",
           "title": "Touchstones",
-          "content": "Each character has between one and three Touchstones. They may be people, places, organisations, objects, ideals or responsibilities. Meaningful reconnection restores one Willpower, limited to once per day in total across all Touchstones. Losing a Touchstone may trigger a Breaking Point, but does not automatically remove Integrity or impose the Broken Condition."
+          "content": "Choose one to three things that help ground your character: a person, place, organisation, object, ideal or responsibility.\n\nMeaningfully reconnecting with a Touchstone restores one Willpower, at most once per day across all your Touchstones. Losing one may trigger a Breaking Point, but does not automatically reduce Integrity or impose Broken."
         },
         {
           "key": "willpower",
           "title": "Willpower",
-          "content": "Characters begin play with full Willpower. Only meaningful actions qualify for recovery. A single event cannot trigger multiple Willpower recovery methods. Willpower cannot exceed its maximum. There is no additional per-scene limit on Exceptional Success recovery.\n\nOrdinary expenditure now provides up to three reactive individual rerolls after rolling (see Dice Mechanics: Willpower Rerolls). Normally no more than one Willpower can be spent per turn. Willpower spent activating a merit does not also grant ordinary rerolls. Zero Willpower imposes no additional general penalty. Defensive Willpower remains deferred.",
+          "content": "You begin with your full Willpower pool. Spend one point after rolling for up to three individual rerolls, or use it defensively before an incoming action as described under Defence or Resisted Actions.\n\nYou may normally spend only one Willpower per turn. Spending it to activate a Merit does not also grant ordinary rerolls. Running out does not impose an additional general penalty.\n\n**Recovering Willpower**\nOnly meaningful actions qualify. A single event cannot restore Willpower through multiple methods, and you cannot exceed your maximum. Exceptional Success recovery has no additional per-scene limit.",
           "columns": [
             "Recovery method",
             "Amount and limit"
@@ -5831,7 +5988,7 @@
         {
           "key": "starting_equipment",
           "title": "Starting Equipment",
-          "content": "Characters begin with five significant equipment items, subject to Availability, relevant merits and Storyteller approval. Ordinary everyday possessions do not count. Full equipment and Availability mechanics remain pending."
+          "content": "Choose five significant items of equipment with the Storyteller’s approval, taking Availability and relevant Merits into account. Ordinary everyday possessions do not count towards the five."
         }
       ]
     },
@@ -5843,7 +6000,7 @@
         {
           "key": "specialty_bonuses",
           "title": "Specialty Bonuses",
-          "content": "An applicable Specialty grants +1 die. Area of Expertise increases the bonus of its selected Specialty to +2 instead of +1.\n\nSpecialty bonuses do not stack. When multiple Specialties are relevant, the Storyteller determines which applies. The highest available bonus is not automatically selected.",
+          "content": "When a Specialty applies to an action, add one die to your pool. If you have Area of Expertise for that Specialty, add two dice instead of one.\n\nIf several Specialties could apply, the Storyteller chooses which one is relevant. You cannot combine their bonuses, and the highest bonus is not automatically chosen.",
           "example": "A character with an applicable Specialty normally receives +1 die. If that Specialty is linked to Area of Expertise, the character receives +2 dice instead.",
           "keywords": [
             "specialty",
@@ -5851,6 +6008,38 @@
             "area of expertise",
             "dice bonus",
             "stacking"
+          ]
+        },
+        {
+          "key": "skill_ratings",
+          "title": "Skill Ratings and Untrained Penalties",
+          "content": "Skills are rated from zero to five. When rolling with a Skill rated zero, subtract two dice from the pool. This applies equally to Mental, Physical, Social and Magical Skills.",
+          "keywords": [
+            "untrained",
+            "penalty",
+            "skill rating"
+          ]
+        },
+        {
+          "key": "specialty_selection",
+          "title": "Selecting Specialties",
+          "content": "A Specialty represents expertise in a particular application of a Skill. A character must have at least one dot in the parent Skill to select a Specialty. Each Skill has three available Specialties; a character may select more than one of them, but may not create custom Specialties. Characters begin with four Specialties. Each additional Specialty costs one Experience. Merit-granted Specialties do not count towards the starting allowance.",
+          "keywords": [
+            "character creation",
+            "specialty",
+            "experience",
+            "selection"
+          ]
+        },
+        {
+          "key": "magical_specialties",
+          "title": "Magical Skills and Specialties",
+          "content": "Magical Specialties apply to magical abilities a character already possesses. They do not grant new powers, extend range, increase the number of targets or otherwise change an ability’s limits. An untrained Magical Skill roll does not by itself grant access to magical abilities.",
+          "keywords": [
+            "magic",
+            "magical",
+            "untrained",
+            "specialty"
           ]
         }
       ]
@@ -5863,7 +6052,7 @@
         {
           "key": "experience_costs",
           "title": "Experience Costs",
-          "content": "Five Beats automatically convert into one Experience. Costs are flat, rather than increasing with the rating purchased. Magical and mundane improvements cost the same.\n\nFor progressive merits, pay one Experience per additional dot. For fixed-rating merits, pay the full listed rating. For sparse-rating merits, pay the difference between current and desired rating; only valid ratings may be purchased. Merit-granted benefits do not cost additional Experience.",
+          "content": "Every five Beats become one Experience. Use Experience to improve your character; the price per dot is the same regardless of your current rating, and magical and mundane traits cost the same.\n\n**Buying Merits:** Pay one Experience per additional dot. A fixed-rating Merit costs its full rating. For a Merit with gaps in its permitted ratings, pay the difference and choose a valid rating. Benefits granted by a Merit cost no extra Experience.",
           "columns": [
             "Improvement",
             "Experience cost"
@@ -5901,7 +6090,7 @@
         {
           "key": "experience_expenditure",
           "title": "Spending Experience",
-          "content": "Experiences can be saved indefinitely. Improvements are normally purchased between scenes or chapters and should be justified by character development, training or experience. There is no mandatory training duration subsystem. Integrity improvements require appropriate narrative justification. Merit prerequisites should be met unless the Storyteller permits an exception. Derived Traits update after purchases. Ordinary sheet editing, starting allowances and merit-granted benefits are separate from Experience-funded purchases.",
+          "content": "You can save Experience for as long as you like. Improvements are normally bought between scenes or chapters and should make sense for your character’s development, training or experiences. There is no mandatory training period. Improving Integrity requires appropriate narrative justification.\n\nMeet Merit prerequisites unless the Storyteller approves an exception. Recalculate derived traits when an improvement affects them. On the sheet, adjust Experience and the purchased trait separately; editing a trait, allocating starting dots or receiving a Merit benefit is not itself an Experience purchase.",
           "keywords": [
             "xp",
             "training",
@@ -5912,7 +6101,7 @@
         {
           "key": "professional_training_advancement",
           "title": "Professional Training and Advancement",
-          "content": "At four dots, Professional Training grants one Asset Skill dot through On-the-Job Training. Subsequently purchasing an Asset Skill dot generates one Beat. The free Skill dot granted by the merit does not itself award a Beat.",
+          "content": "At four dots, Professional Training gives you one free dot in an Asset Skill. After that, whenever you buy an Asset Skill dot with Experience, gain one Beat. The free dot itself does not earn a Beat.",
           "keywords": [
             "asset skill",
             "on-the-job training",
@@ -5923,7 +6112,7 @@
         {
           "key": "beat_distribution",
           "title": "Beat Distribution",
-          "content": "Personal accomplishments and consequences award Beats to the relevant character. Major group objectives and completed story arcs award the stated number of Beats to each participating character, not to a shared party pool. The Storyteller determines whether an event qualifies. Five Beats automatically convert into one Experience.",
+          "content": "Personal achievements and setbacks award Beats to the character involved. Each participating character receives the full listed reward for a major group objective or completed story arc. The Storyteller determines whether an event qualifies. Every five Beats convert into one Experience.",
           "keywords": [
             "group",
             "personal",
@@ -5933,7 +6122,7 @@
         {
           "key": "beat_character_development",
           "title": "Character Development",
-          "content": "Approved Beat rewards.",
+          "content": "The following rewards apply to the individual character.",
           "columns": [
             "Event",
             "Beats"
@@ -5981,7 +6170,7 @@
         {
           "key": "beat_challenges",
           "title": "Challenges and Consequences",
-          "content": "Approved Beat rewards.",
+          "content": "The following rewards apply to the character who experiences the consequence.",
           "columns": [
             "Event",
             "Beats"
@@ -6029,7 +6218,7 @@
         {
           "key": "beat_achievements",
           "title": "Achievements and Gameplay",
-          "content": "Approved Beat rewards.",
+          "content": "Group rewards are awarded to each participating character, not divided among the group.",
           "columns": [
             "Event",
             "Beats"
@@ -6077,7 +6266,7 @@
         {
           "key": "beat_safeguards",
           "title": "Beat Safeguards",
-          "content": "- A single event cannot trigger multiple ordinary Beat rewards unless a rule explicitly permits additional rewards.\n- Trivial, repetitive or deliberately manufactured situations do not qualify.\n- Willpower recovery does not prevent an otherwise qualifying Beat reward.\n- Voluntarily accepting a dramatic failure awards a maximum of one Beat per scene from that source.\n- The Storyteller determines whether an event qualifies.\n- There is no overall limit on Beats per session.\n\nAwards are based on narrative context, not simply on editing Aspirations, Touchstones, Conditions or Willpower on the character sheet.\n\nEvery meaningful Exceptional Success awards one Beat. A meaningful Complicated Failure may award one Beat at the Storyteller’s discretion. Existing duplicate-reward safeguards apply. Finalise the roll after explosions and elective rerolls before determining rewards; award Beats and recover Willpower manually.",
+          "content": "Award Beats for meaningful events, not trivial, repetitive or deliberately manufactured situations. The Storyteller decides whether a reward applies.\n\n• One event earns only one ordinary Beat reward unless a rule explicitly allows more.\n• Recovering Willpower does not prevent an otherwise valid Beat reward.\n• You can earn at most one Beat per scene for voluntarily accepting a Dramatic Failure.\n• There is no overall session limit.\n\nEvery meaningful Exceptional Success earns one Beat. A meaningful Complicated Failure may earn one at the Storyteller’s discretion. Resolve all explosions and optional rerolls before awarding anything.",
           "keywords": [
             "beat",
             "reward",
@@ -6090,7 +6279,7 @@
         {
           "key": "beat_exclusions",
           "title": "Events That Do Not Independently Award Beats",
-          "content": "- Attending a session.\n- Surviving a life-threatening encounter.\n- Completing a secondary group objective.",
+          "content": "The following do not earn Beats by themselves:\n\n• Attending a session.\n• Surviving a life-threatening encounter.\n• Completing a secondary group objective.",
           "keywords": [
             "beat",
             "reward",
@@ -6108,19 +6297,49 @@
         {
           "key": "dice_pools",
           "title": "Dice Pools and Modifiers",
-          "content": "Use d10 dice pools: Attribute + Skill + Modifiers. Untrained Skills impose −2 dice in all four categories. Situational modifiers are capped at −5 to +5; explicit mechanical bonuses are separate and there is no overall combined modifier cap. Routine activities without meaningful uncertainty do not require rolls. If the final pool is zero or below, use a chance die. Ordinary dice succeed on 6–10. Only 10-again is retained as a general dice quality.",
-          "example": "Attribute 3 + Skill 2, with a situational penalty of 1 and an applicable Specialty bonus of 1, gives five dice."
+          "content": "Roll ten-sided dice (d10s) when an action has an uncertain and meaningful outcome. Routine tasks require no roll.\n\n**Dice pool:** Add the appropriate Attribute and Skill, then apply modifiers. An untrained Skill imposes −2 dice in every category. Situational modifiers are limited to −5 to +5. Explicit mechanical bonuses are separate; there is no overall cap on combined modifiers. If the final pool is zero or less, roll a chance die.\n\n**Successes:** Ordinary rolls succeed on 6–10; combat rolls succeed on 8–10. Non-combat actions during combat still use 6+. Only tens explode.",
+          "example": "Attribute 3 + Skill 2, with a situational penalty of 1 and an applicable Specialty bonus of 1, gives five dice.",
+          "rows": [
+            [
+              "Ordinary actions",
+              "6–10"
+            ],
+            [
+              "Melee, unarmed and ranged attacks",
+              "8–10"
+            ],
+            [
+              "Direct damaging magical attacks",
+              "8–10"
+            ],
+            [
+              "Dodge rolls",
+              "8–10"
+            ],
+            [
+              "Combat bonus pools that generate additional damage",
+              "8–10"
+            ],
+            [
+              "Chance dice",
+              "10 only"
+            ]
+          ],
+          "columns": [
+            "Roll",
+            "Successful faces"
+          ]
         },
         {
           "key": "exploding_tens",
           "title": "Exploding Tens and Banked Successes",
-          "content": "Every 10 immediately banks one permanent success and generates another roll of that die. Continue exploding without limit until a non-10 result is rolled. The final non-10 result contributes a success if it meets the threshold. Banked successes cannot be removed by individual rerolls.",
+          "content": "Whenever a die shows 10, record one success and roll that die again. Keep doing this for every further 10 until you roll a different number. That final result also counts if it meets the roll’s success threshold.\n\nThe successes already earned from tens are banked. An individual reroll can change the final die result, but never remove those banked successes.",
           "example": "An ordinary die rolls 10, 10, then 6: two banked successes and one final success, for three successes. Rerolling the final 6 cannot remove either banked success."
         },
         {
           "key": "difficulty",
           "title": "Required Successes and Difficulty",
-          "content": "Required successes reflect inherent task difficulty; dice modifiers reflect circumstances and mechanical effects. Do not penalise the same factor twice. Do not automatically apply ordinary difficulty thresholds to combat, contested rolls or individual Extended Action rolls; those resolution systems remain subject to later review.",
+          "content": "The Storyteller decides how many successes the task requires. Use difficulty to represent the task itself and dice modifiers to represent the circumstances or specific mechanical effects. Do not penalise the same factor twice.\n\nThis table is for ordinary actions. Attacks, Contested Actions, Dodge rolls, Teamwork assistance rolls and individual Extended Action rolls use their own resolution rules.",
           "columns": [
             "Required successes",
             "Difficulty"
@@ -6155,7 +6374,7 @@
         {
           "key": "outcomes",
           "title": "Outcome Classifications",
-          "content": "Finalise the outcome after explosions and optional rerolls. Partial Success is a Storyteller option, not an automatic result. Exceptional Success provides a particularly favourable outcome, one Willpower recovery if none was spent on that action, and one Beat for every meaningful Exceptional Success. There is no automatic beneficial Condition. Existing safeguards against trivial, repetitive and manufactured rewards apply. Award Beats and recover Willpower manually.",
+          "content": "Finish all explosions and optional rerolls before deciding the outcome. If you fall one success short, the Storyteller may offer a partial result or success at a cost; this is not automatic.\n\n**Exceptional Success:** You achieve a particularly favourable result. Recover one Willpower if you spent none on that action, and earn one Beat for a meaningful Exceptional Success, subject to the usual reward safeguards. An Exceptional Success does not automatically grant a beneficial Condition.\n\nSome action types have their own rules for exceptional and partial outcomes.\n\nA character may voluntarily accept a Dramatic Failure instead of a failure. This can award one Beat, at most once per scene from this source.",
           "columns": [
             "Outcome",
             "Requirement"
@@ -6183,12 +6402,12 @@
         {
           "key": "willpower_rerolls",
           "title": "Willpower Rerolls",
-          "content": "Spend one Willpower after rolling for up to three individual rerolls. Choose successful or unsuccessful final dice, resolve rerolls sequentially, and accept each replacement result. You may reroll the same die repeatedly or stop early. A rerolled 10 banks a success and explodes normally; explosions do not consume the reroll allowance. Banked successes cannot be selected for rerolling. You may spend Willpower to pursue an Exceptional Success even after succeeding. Limit expenditure to once per turn. Willpower spent activating a merit does not also grant ordinary rerolls. Rote and ordinary Willpower rerolls cannot combine on the same action. Previously approved recovery methods remain in force; see Character Creation: Willpower. Defensive Willpower remains deferred."
+          "content": "After rolling, you may spend one Willpower to reroll up to three individual dice. Choose a final die result, whether successful or unsuccessful, and accept its replacement. You can reroll the same die again, choose another die or stop before using all three rerolls. You can even pursue an Exceptional Success after you have already succeeded.\n\nAny 10 banks a success and explodes normally; these extra rolls do not use up your rerolls. Banked successes cannot be rerolled.\n\nYou can spend only one Willpower per turn. Activating a Merit with Willpower does not also grant ordinary rerolls. You cannot combine Rote and ordinary Willpower rerolls on the same action. See Chance Dice for their special rules, and Defence and Resisted Actions for defensive expenditure."
         },
         {
           "key": "chance_dice",
           "title": "Chance Dice",
-          "content": "When the final pool is zero or below, roll one chance die. A 10 banks one success and explodes; chance dice retain the 10-only success threshold. A 1 following a successful explosion ends the chain without a Dramatic Failure. After an initial 2–9, you may spend one Willpower for up to three elective rerolls; stop immediately on a 1 or 10. An initial or elective replacement 1 is a Dramatic Failure and cannot be rescued. A 10 explodes normally. Multiple successes may be banked; the ordinary required-success threshold still applies. Rote does not apply to chance dice.",
+          "content": "If your final dice pool is zero or less, roll one chance die. Only a 10 succeeds, and it banks a success and explodes as normal. A 1 after a successful explosion simply ends the chain; it is not a Dramatic Failure. Multiple tens can earn multiple successes.\n\n**Using Willpower:** After an initial 2–9, you can spend one Willpower to reroll up to three times. Stop immediately if you roll 1 or 10. A 1 on the initial roll or an elective reroll is a Dramatic Failure and cannot be rescued. A 10 explodes normally. Rote does not apply.\n\nCompare the final successes with the requirements of the action you are attempting.",
           "columns": [
             "Initial or elective result",
             "Effect"
@@ -6212,22 +6431,22 @@
         {
           "key": "rote_actions",
           "title": "Rote Actions",
-          "content": "A Rote Action grants three free individual rerolls unless the relevant ability explicitly requires expenditure. Use the same individual reroll mechanics as ordinary Willpower: successful and unsuccessful final dice are eligible; reroll the same die repeatedly if desired; accept replacement results; explosions bank permanent successes. Multiple Rote benefits do not stack. Rote and ordinary Willpower rerolls cannot combine on the same action. Rote does not apply to chance dice."
+          "content": "When an ability makes a roll Rote, you receive three free individual rerolls unless the ability explicitly requires a cost. Use them just as you would ordinary Willpower rerolls: choose final dice, accept replacements, reroll a die more than once if you wish and keep banked successes.\n\nYou cannot stack multiple Rote benefits, combine them with ordinary Willpower rerolls on the same action, or use Rote on a chance die."
         },
         {
           "key": "full_roll_rerolls",
           "title": "Full-Roll Rerolls",
-          "content": "Certain merits allow a reroll of an entire failed roll. Replace the entire original result, including banked successes. Retain the original dice pool and Risk Dice allocation, and accept the replacement result. Full-roll rerolls cannot combine with Rote or ordinary Willpower rerolls on the same action."
+          "content": "Some Merits let you try an entire failed roll again. Roll the original pool with the same Risk allocation, discard the previous result (including its banked successes) and accept the new result.\n\nUnlike individual rerolls, this replaces everything. You cannot combine a full-roll reroll with Rote or ordinary Willpower rerolls on the same action."
         },
         {
           "key": "risk_persistent",
           "title": "Risk — Persistent Trait",
-          "content": "Risk is universal across characters and settings. The character sheet contains one persistent Risk track, rated 0–5. Starting Risk, accumulation and recovery are entirely at Storyteller discretion. Examples of accumulation include exhaustion, emotional distress, traumatic experiences, corrupting influences, prolonged danger and extreme exertion. Examples of recovery include rest, relaxation, Touchstone interactions, treatment, recuperation and narrative recovery. These are examples only, not automatic changes, fixed recovery amounts or prescribed triggers."
+          "content": "Risk represents physical, emotional or supernatural strain. A character’s persistent Risk rating ranges from 0 to 5. The Storyteller determines starting Risk and any subsequent increases or reductions.\n\nExhaustion, emotional distress, trauma, corruption, prolonged danger and extreme exertion may increase Risk. Rest, relaxation, Touchstone interactions, treatment and recuperation may reduce it. These are examples only; they do not impose automatic changes or fixed recovery amounts."
         },
         {
           "key": "risk_temporary",
           "title": "Situational and Voluntary Risk",
-          "content": "The Storyteller may assign temporary situational Risk to an individual action; this does not automatically increase persistent Risk. Players may voluntarily accept Risk in exchange for Storyteller-approved benefits such as additional dice, reduced difficulty, enhanced effects or attempting otherwise impossible activities. There are no fixed exchange rates or automatic benefits. Temporary Risk is resolved during play, not tracked in separate sheet fields.",
+          "content": "**Situational Risk:** The Storyteller may add Risk to a particular action because of its circumstances. This does not automatically increase the Risk recorded on your sheet.\n\n**Voluntary Risk:** You may accept more Risk in exchange for a benefit agreed with the Storyteller, such as extra dice, reduced difficulty, stronger effects or attempting something otherwise impossible. There is no fixed exchange rate or automatic benefit.",
           "columns": [
             "Situational Risk Dice",
             "Guidance"
@@ -6262,19 +6481,19 @@
         {
           "key": "risk_allocation",
           "title": "Risk Dice Allocation and Rolling",
-          "content": "Combined Risk = Persistent Risk + Situational Risk + Voluntary Risk. Risk Dice replace ordinary dice rather than add to the pool. Maximum Risk Dice equals the available dice pool; excess Risk has no additional effect. Ordinary Risk Dice succeed on 6–10 and explode on 10. Risk Dice retain their Risk identity throughout explosions and individual Willpower or Rote rerolls. Banked successes work identically to ordinary dice.",
+          "content": "Add your persistent, situational and voluntary Risk together for the action. Replace that many ordinary dice with Risk Dice of a different colour. You never add dice simply because you have Risk, and you cannot replace more dice than are in the pool. Excess Risk has no further effect.\n\nRisk Dice use the same success threshold as the rest of the roll: 6+ for ordinary actions and 8+ for combat, or 10 only for chance dice. They explode on tens, bank successes normally and remain Risk Dice through explosions and rerolls.",
           "example": "Eight total dice and five combined Risk means three ordinary dice and five Risk Dice, not thirteen dice."
         },
         {
           "key": "complicated_failure",
           "title": "Complicated Failure",
-          "content": "After all explosions and optional rerolls, an action is a Complicated Failure when it fails to meet its required successes and at least one final Risk Die shows a 1. Successful actions are not complicated merely because a Risk Die shows a 1. Multiple Risk Dice showing 1 produce one complication; the Storyteller determines its nature and severity. A Partial Success offered following a failed roll may still have a Risk complication; combine consequences where appropriate. The Storyteller may award one Beat for a meaningful Complicated Failure, subject to existing duplicate-reward safeguards. Dramatic Failure takes precedence.",
+          "content": "A failed roll becomes a Complicated Failure if at least one final Risk Die shows a 1, after all explosions and optional rerolls. A successful action does not suffer a complication just because a Risk Die shows a 1.\n\nMultiple Risk Dice showing 1 cause one complication, whose nature and severity are decided by the Storyteller. A Partial Success offered after a failure may still carry that complication; combine consequences where appropriate. Dramatic Failure takes precedence.\n\nThe Storyteller may award one Beat for a meaningful Complicated Failure, subject to the usual reward safeguards. Specific action types explain how failure is determined when there is no ordinary difficulty threshold.",
           "example": "A task requires three successes. A final result of two successes and a Risk Die showing 1 is a Complicated Failure; if a permitted reroll brings the total to three, it is no longer a Complicated Failure."
         },
         {
           "key": "risk_chance_dice",
           "title": "Risk Chance Dice",
-          "content": "If any Risk applies to a chance-die roll, it becomes a Risk Die while retaining the chance-die threshold and reroll rules. Dramatic Failure takes precedence over Complicated Failure. A Risk chance die rolling 10 followed by 1 does not cause Dramatic Failure, but may cause Complicated Failure if its banked successes do not meet the required threshold.",
+          "content": "If any Risk applies when you roll a chance die, make it a Risk Die. All chance-die rules still apply, including its 10-only success threshold and the restrictions on rerolls.\n\nDramatic Failure takes precedence. Rolling 10 followed by 1 is not a Dramatic Failure, but may be a Complicated Failure if the action still fails.",
           "example": "A Risk chance die rolls 10 then 1. Against a two-success difficulty this is a Complicated Failure; against a one-success difficulty it succeeds."
         }
       ]
@@ -6285,19 +6504,50 @@
       "description": "Turns, movement and common actions.",
       "entries": [
         {
+          "key": "time",
+          "title": "Time in Play",
+          "content": "The game uses the following units of time. A chapter usually corresponds to a game session.",
+          "columns": [
+            "Unit",
+            "Meaning"
+          ],
+          "rows": [
+            [
+              "Turn",
+              "A few seconds; approximately three seconds in combat"
+            ],
+            [
+              "Scene",
+              "A single encounter or event"
+            ],
+            [
+              "Chapter",
+              "A group of scenes"
+            ],
+            [
+              "Story",
+              "A narrative arc spanning several chapters"
+            ],
+            [
+              "Chronicle",
+              "The campaign as a whole"
+            ]
+          ]
+        },
+        {
           "key": "turn_economy",
           "title": "Turn and Movement",
-          "content": "Each normal turn provides one Instant Action, movement up to Speed and unlimited reasonable Reflexive Actions subject to Storyteller discretion and explicit restrictions. Movement may be split before and after the Instant Action. Sprinting consumes the Instant Action and doubles total available movement. A combat round represents approximately three seconds. There are no separate Minor Actions, Bonus Actions, Reactions or action points. Multiple attacks are permitted only where explicitly provided by a merit or rule."
+          "content": "A combat round lasts about three seconds. On your turn, you have one Instant Action, movement up to your Speed and as many reasonable Reflexive Actions as the Storyteller and specific rules allow. You can split movement before and after your Instant Action.\n\nSprinting uses your Instant Action and doubles your total available movement. You can only make multiple attacks if a Merit or rule explicitly allows it. There are no separate Minor Actions, Bonus Actions, Reactions or action points."
         },
         {
           "key": "action_classifications",
           "title": "Action Classifications",
-          "content": "Retain the seven classifications: Instant, Reflexive, Rote, Contested, Resisted, Teamwork and Extended. Classifications may overlap; a Contested Action is normally Instant for its initiator and Reflexive for the defender. Detailed Teamwork, Contested, Resisted and Extended Action resolution remains pending. See Dice Mechanics for Rote rerolls."
+          "content": "Actions can be Instant, Reflexive, Rote, Contested, Resisted, Teamwork or Extended. These descriptions can overlap: for example, a Contested Action is usually Instant for the initiator and Reflexive for the defender.\n\nSee Detailed Action Resolution for opposed actions, teamwork and tasks that take time, and Dice Mechanics for Rote rerolls."
         },
         {
           "key": "common_activities",
           "title": "Common Activity Reference",
-          "content": "Applying Defence is automatic. The Storyteller may classify unusually complex interactions as Instant Actions. Casting magic is Instant unless otherwise specified. Taking cover is Reflexive only within available movement.",
+          "content": "Most everyday interactions are Reflexive, but the Storyteller may treat an unusually complex interaction as an Instant Action. Casting magic is Instant unless an ability says otherwise. Taking cover is Reflexive within your available movement. Applying Defence does not use an action; you can choose whether to apply it when eligible, as explained under Defence.",
           "columns": [
             "Instant",
             "Reflexive"
@@ -6332,6 +6582,1195 @@
               "—"
             ]
           ]
+        }
+      ]
+    },
+    {
+      "key": "action_resolution",
+      "title": "Detailed Action Resolution",
+      "description": "How to handle opposition, cooperation and tasks that take more than one roll.",
+      "entries": [
+        {
+          "key": "contested",
+          "title": "Contested Actions",
+          "content": "Use a Contested Action when two characters directly oppose each other. Each rolls an appropriate dice pool, using its applicable success threshold. Resolve your own rerolls privately before seeing the other participant’s final result.\n\nThe higher success total wins; there is no fixed required-success threshold. A tie leaves the existing situation unchanged. Winning by three or more successes is an Exceptional Success with the usual rewards, unless a specific rule says otherwise.\n\nThe initiator normally uses an Instant Action and the defender responds Reflexively. Risk applies to each participant separately. A losing participant with a final Risk 1 suffers Complicated Failure; a tie does not automatically cause one. The Storyteller may offer partial outcomes that do not undo the winner’s result.",
+          "example": "You try to sneak past a guard. You finish with four successes and the guard with two: you win. If both finish with two, the situation remains unchanged."
+        },
+        {
+          "key": "resisted",
+          "title": "Resisted Actions",
+          "content": "When an effect is resisted passively, subtract the relevant Resistance Attribute from the acting character’s pool. The nature of the effect determines which Attribute applies: Stamina, Resolve, Composure or Fortitude. Only the acting character rolls, including any Risk Dice.\n\nResistance is separate from the required successes and does not count towards the situational modifier cap. Resolve the roll using the usual failure, partial success, success and Exceptional Success rules.\n\n**Defensive Willpower:** Before the incoming action is rolled, spend one Willpower to increase your applicable Resistance Attribute by two against that action. The usual expenditure restriction applies.",
+          "example": "A hostile effect uses a seven-die pool against your Resolve 3. It rolls four dice before other modifiers. Spending defensive Willpower increases your resistance to five against that action, leaving two dice."
+        },
+        {
+          "key": "teamwork",
+          "title": "Teamwork Actions",
+          "content": "Choose one character to lead the attempt. Everyone else who helps rolls an appropriate pool first, without a separate difficulty threshold. Each success adds one die to the leader’s pool. There is no universal cap on contributions.\n\nEach helper who suffers Dramatic Failure imposes a −4 dice penalty on the leader; multiple penalties accumulate. Helpers resolve Risk and rerolls individually. Zero successes with a final Risk 1 is a Complicated Failure for a helper, but it does not impose a further automatic numerical penalty. Helpers do not receive formal Exceptional Success rewards.\n\nFinish all helpers’ rolls and rerolls before the leader rolls. During turn-based play, participation normally uses an Instant Action. Instructor’s benefits still apply.",
+          "example": "Two helpers earn two and three successes. The leader adds five dice to their own pool, then rolls against the task’s requirements."
+        },
+        {
+          "key": "extended",
+          "title": "Extended Actions",
+          "content": "Use an Extended Action for a task that takes time and accumulates progress. The Storyteller sets the total required successes and the time between rolls. Each success adds to the total; there is no separate difficulty for each roll.\n\n**Maximum rolls:** Your maximum rolls equal your Attribute + Skill + applicable starting modifiers, with a minimum of one. Fix this number at the start. Temporary bonuses gained later do not grant extra attempts.\n\n**Zero successes:** Choose to accept a Condition and keep your progress, lose all accumulated successes and continue, or abandon the attempt. Losing progress does not reset your used attempts.\n\n**Dramatic Failure:** The attempt ends, all progress is lost and your first roll on the next attempt suffers −2 dice.\n\nResolve Risk and rerolls separately for each roll. Accepting a Condition does not automatically prevent a Risk complication. Individual rolls have no formal Exceptional or Partial Successes. Teamwork adds dice to the roll, not direct progress. Apply the benefits of any relevant Extended Action Merits.",
+          "example": "A task requires eight accumulated successes and allows six rolls. You earn three, then two successes. On the third roll you get zero. Accepting a Condition lets you keep five successes, with three attempts left."
+        }
+      ]
+    },
+    {
+      "key": "combat",
+      "title": "Combat",
+      "description": "Turn order, attacks, Defence and Dodging.",
+      "entries": [
+        {
+          "key": "initiative",
+          "title": "Initiative",
+          "content": "At the start of combat, roll 1d10 and add Dexterity, Composure and applicable modifiers, including relevant wound penalties and Merit bonuses. Tens explode and their face values add to the total. Roll once; characters act in descending Initiative order.\n\nResolve ties by comparing Dexterity, then Composure, then a further roll. Late arrivals roll Initiative and join at their next available position. Initiative has no ordinary Willpower rerolls, Risk Dice or success classifications.",
+          "example": "Dexterity 3 + Composure 2 + a roll of 10 followed by 4 gives Initiative 19 before other modifiers."
+        },
+        {
+          "key": "surprise",
+          "title": "Surprise",
+          "content": "The surprising character rolls Dexterity + Stealth, contested by each defender’s Wits + Composure. Losing defenders cannot act or apply Defence in the first round. A tied defender is not surprised.\n\nThere are no formal Exceptional Success rewards for surprise, and it does not grant extra attacks or an extra round."
+        },
+        {
+          "key": "held_actions",
+          "title": "Held Actions",
+          "content": "On your turn, you may reserve your Instant Action by declaring what you will do and what will trigger it. Move and take Reflexive Actions normally on your own turn. If the trigger occurs, you take the reserved action without additional movement.\n\nThe action expires at the beginning of your next turn, and you cannot accumulate held actions. Your Initiative position does not change. The Storyteller resolves the timing and order of triggers."
+        },
+        {
+          "key": "attack_pools",
+          "title": "Making an Attack",
+          "content": "Choose the appropriate pool below, then apply Defence where appropriate and other relevant modifiers. Roll combat successes on 8–10. You need at least one success to hit; attacks do not use ordinary difficulty thresholds.\n\nNormal Risk, Willpower, Rote and chance-die rules apply. Attack rolls have no formal Exceptional Success or Partial Success.",
+          "columns": [
+            "Attack",
+            "Dice pool"
+          ],
+          "rows": [
+            [
+              "Unarmed",
+              "Strength + Brawl"
+            ],
+            [
+              "Melee",
+              "Strength + Weaponry"
+            ],
+            [
+              "Firearms",
+              "Dexterity + Firearms"
+            ],
+            [
+              "Bows and similar ranged weapons",
+              "Dexterity + Weaponry"
+            ],
+            [
+              "Thrown objects",
+              "Dexterity + Athletics"
+            ]
+          ]
+        },
+        {
+          "key": "damage",
+          "title": "Dealing Damage",
+          "content": "On a successful hit, add the weapon’s damage rating to the attack successes. A missed attack deals no weapon damage. Unarmed attacks normally deal Bashing damage; weapons normally deal Lethal damage unless their description or an applicable Merit or ability specifies otherwise. Damage is not halved.",
+          "example": "A successful attack earns two successes with a weapon rated 2 damage. It inflicts four damage before other applicable effects."
+        },
+        {
+          "key": "defence",
+          "title": "Defence",
+          "content": "Your base Defence is the lower of Wits and Dexterity, plus Athletics. Against an eligible attack, decide whether to apply it before the attacker rolls. If you do, subtract the applicable Defence from the attack pool.\n\nEach use reduces your remaining Defence by one, even if the attack misses. You can decline to apply Defence to save it for a later attack. It resets at the start of your next turn. Non-damaging mental and supernatural influences use the relevant action resolution instead. Apply any relevant Defence Merit benefits.",
+          "columns": [
+            "Incoming attack",
+            "Passive Defence"
+          ],
+          "rows": [
+            [
+              "Unarmed or melee",
+              "Full Defence"
+            ],
+            [
+              "Thrown attacks",
+              "Defence −1"
+            ],
+            [
+              "Firearms",
+              "No ordinary Defence"
+            ],
+            [
+              "Bows and crossbows",
+              "No ordinary Defence"
+            ],
+            [
+              "Direct damaging magic",
+              "Full Defence"
+            ]
+          ]
+        },
+        {
+          "key": "defensive_willpower",
+          "title": "Defensive Willpower",
+          "content": "Before an incoming attack is rolled, spend one Willpower to add two Defence against that attack. This does not make Defence applicable where it normally would not apply, and the temporary bonus does not permanently increase your remaining Defence. The normal Willpower expenditure restriction applies.\n\nStaff Fighting’s Vaulting Defence replaces this bonus rather than combining with it. Do not apply this passive bonus to Dodge rolls."
+        },
+        {
+          "key": "dodge",
+          "title": "Dodging",
+          "content": "On your own Initiative turn, spend your Instant Action to Dodge until the beginning of your next turn. Dodge replaces passive Defence. Against an incoming attack, roll twice your current Defence using combat successes (8+). Each Dodge success cancels one attack success. If none remain, the attack inflicts no damage, including weapon damage.\n\nDefence decreases normally across successive attacks before you double the remaining value for each Dodge pool. You can actively Dodge firearms, bows and direct damaging magic, and combine Dodging with cover.\n\nUse ordinary Willpower rerolls if you wish, but not the passive +2 Defence Willpower bonus. If the pool reaches zero, use a chance die. A Dodge roll has a Complicated Failure only if it earns zero successes and a final Risk Die shows 1. There are no formal Exceptional or Partial Successes. Applicable Dodge Merits still work.",
+          "example": "An attacker rolls three successes and you Dodge two. One attack success remains, so the hit deals one success plus weapon damage. If you cancel all three, it deals no damage."
+        },
+        {
+          "key": "all_out_attack",
+          "title": "All-Out Attack",
+          "content": "Gain +2 dice on your attack and reduce your Defence by two until your next turn."
+        },
+        {
+          "key": "covering_fire",
+          "title": "Covering Fire and Suppressive Fire",
+          "content": "The Storyteller determines which actions qualify as Covering Fire. The Suppressive Fire benefit of Close Quarters Shooting applies when using Covering Fire."
+        },
+        {
+          "key": "range",
+          "title": "Weapon Range",
+          "content": "Ranged weapons have individual short, medium and long range increments. Apply the penalty for the distance to the target.",
+          "columns": [
+            "Range",
+            "Attack modifier"
+          ],
+          "rows": [
+            [
+              "Short",
+              "None"
+            ],
+            [
+              "Medium",
+              "−1 die"
+            ],
+            [
+              "Long",
+              "−2 dice"
+            ]
+          ]
+        },
+        {
+          "key": "aiming",
+          "title": "Aiming",
+          "content": "Spend an Instant Action aiming to add one die to the subsequent attack. Each turn spent aiming increases the bonus by one, to a maximum of +3 dice. Applicable Merits may modify this limit."
+        },
+        {
+          "key": "cover",
+          "title": "Cover and Penetration",
+          "content": "Taking cover is Reflexive if the character can reach it with their available movement. Cover and active Dodge can be used together.\n\nIf an attack passes through cover, subtract the cover’s Durability from the damage. If its Durability exceeds the weapon’s damage rating, the attack does not penetrate. A fully covered target cannot be struck directly without bypassing or penetrating the cover.",
+          "columns": [
+            "Cover",
+            "Attack modifier"
+          ],
+          "rows": [
+            [
+              "None",
+              "None"
+            ],
+            [
+              "Barely covered",
+              "−1 die"
+            ],
+            [
+              "Partially covered",
+              "−2 dice"
+            ],
+            [
+              "Substantially covered",
+              "−3 dice"
+            ],
+            [
+              "Fully covered",
+              "Attack fails unless cover is penetrated"
+            ]
+          ]
+        },
+        {
+          "key": "autofire",
+          "title": "Autofire",
+          "content": "A weapon with the Automatic trait can fire one burst as an Instant Action. For medium and long bursts, subtract one die from each attack for every target beyond the first.",
+          "columns": [
+            "Burst",
+            "Ammunition",
+            "Targets",
+            "Modifier"
+          ],
+          "rows": [
+            [
+              "Short",
+              "3 rounds",
+              "One",
+              "+1 die"
+            ],
+            [
+              "Medium",
+              "10 rounds",
+              "Up to three",
+              "+2 dice per attack"
+            ],
+            [
+              "Long",
+              "20 or more rounds",
+              "Storyteller discretion",
+              "+3 dice per attack"
+            ]
+          ],
+          "example": "A medium burst against three targets grants +2 dice per attack and imposes −2 dice per attack for the two additional targets."
+        },
+        {
+          "key": "reloading",
+          "title": "Ammunition and Reloading",
+          "content": "Reloading takes an Instant Action unless a weapon or Merit specifies otherwise. An ammunition capacity written with “+1” includes an additional chambered round."
+        },
+        {
+          "key": "called_shots",
+          "title": "Called Shots",
+          "content": "A character may target a specific body part by applying the appropriate attack penalty. Apply any relevant Merit modifiers.",
+          "columns": [
+            "Target",
+            "Penalty",
+            "Additional effect"
+          ],
+          "rows": [
+            [
+              "Arm",
+              "−2 dice",
+              "Arm Wrack if damage exceeds Stamina."
+            ],
+            [
+              "Leg",
+              "−1 die",
+              "Leg Wrack if damage exceeds Stamina."
+            ],
+            [
+              "Head",
+              "−4 dice",
+              "Bashing damage inflicts Stunned; firearm damage is doubled."
+            ],
+            [
+              "Heart",
+              "−3 dice",
+              "Five or more damage pierces the heart; certain supernatural creatures may suffer special effects."
+            ],
+            [
+              "Hand",
+              "−4 dice",
+              "A damaging hit can inflict Arm Wrack."
+            ],
+            [
+              "Eye",
+              "−5 dice",
+              "A successful hit inflicts Blinded; firearm damage is doubled."
+            ]
+          ]
+        },
+        {
+          "key": "offhand",
+          "title": "Off-Hand Attacks",
+          "content": "Attacks with the non-dominant hand suffer a −2 dice penalty unless an applicable Merit removes it."
+        },
+        {
+          "key": "grappling",
+          "title": "Grappling",
+          "content": "Resolve attempts to restrain, overpower or escape another character using the appropriate Contested or Resisted Action. Apply the effects of relevant Merits."
+        }
+      ]
+    },
+    {
+      "key": "health_recovery",
+      "title": "Health and Recovery",
+      "description": "Injuries, wound penalties and natural healing.",
+      "entries": [
+        {
+          "key": "health_damage",
+          "title": "Health and Damage Types",
+          "content": "Health equals Stamina + Size. Each point of damage fills one Health box. Record injuries in descending order of severity: Aggravated, Lethal, then Bashing.\n\nWhen the track is full, further damage upgrades existing injuries as appropriate. If every box contains Bashing damage, additional damage upgrades the leftmost Bashing injury to Lethal. If every box contains Lethal damage, additional Bashing or Lethal damage upgrades the leftmost Lethal injury to Aggravated."
+        },
+        {
+          "key": "wound_penalties",
+          "title": "Wound Penalties",
+          "content": "Apply the penalty corresponding to the rightmost filled Health box. The penalties are not cumulative. They apply to actions, including Initiative, but not to Stamina rolls to remain conscious. Some abilities allow characters to ignore wound penalties.",
+          "columns": [
+            "Health track",
+            "Penalty"
+          ],
+          "rows": [
+            [
+              "Third-last box filled",
+              "−1 die"
+            ],
+            [
+              "Second-last box filled",
+              "−2 dice"
+            ],
+            [
+              "Final box filled",
+              "−3 dice"
+            ]
+          ]
+        },
+        {
+          "key": "natural_healing",
+          "title": "Natural Healing",
+          "content": "Each point of damage recovers at the rate shown below. Medical treatment and relevant Merits may modify recovery as specified in their own rules.",
+          "columns": [
+            "Damage",
+            "Mark",
+            "Natural recovery per point"
+          ],
+          "rows": [
+            [
+              "Bashing",
+              "/",
+              "15 minutes"
+            ],
+            [
+              "Lethal",
+              "X",
+              "2 days"
+            ],
+            [
+              "Aggravated",
+              "*",
+              "1 week"
+            ]
+          ]
+        },
+        {
+          "key": "unconsciousness",
+          "title": "Unconsciousness",
+          "content": "If the rightmost Health box contains Bashing damage, roll Stamina each turn to remain conscious. Wound penalties do not apply. On a failed roll, the character falls unconscious."
+        },
+        {
+          "key": "dying",
+          "title": "Dying and Death",
+          "content": "If the rightmost Health box contains Lethal damage, the character suffers one additional point of damage per minute until stabilised, upgrading Lethal damage to Aggravated. A character dies when all Health boxes contain Aggravated damage."
+        },
+        {
+          "key": "beaten_down",
+          "title": "Beaten Down",
+          "content": "A character gains Beaten Down when they suffer Lethal damage equal to their Stamina or any Aggravated damage. They must spend Willpower to attack until the Condition resolves."
+        },
+        {
+          "key": "first_aid",
+          "title": "First Aid and Stabilisation",
+          "content": "First Aid is an Extended Action. Roll Dexterity + Medicine once per minute, accumulating successes equal to the patient’s total damage. On completion, either heal one point of Bashing damage or stabilise the patient to prevent further automatic upgrading of Lethal damage to Aggravated.\n\nMedical treatment may also accelerate healing or downgrade injuries where appropriate. Apply the Extended Action rules and any relevant healing Merits.",
+          "columns": [
+            "Trait",
+            "Value"
+          ],
+          "rows": [
+            [
+              "Dice pool",
+              "Dexterity + Medicine"
+            ],
+            [
+              "Interval",
+              "One minute"
+            ],
+            [
+              "Required successes",
+              "Total damage suffered by the patient"
+            ]
+          ]
+        },
+        {
+          "key": "falling",
+          "title": "Falling",
+          "content": "A fall inflicts one Bashing damage per metre. Falls of 30 metres or more instead inflict ten Lethal damage. The Storyteller may convert Lethal damage to Bashing if the character lands on a sufficiently soft surface."
+        },
+        {
+          "key": "suffocation",
+          "title": "Suffocation",
+          "content": "Under normal conditions, a character can hold their breath for Stamina + 3 turns. After that, they suffer one Bashing damage each turn until unconscious."
+        },
+        {
+          "key": "freezing",
+          "title": "Freezing",
+          "content": "Without suitable protection, roll Stamina every ten minutes of exposure to freezing temperatures. A failure inflicts one Bashing damage. After five Bashing damage from cold exposure, further cold damage is Lethal. Extreme Cold and Extreme Heat have their own effects in the Conditions reference; the Storyteller determines which exposure rule applies."
+        },
+        {
+          "key": "fire_electricity",
+          "title": "Fire and Electrocution",
+          "content": "Damage depends on the intensity of the exposure, determined by the Storyteller.",
+          "columns": [
+            "Intensity",
+            "Damage per turn"
+          ],
+          "rows": [
+            [
+              "Small",
+              "2 Bashing"
+            ],
+            [
+              "Moderate",
+              "2 Lethal"
+            ],
+            [
+              "Severe",
+              "2 Aggravated"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "key": "magic",
+      "title": "Magic",
+      "description": "Using magical traits and abilities without a separate casting subsystem.",
+      "entries": [
+        {
+          "key": "casting",
+          "title": "Casting Magic",
+          "content": "Magical Attributes and Skills determine the dice pools used for magical actions. Magical Merits define the abilities available to a character, including their costs, restrictions and effects. A Magical Specialty does not grant additional abilities.\n\nCasting normally takes an Instant Action unless the ability specifies otherwise. Rituals are Extended Actions. The Storyteller determines the appropriate pool and difficulty. Normal Risk and Willpower rules apply."
+        },
+        {
+          "key": "magical_attacks",
+          "title": "Magical Attacks and Influences",
+          "content": "Direct damaging magical attacks use combat successes (8+) and subtract Defence. Ordinary magical actions use 6+. Non-damaging influences use the appropriate Contested or Resisted Action rules.\n\nCounterspell uses the same success threshold as the magical action being countered; its other benefits and restrictions remain as stated in the Merit."
+        }
+      ]
+    },
+    {
+      "key": "conditions_tilts",
+      "title": "Conditions and Tilts",
+      "description": "Ongoing effects, complications and opportunities for recovery.",
+      "entries": [
+        {
+          "key": "conditions_overview",
+          "title": "Using Conditions",
+          "content": "Conditions represent injuries, circumstances, emotions or supernatural effects that affect a character. Apply the listed effect until its resolution is met. Resolving a qualifying Condition awards a Beat; follow any specific reward or exclusion listed in its description. Additional Beat opportunities remain subject to the usual safeguards against duplicate rewards for the same event. Resolve Conditions and award Beats manually."
+        },
+        {
+          "key": "condition_amnesiac",
+          "title": "Amnesiac",
+          "content": "The character has lost some or all memories of their past.\n\n**Effect:** Cannot recall information associated with the lost memories.\n\n**Resolution:** The memories are restored.\n\n**Beat:** An additional Beat if restoring the memories profoundly changes the character.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_arcane_exhaustion",
+          "title": "Arcane Exhaustion",
+          "content": "**Effect:** −2 dice to magical actions.\n\n**Resolution:** Appropriate rest or treatment.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_arcane_instability",
+          "title": "Arcane Instability",
+          "content": "**Effect:** +1 situational Risk on magical actions.\n\n**Resolution:** Stabilise the magical disturbance.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_arm_wrack",
+          "title": "Arm Wrack",
+          "content": "A severe injury to one arm.\n\n**Effect:** −2 dice to rolls involving the injured arm. The character cannot wield two-handed weapons.\n\n**Resolution:** The arm heals or receives appropriate treatment.\n\n**Beat:** An additional Beat if the injury significantly hindered an important action.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_attuned",
+          "title": "Attuned",
+          "content": "**Effect:** +2 dice to an appropriate magical action involving a specific object, entity or location.\n\n**Resolution:** Exploit the attunement.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_beaten_down",
+          "title": "Beaten Down",
+          "content": "Injuries make it difficult to continue fighting.\n\n**Effect:** Spend Willpower to attack.\n\n**Resolution:** Surrender or flee combat.\n\n**Beat:** An additional Beat if surrender places the character in danger.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_blinded",
+          "title": "Blinded",
+          "content": "The character cannot see.\n\n**Effect:** −5 dice to rolls requiring vision. Defence is reduced to zero.\n\n**Resolution:** Remove the cause of blindness.\n\n**Beat:** An additional Beat if blindness caused a serious complication.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_broken",
+          "title": "Broken",
+          "content": "The character is emotionally devastated.\n\n**Effect:** −2 dice to Social rolls and Resolve rolls.\n\n**Resolution:** Significant therapy, rest or roleplayed recovery.\n\n**Beat:** An additional Beat if the Condition caused the character to back away from a fight.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_confused",
+          "title": "Confused",
+          "content": "**Effect:** −2 dice to actions requiring judgement or comprehension.\n\n**Resolution:** Establish what is actually happening.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_deafened",
+          "title": "Deafened",
+          "content": "The character cannot hear.\n\n**Effect:** −5 dice to Perception rolls involving sound.\n\n**Resolution:** Remove the cause of deafness.\n\n**Beat:** An additional Beat if deafness caused a serious complication.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_demoralised",
+          "title": "Demoralised",
+          "content": "**Effect:** −2 dice to actions directly related to a significant personal setback.\n\n**Resolution:** Achieve a meaningful victory or regain confidence.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_discredited",
+          "title": "Discredited",
+          "content": "**Effect:** −2 dice to attempts to convince people who doubt the character’s credibility.\n\n**Resolution:** Establish credibility again.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_distracted",
+          "title": "Distracted",
+          "content": "**Effect:** −2 dice to actions requiring sustained concentration.\n\n**Resolution:** Remove the source of distraction.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_drugged",
+          "title": "Drugged",
+          "content": "A substance impairs the character’s actions.\n\n**Effect:** −2 dice to all rolls; halve movement Speed.\n\n**Resolution:** The substance wears off or the character receives medical treatment.\n\n**Beat:** An additional Beat if the altered state caused a regrettable mistake.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_exhausted",
+          "title": "Exhausted",
+          "content": "**Effect:** −2 dice to strenuous physical actions.\n\n**Resolution:** Appropriate rest.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_extreme_cold",
+          "title": "Extreme Cold",
+          "content": "Exposure to freezing temperatures.\n\n**Effect:** Suffer one Bashing damage every five minutes for the first 30 minutes, then one Lethal damage every five minutes thereafter.\n\n**Resolution:** Find warmth.\n\n**Beat:** An additional Beat if the cold brought the character near death.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_extreme_heat",
+          "title": "Extreme Heat",
+          "content": "Exposure to high temperatures.\n\n**Effect:** Suffer one Bashing damage every five minutes for the first 30 minutes, then one Lethal damage every five minutes thereafter.\n\n**Resolution:** Cool off.\n\n**Beat:** An additional Beat if the heat brought the character near death.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_focused",
+          "title": "Focused",
+          "content": "**Effect:** +2 dice to an action requiring concentration.\n\n**Resolution:** Attempt the relevant action.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_guilty",
+          "title": "Guilty",
+          "content": "**Effect:** −2 dice to resisting attempts to exploit the character’s guilt.\n\n**Resolution:** Make amends or confront the guilt.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_haunted",
+          "title": "Haunted",
+          "content": "**Effect:** Supernatural disturbances interfere with the character’s activities at the Storyteller’s discretion.\n\n**Resolution:** Resolve the haunting.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_immobilised",
+          "title": "Immobilised",
+          "content": "The character is restrained or otherwise unable to move.\n\n**Effect:** Cannot perform physical actions requiring movement.\n\n**Resolution:** Break free or be released.\n\n**Beat:** An additional Beat if the restriction allowed something terrible to happen.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_indebted",
+          "title": "Indebted",
+          "content": "**Effect:** Someone expects a significant favour from the character.\n\n**Resolution:** Repay or otherwise settle the debt.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_informed",
+          "title": "Informed",
+          "content": "The character possesses useful information about a topic or situation.\n\n**Effect:** +2 dice to rolls directly related to the information.\n\n**Resolution:** Act on the information in a significant way.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_insane",
+          "title": "Insane",
+          "content": "The character is experiencing a severe mental disturbance or episode. This is a fictional Condition, not a clinical diagnosis.\n\n**Effect:** Once per chapter, the Storyteller may impose a dice penalty equal to 10 minus Integrity on one roll.\n\n**Resolution:** Significant rest or therapy.\n\n**Beat:** An additional Beat if the disturbance hindered an important action.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_inspired",
+          "title": "Inspired",
+          "content": "The character feels particularly motivated.\n\n**Effect:** +2 dice to a specific action related to the character’s goal or Aspiration.\n\n**Resolution:** The relevant action succeeds or fails.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_leg_wrack",
+          "title": "Leg Wrack",
+          "content": "A severe injury to one leg.\n\n**Effect:** Halve movement Speed. Apply −2 dice to rolls involving running or Dodging.\n\n**Resolution:** The leg heals or receives appropriate treatment.\n\n**Beat:** An additional Beat if the injury significantly hindered an important action.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_leveraged",
+          "title": "Leveraged",
+          "content": "**Effect:** −2 dice to rolls resisting someone exploiting their leverage over the character.\n\n**Resolution:** Remove the leverage or fulfil the demand.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_magically_marked",
+          "title": "Magically Marked",
+          "content": "**Effect:** Others gain +2 dice on attempts to magically detect or track the character.\n\n**Resolution:** Remove the mark.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_notorious",
+          "title": "Notorious",
+          "content": "**Effect:** −2 dice to appropriate Social rolls among those aware of the character’s reputation.\n\n**Resolution:** Restore the character’s reputation.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_obsessed",
+          "title": "Obsessed",
+          "content": "The character is consumed by a particular goal, idea or object.\n\n**Effect:** −2 dice to actions unrelated to the obsession.\n\n**Resolution:** Achieve the obsession, or have another character succeed on Manipulation + Empathy, contested by the affected character’s Resolve + Composure, to break it.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_paranoid",
+          "title": "Paranoid",
+          "content": "**Effect:** −2 dice to Social rolls requiring trust or cooperation.\n\n**Resolution:** Confront or resolve the source of suspicion.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_poisoned",
+          "title": "Poisoned",
+          "content": "The character has been exposed to a toxin.\n\n**Effect:** −2 dice to all rolls for the duration. Certain poisons also inflict damage over time.\n\n**Resolution:** Medical treatment or the poison wearing off.\n\n**Beat:** An additional Beat if the poison brought the character near death.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_prepared",
+          "title": "Prepared",
+          "content": "**Effect:** +2 dice to an action benefiting from previous preparation.\n\n**Resolution:** Use that preparation.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_prone",
+          "title": "Prone",
+          "content": "The character is lying on the ground.\n\n**Effect:** −2 dice to physical actions and −2 Defence. Incoming melee attacks gain +2 dice; incoming ranged attacks suffer −2 dice.\n\n**Resolution:** Stand up.\n\n**Beat:** No Beat for resolving this Condition.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_shaken",
+          "title": "Shaken",
+          "content": "The character has experienced something deeply unsettling.\n\n**Effect:** −2 dice to Resolve or Composure rolls.\n\n**Resolution:** Successfully resolve a confrontation or take action to reduce the fear.\n\n**Beat:** An additional Beat if the Condition caused failure on an important action.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_sickened",
+          "title": "Sickened",
+          "content": "**Effect:** −2 dice to physically demanding actions.\n\n**Resolution:** Recover from the illness.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_spooked",
+          "title": "Spooked",
+          "content": "The character has experienced something strange or disturbing.\n\n**Effect:** −1 die to all actions until resolved.\n\n**Resolution:** Explain or resolve the source of fear.\n\n**Beat:** An additional Beat if the Condition led to conflict with the group.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_stunned",
+          "title": "Stunned",
+          "content": "The character is temporarily dazed or disorientated.\n\n**Effect:** Lose the Instant Action on the next turn. Defence is reduced to zero until that turn ends. Applicable Merits may modify the duration.\n\n**Resolution:** The end of the character’s next turn.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        },
+        {
+          "key": "condition_swooned",
+          "title": "Swooned",
+          "content": "**Effect:** −2 dice to actions directly opposing the object of the character’s affection.\n\n**Resolution:** Overcome or act against those feelings.",
+          "keywords": [
+            "condition",
+            "tilt"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "equipment",
+      "title": "Equipment, Resources and Availability",
+      "description": "Obtaining and using equipment.",
+      "entries": [
+        {
+          "key": "equipment_basics",
+          "title": "Equipment and Availability",
+          "content": "Tools grant dice bonuses or other advantages when used for their intended purpose. Some actions require suitable equipment, such as medical instruments for surgery. Availability describes access to equipment. Size, Durability and Structure describe its physical properties. Choose five significant starting items with the Storyteller’s approval, taking Availability, living circumstances and relevant Social Merits into account."
+        },
+        {
+          "key": "resources",
+          "title": "Resources and Purchases",
+          "content": "Once per chapter, a character with Resources may procure a significant item with Availability equal to or lower than their Resources rating. Obtaining an item one Availability above Resources reduces the rating by one for a month. Items two Availability below Resources may be purchased without limit, within reason. Track the chapter purchase on the Resources Merit.\n\nRestricted or unusual equipment may require Contacts, Allies, Status, Streetwise or other arrangements. The Resources Merit governs purchases; there is no separate default purchasing roll."
+        },
+        {
+          "key": "armour",
+          "title": "Armour",
+          "content": "Armour provides a Defence bonus and converts a specified amount of incoming Lethal damage into Bashing. Conversion does not remove damage. Apply any restrictions listed for the particular armour. Armour becomes ineffective when its Structure reaches zero and must be repaired or replaced.",
+          "columns": [
+            "Armour",
+            "Defence",
+            "Lethal to Bashing",
+            "Structure",
+            "Availability"
+          ],
+          "rows": [
+            [
+              "Reinforced Clothing",
+              "+1",
+              1,
+              14,
+              2
+            ],
+            [
+              "Kevlar Vest",
+              "+1",
+              3,
+              16,
+              3
+            ],
+            [
+              "Flak Jacket",
+              "+2",
+              4,
+              18,
+              4
+            ],
+            [
+              "Full Riot Gear",
+              "+4",
+              6,
+              20,
+              4
+            ],
+            [
+              "Military Helmet",
+              "+2 (head)",
+              "5 (head)",
+              15,
+              4
+            ],
+            [
+              "Sports Helmet",
+              "Not specified",
+              "Not specified",
+              12,
+              3
+            ]
+          ],
+          "example": "Reinforced Clothing converts one point of an incoming four Lethal damage to Bashing, leaving three Lethal and one Bashing. A Sports Helmet prevents attacks targeting the head from inflicting Stunned."
+        },
+        {
+          "key": "equipment_dice",
+          "title": "Equipment Dice Bonuses",
+          "content": "Apply any attack dice bonus listed for the weapon. Chainsaws and shotguns from the original catalogue grant +1 attack die. Only tens explode. Weapon Initiative penalties apply while the weapon is wielded."
+        },
+        {
+          "key": "objects",
+          "title": "Objects and Structure",
+          "content": "Structure is the equivalent of Health for objects. Calculate Structure as Durability × Size + 5 unless the item has its own listed Structure rating. An object is destroyed at zero Structure. Vehicles use a separate formula.",
+          "columns": [
+            "Damage type",
+            "Structure lost per point"
+          ],
+          "rows": [
+            [
+              "Bashing",
+              1
+            ],
+            [
+              "Lethal",
+              2
+            ],
+            [
+              "Aggravated",
+              3
+            ]
+          ]
+        },
+        {
+          "key": "size_examples",
+          "title": "Size Reference",
+          "content": "These examples illustrate the original Size scale. Use an individual item’s listed Size where available.",
+          "columns": [
+            "Size",
+            "Examples"
+          ],
+          "rows": [
+            [
+              1,
+              "Handheld object or tool; rodent"
+            ],
+            [
+              2,
+              "Infant, cat, sword, skateboard"
+            ],
+            [
+              3,
+              "Medium-sized dog, child, window, two-handed tool, stool"
+            ],
+            [
+              4,
+              "Spear, teenager, chair"
+            ],
+            [
+              5,
+              "Adult, door, electric scooter"
+            ],
+            [
+              6,
+              "Large adult, deer, bicycle"
+            ],
+            [
+              7,
+              "Alligator, bear, coffin"
+            ],
+            [
+              8,
+              "Vault door, compact car"
+            ],
+            [
+              10,
+              "Sports car, moose"
+            ],
+            [
+              12,
+              "Shark, luxury car"
+            ],
+            [
+              15,
+              "SUV, elephant"
+            ],
+            [
+              20,
+              "Light aeroplane, yacht, articulated lorry"
+            ]
+          ]
+        },
+        {
+          "key": "durability",
+          "title": "Durability and Size",
+          "content": "Durability measures resistance to damage and is used when penetrating cover. The original material benchmarks are shown below. Size reflects the scale of the object; individual items may have their own listed values.",
+          "columns": [
+            "Material",
+            "Durability"
+          ],
+          "rows": [
+            [
+              "Wood, hard plastic, thick glass",
+              1
+            ],
+            [
+              "Stone, aluminium",
+              2
+            ],
+            [
+              "Steel, iron",
+              3
+            ],
+            [
+              "Each reinforced layer",
+              "+1"
+            ]
+          ]
+        },
+        {
+          "key": "crafting",
+          "title": "Crafting and Customisation",
+          "content": "Crafting and customising equipment are Extended Actions, usually using Intelligence or Dexterity + Crafts. Other appropriate Skills may be used for specialised work. Suitable tools and materials are required. The Storyteller determines the required successes and interval. The following are suggested crafting benchmarks, not mandatory thresholds.",
+          "columns": [
+            "Complexity",
+            "Typical total successes"
+          ],
+          "rows": [
+            [
+              "Simple item",
+              5
+            ],
+            [
+              "Advanced item",
+              "10–15"
+            ],
+            [
+              "Complex or custom item",
+              "20+"
+            ]
+          ]
+        },
+        {
+          "key": "repairs",
+          "title": "Equipment and Vehicle Repairs",
+          "content": "Repairing damaged equipment is an Extended Action using Intelligence + Crafts. The required successes equal the Structure lost. For vehicles, use Intelligence + Drive; the Storyteller determines required successes according to the severity of damage. Apply any relevant repair Merits."
+        },
+        {
+          "key": "vehicles",
+          "title": "Vehicles",
+          "content": "Vehicles have Structure, Acceleration, Safe Speed and Maximum Speed. Vehicle Structure equals Size × Durability + 10. A vehicle is unusable when its Structure reaches zero.\n\nAcceleration is the number of metres per turn by which a vehicle can increase its Speed. A successful Dexterity + Drive roll doubles Acceleration for one turn.\n\nSafe Speed is the highest Speed at which a vehicle can normally be operated without a Dexterity + Drive roll to maintain control. Maximum Speed is the upper limit. Apply −1 die to manoeuvring rolls for every ten metres per turn above Safe Speed."
+        },
+        {
+          "key": "collisions",
+          "title": "Vehicle Collisions",
+          "content": "The type of damage depends on the vehicle’s Speed. Apply the corresponding Structure damage rules. The Storyteller determines the amount of damage.",
+          "columns": [
+            "Speed",
+            "Damage type"
+          ],
+          "rows": [
+            [
+              "Within Safe Speed",
+              "Bashing"
+            ],
+            [
+              "Above Safe Speed",
+              "Lethal"
+            ],
+            [
+              "At Maximum Speed",
+              "Aggravated"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "key": "integrity",
+      "title": "Integrity and Breaking Points",
+      "description": "How significant experiences affect a character’s Integrity.",
+      "entries": [
+        {
+          "key": "breaking_points",
+          "title": "Breaking Points",
+          "content": "A Breaking Point is an experience that challenges your character’s personal beliefs, circumstances or sense of self. The Storyteller determines when one applies and how many successes are required. Roll Resolve + Composure using ordinary successes (6+), with normal Risk and Willpower rules.\n\nIf you succeed, retain your Integrity. If you fail, lose one dot. Experiencing a Breaking Point awards one Beat under the usual safeguards. If Integrity reaches zero, the character becomes an NPC.\n\nOrdinary magic is not inherently a Breaking Point. Losing a Touchstone may trigger one, but does not automatically cost Integrity or impose Broken."
+        }
+      ]
+    },
+    {
+      "key": "chases_social",
+      "title": "Chases and Social Maneuvering",
+      "description": "Pursuit and longer social encounters.",
+      "entries": [
+        {
+          "key": "chases",
+          "title": "Chases",
+          "content": "A chase is a contest between a pursuer and a pursued character. Each participant normally needs five accumulated successes, adjusted by the Storyteller for circumstances and applicable Merits.\n\nThe participant with the Edge selects an appropriate dice pool for the turn, subject to Storyteller approval, and rolls first. Both participants accumulate successes towards their own targets. Use ordinary 6+ successes and normal Risk, Willpower and Rote rules. The first participant to reach their target wins.",
+          "columns": [
+            "Environment",
+            "Example dice pool"
+          ],
+          "rows": [
+            [
+              "Crowded street",
+              "Dexterity + Athletics"
+            ],
+            [
+              "Cornfield",
+              "Wits + Survival"
+            ],
+            [
+              "Junkyard with animals",
+              "Wits + Animal Ken"
+            ]
+          ]
+        },
+        {
+          "key": "seizing_edge",
+          "title": "Seizing the Edge",
+          "content": "Before rolling, the participant without the Edge may predict the exact number of successes they will roll, with a minimum prediction of one. If correct, they gain the Edge for the next turn, regardless of whether they outrolled their opponent."
+        },
+        {
+          "key": "chase_outcomes",
+          "title": "Chase Outcomes",
+          "content": "If the pursuer wins, they catch the pursued character and receive one Instant Action before combat begins. If the pursued character wins, they escape and the chase ends. The Storyteller determines the initial Edge and resolves any ties. Apply relevant chase Merits, including Parkour."
+        },
+        {
+          "key": "social_doors",
+          "title": "Social Maneuvering: Doors",
+          "content": "State the desired outcome. The Storyteller determines whether the request is reasonable. Base Doors equal the lower of the target’s Resolve or Composure. Add Doors where the request conflicts with their interests or requires a significant sacrifice. Opening all required Doors resolves the attempt towards the agreed goal.",
+          "columns": [
+            "Circumstance",
+            "Additional Doors"
+          ],
+          "rows": [
+            [
+              "Conflicts with interests or Aspirations",
+              "+1"
+            ],
+            [
+              "Requires significant sacrifice (such as wealth, Status or relationships)",
+              "+2"
+            ]
+          ]
+        },
+        {
+          "key": "impressions",
+          "title": "Impressions",
+          "content": "The target’s Impression determines how frequently an attempt to open a Door can be made. Perfect Impression requires significant leverage.\n\nActively bribing, flattering, tempting or otherwise influencing the target requires an appropriate roll, normally Manipulation + Persuasion or Manipulation + Subterfuge. Success improves Impression by one level.",
+          "columns": [
+            "Impression",
+            "Description",
+            "Attempt interval"
+          ],
+          "rows": [
+            [
+              "Hostile",
+              "Active dislike or distrust",
+              "None until Impression improves"
+            ],
+            [
+              "Average (default)",
+              "Ordinary initial Impression",
+              "Once per week"
+            ],
+            [
+              "Good",
+              "Some trust established",
+              "Once per day"
+            ],
+            [
+              "Excellent",
+              "Significant trust or admiration",
+              "Once per hour"
+            ],
+            [
+              "Perfect",
+              "Completely won over; significant leverage required",
+              "Once per turn"
+            ]
+          ]
+        },
+        {
+          "key": "opening_doors",
+          "title": "Opening Doors",
+          "content": "At each permitted interval, roll an appropriate Attribute + Skill, such as Manipulation + Persuasion or Wits + Empathy. Subtract half the lower of the target’s Resolve or Composure, rounded down. This specific resistance penalty is used instead of the general full Resistance Attribute penalty. The Storyteller sets the required successes; use ordinary 6+ successes and normal Exceptional Success rewards.",
+          "columns": [
+            "Outcome",
+            "Effect"
+          ],
+          "rows": [
+            [
+              "Success",
+              "Open one Door"
+            ],
+            [
+              "Exceptional Success",
+              "Open two Doors"
+            ],
+            [
+              "Failure",
+              "Cumulative −1 die on subsequent attempts"
+            ]
+          ]
+        },
+        {
+          "key": "social_failure",
+          "title": "Failed Attempts and Previous Influence",
+          "content": "Each failed attempt imposes a cumulative −1 die penalty on later attempts until a Door opens or Impression improves. Two consecutive failures may worsen Impression by one level at the Storyteller’s discretion. Pressing too aggressively may also worsen Impression. A meaningful setback may qualify for a Beat.\n\nA character who previously succeeded in Social Maneuvering against the same target gains +1 die on future Social Maneuvering rolls involving that target. Apply relevant Social Merits."
         }
       ]
     }

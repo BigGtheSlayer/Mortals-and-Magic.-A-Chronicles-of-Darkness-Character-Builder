@@ -77,7 +77,7 @@ Melee:
 }
 ```
 
-Ranged: add `ranges` (short/medium/long in yards) and `clip`:
+Use `attack_dice_bonus` for a listed attack dice bonus. Ranged weapons also use `ranges` (short/medium/long in yards) and `clip`.
 ```json
 {
   "name": "Hunting Rifle",
@@ -93,25 +93,21 @@ Ranged: add `ranges` (short/medium/long in yards) and `clip`:
 }
 ```
 
-### Armor
+### Armour
 
 ```json
 {
-  "name": "Ballistic Vest",
-  "armor_general": 1,
-  "armor_ballistic": 3,
-  "defense_penalty": 0,
-  "speed_penalty": 0,
-  "strength_req": 2,
+  "name": "Kevlar Vest",
+  "defence_bonus": 1,
+  "lethal_to_bashing": 3,
+  "structure": 16,
   "availability": 3,
-  "notes": "Concealable under loose clothing.",
-  "coverage": { "head": false, "torso": true, "arms": false, "legs": false }
+  "scope": "general",
+  "notes": ""
 }
 ```
 
-The `coverage` object sets which locations are pre-checked when this entry is added from the library. All four keys must be present. Players can adjust coverage on any armor card at any time. Multiple equipped pieces covering the same location stack. This is intentional, to support edge cases like Mage Armor combining with mundane armor.
-
-**Coverage and derived stats**: when any armor is equipped, the Other Traits section shows an Armor row listing the summed general/ballistic rating per location (e.g. `Head 0/0 · Torso 1/3`). This row appears for both mortal and Ephemeral Entity sheets.
+Use `head` for effects that apply only to head attacks. Leave either numerical benefit blank when the armour has no specified rating. The sheet stores current Structure separately in `structure_current` and uses the library rating as its maximum. Armour at zero Structure is ineffective. When multiple general pieces are effective, the sheet lists them individually for the Storyteller to adjudicate.
 
 ### Equipment
 
@@ -520,8 +516,8 @@ No theme required. Half-splats use the Neutral theme by default. No code changes
 | `attributes-9` | The 9 core mortal attributes. Special renderer. Note: the section key is `attributes` but the type is `attributes-9`. |
 | `attributes-3` | Power / Finesse / Resistance for Ephemeral Entities. Special renderer. |
 | `skills` | All skills with rote checkbox and specialty. Special renderer. |
-| `derived-traits` | Mortal Health, Willpower, Defense, Initiative, Speed, Size. When armor is equipped, also shows an Armor row with per-location general/ballistic totals. Special renderer. |
-| `derived-traits-entity` | Entity Corpus, Willpower, Essence, and derived stats. Also shows the Armor coverage row when armor is equipped (same data as mortal). Special renderer. |
+| `derived-traits` | Mortal Health, Willpower, Defence, Initiative, Speed and Size, plus equipped armour effects. Special renderer. |
+| `derived-traits-entity` | Entity Corpus, Willpower, Essence and derived traits, plus equipped armour effects. Special renderer. |
 | `dot-track` | Clickable 1–N dot track (Integrity, Gnosis, Pilgrimage, etc.). State: single integer. |
 | `dot-square-track` | Dot row (max rating) above a square row (current damage or condition). Used for Clarity and Stability. State: `sk` (integer) + `sk_squares` (array of booleans). |
 | `labeled-track` | Vertical 1–N track where each level has a dot toggle and an inline-editable label. Used for Synergy. State: `sk` (integer) + `sk_labels` (string array). |
@@ -537,7 +533,7 @@ No theme required. Half-splats use the Neutral theme by default. No code changes
 | `covers` | Structured identity cards with name, age, appearance, Cover Rating, notes, and per-cover Merits. Demon only. |
 | `quinpar-wheel` | Circular track for Quintessence and Paradox. Total capacity set by `max` (default 20, minimum 10). Quintessence fills clockwise from the top; Paradox counter-clockwise. Increasing Paradox decrements Quintessence to keep their sum ≤ `max`. A `− max +` spinner in the section header allows per-character capacity overrides; hidden on print. State: `sk_quintessence` and `sk_paradox` (integers), `quinpar_maxes` (object of per-character overrides). SVG prints as-is. |
 | `weapons` | Weapon cards with full weapon fields. Special renderer. |
-| `armor` | Armor cards with full armor fields, including per-location coverage checkboxes (Head, Torso, Arms, Legs). Equipped pieces contribute to the Armor row in Other Traits. Special renderer. |
+| `armor` | Armour cards with Defence, conversion, Structure, Availability and scope. Special renderer. |
 | `equipment` | Equipment cards with full equipment fields. Special renderer. |
 | `textarea` | Multi-line free text with markdown support. Shows rendered text by default; click to edit. |
 | `pool-list` | Simple list of named dice pools with integer values. Each row has a name input and a numeric value input. Used for Minor NPC dice pool sections. State: `[{name, value}]`. |
@@ -633,7 +629,7 @@ const ATTR_LABELS = { intelligence: 'Intelligence', wits: 'Wits', ... };
 
 To change a formula, edit the corresponding function. The `+5` in Speed is a hardcoded species factor. Replace it if your system uses a different base. The `athletics` key in Defense is the only skill key the app references directly. If you rename or remove the Athletics skill, update `calcBaseDefense` to match.
 
-`updateDerived()` calls all five functions and writes their results to STATE and the DOM. It also handles gear modifiers (armor defense penalty, weapon initiative modifier, speed penalty) via `calcGearMods()`. If your system doesn't use these modifiers, `calcGearMods()` can be simplified or removed.
+`updateDerived()` calculates the Mortal traits and displays applicable armour Defence and equipped weapon Initiative modifiers from `calcGearMods()`.
 
 ---
 
@@ -645,9 +641,9 @@ To change a formula, edit the corresponding function. The `+5` in Speed is a har
 const DAMAGE_CYCLE = { '': 'b', 'b': 'l', 'l': 'a', 'a': '' };
 ```
 
-The health track cycles through four states: empty, bashing (`b`), lethal (`l`), aggravated (`a`). `healthSVG()` renders each state as a different SVG mark. `renderHealthTrack()` counts damage boxes and derives the wound penalty.
+The health track cycles through four states: empty, bashing (`b`), lethal (`l`), aggravated (`a`). `healthSVG()` renders each state as a different SVG mark. `renderHealthTrack()` displays damage and uses `woundPenalty()` to find the penalty for the rightmost marked box.
 
-To change to a simpler damage model (e.g. a single damage type), replace `DAMAGE_CYCLE` with fewer states, update `healthSVG()` to return the appropriate SVG for each state, and simplify the wound penalty calculation in `renderHealthTrack()`. All changes are in `app.js`.
+To change to a simpler damage model (e.g. a single damage type), replace `DAMAGE_CYCLE` with fewer states, update `healthSVG()` to return the appropriate SVG for each state, and update `woundPenalty()` if your rules use different thresholds. All changes are in `app.js`.
 
 This damage model also appears in `copyText()`. Search for `health_track` there to update the text export as well.
 
@@ -729,13 +725,9 @@ The two character generation groups ("Mortal" and "Ephemeral Entity") are hardco
 
 ---
 
-#### Armor coverage locations
+#### Armour scope
 
-**Where:** All occurrences are in `app.js`. The string array `['head','torso','arms','legs']` appears in `calcGearMods()`, `patchState()`, `renderArmorList()`, `updateDerived()`, `updateEntityDerived()`, `renderGearCompact()`, and `copyText()`. Search for `'head','torso','arms','legs'` to find all occurrences.
-
-These four locations are hardcoded throughout the gear system. Changing them (e.g. adding a `neck` location or removing `arms`) requires updating every occurrence, as well as the coverage checkbox HTML inside `renderArmorList()`.
-
----
+`scope` is either `general` or `head`. The library editor and sheet expose this field, and `calcGearMods()` applies the unambiguous general Defence bonus. The sheet and Storyteller both use `armourStats()` to display individual effects.
 
 ### Summary table
 
@@ -751,5 +743,5 @@ These four locations are hardcoded throughout the gear system. Changing them (e.
 | App title and subtitle | Cosmetic | `index.html`: `<h1>`, `.app-sub`; `app.js`: `afterprint` handler |
 | Theme and watermark select options | Cosmetic | `style.css`: theme CSS block; `app.js`: `WATERMARK_ASSETS`; `index.html`: `<select>` options |
 | Generate bar buttons | Structural | `index.html`: `.gen-bar`; `app.js`: generation functions |
-| Armor coverage locations | Mechanical/Structural | `app.js`: search `'head','torso','arms','legs'` |
+| Armour scope and effects | Mechanical | `app.js`: `calcGearMods()`, `armourStats()` and `LIB_FIELD_SCHEMAS.armor` |
 

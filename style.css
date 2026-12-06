@@ -1327,11 +1327,6 @@ body.touch-device .st-mode-toggle-wrap{display:none}
 .st-pin-btn{font-size:.68rem;cursor:pointer;flex-shrink:0;margin-left:4px;color:var(--faint);user-select:none;transition:color .1s}
 .st-pin-btn:hover{color:var(--accent)}
 .st-pin-active{color:var(--accent)}
-.st-armor-coverage{display:flex;gap:10px;flex-wrap:wrap;font-family:sans-serif;font-size:.72rem;margin-top:3px}
-.st-armor-loc{color:var(--faint)}
-.st-armor-loc-lbl{font-size:.62rem;text-transform:uppercase;letter-spacing:.04em;margin-right:2px}
-.st-armor-loc-active{color:var(--text)}
-.st-armor-loc-active b{color:var(--accent)}
 .st-add-item{display:flex;align-items:center;gap:6px;padding:5px 7px;border:1px solid var(--border-light);border-radius:4px;font-family:sans-serif;font-size:.8rem;margin-bottom:5px;cursor:default}
 .st-add-item-body{flex:1;min-width:0}
 .st-add-item-name{font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2203,12 +2198,11 @@ body.touch-device .st-mode-toggle-wrap{display:none}
   color: var(--muted);
 }
 
-.merit-training-notes {
-  border-top: 1px solid var(--border);
-  padding-top: 6px;
-  display: grid;
-  gap: 4px;
-  font-size: 0.72rem;
+.equipped-armour {
+  border-bottom: 1px solid var(--border-light);
+  padding: 4px 0;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
 }
 
 .creation-allowance {

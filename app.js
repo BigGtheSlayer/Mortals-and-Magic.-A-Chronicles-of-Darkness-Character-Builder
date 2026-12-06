@@ -66,24 +66,10 @@ async function loadDB(){
     SEC_DEFAULTS[sd.key]=sd.default||false;SECTION_MAP[sd.key]=sd;
     if(sd.db_key&&!(sd.db_key in DB))DB[sd.db_key]=d[sd.db_key]||[];
   });
-  // ── Merge supplemental library — localStorage first, then FSS (FSS wins) ──
-  // Merge order: base data.json → localStorage supplement → FSS supplement.
-  // Later sources win on name conflict within the same db_key.
-  const _mergeSupp=(suppObj)=>{
-    Object.keys(suppObj).forEach(k=>{
-      if(Array.isArray(suppObj[k])&&suppObj[k].length){
-        if(!DB[k])DB[k]=[];
-        const suppNames=new Set(suppObj[k].map(e=>e.name));
-        DB[k]=DB[k].filter(e=>!suppNames.has(e.name));
-        DB[k]=[...DB[k],...suppObj[k]];
-      }
-    });
-  };
-  _mergeSupp(_getSupplementRaw());
-  // FSS supplement — read synchronously from the module-level handle if available.
-  // _fssReadSuppJson is async; we await it here since loadDB is already async.
-  const fssSuppRaw=await _fssReadSuppJson();
-  if(fssSuppRaw&&typeof fssSuppRaw==='object')_mergeSupp(fssSuppRaw);
+  // Merge order: base data, browser supplement, connected folder supplement.
+  _folderSupplement = _fssSuppHandle ? await _fssReadSuppJson() : {};
+  if(!_folderSupplement)showWarning('Could not read the connected supplemental.json. Showing the browser library.');
+  Object.assign(DB, mergeSupplementEntries(DB, _getSupplementRaw()));
   // Re-sort after merge (preserve_order lists are excluded)
   SECTION_DEFS.filter(s=>s.db_key&&!preserve.has(s.db_key)).forEach(s=>{
     if(Array.isArray(DB[s.db_key]))DB[s.db_key].sort((a,b)=>(a.name||'').toLowerCase().localeCompare((b.name||'').toLowerCase()));
@@ -841,21 +827,42 @@ function calcBaseInitiative(char){char=char||STATE;return getAttr('dexterity',ch
 function calcBaseSpeed(char){char=char||STATE;return getAttr('strength',char)+getAttr('dexterity',char)+(char.size||5);}
 function getHealthMax(char){char=char||STATE;return Math.max(1,calcBaseHealth(char)+((char.derivedOverrides||{}).health||0));}
 function getWpMax(char){char=char||STATE;return char.willpower_max_override!=null?char.willpower_max_override:calcBaseWillpower(char);}
-function calcGearMods(char){
-  char=char||STATE;
-  let defPenalty=0,initMod=0,speedPenalty=0;
-  const coverage={head:{g:0,b:0},torso:{g:0,b:0},arms:{g:0,b:0},legs:{g:0,b:0}};
-  (char.armor||[]).forEach(a=>{
-    if(!a.equipped)return;
-    defPenalty+=(a.defense_penalty||0);
-    speedPenalty+=(a.speed_penalty||0);
-    const cov=a.coverage||{};
-    ['head','torso','arms','legs'].forEach(loc=>{
-      if(cov[loc]){coverage[loc].g+=(a.armor_general||0);coverage[loc].b+=(a.armor_ballistic||0);}
-    });
-  });
-  (char.weapons||[]).forEach(w=>{if(w.equipped)initMod+=(w.initiative_mod||0);});
-  return{defPenalty,initMod,speedPenalty,coverage};
+function armourNumber(value){
+  if(value==null||String(value).trim()==='')return null;
+  const number=Number(value);
+  return Number.isInteger(number)&&number>=0?number:null;
+}
+function armourStructure(piece){
+  return armourNumber(piece.structure_current??piece.structure);
+}
+function armourStats(piece){
+  const defence=armourNumber(piece.defence_bonus);
+  const conversion=armourNumber(piece.lethal_to_bashing);
+  const structure=armourStructure(piece);
+  const maximum=armourNumber(piece.structure);
+  return [
+    defence==null?null:'Defence +'+defence,
+    conversion==null?null:conversion+' Lethal to Bashing',
+    piece.scope==='head'?'Head attacks only':null,
+    'Structure '+(structure??'—')+(maximum==null?'':' / '+maximum),
+    structure===0?'Ineffective':null,
+    'Availability '+(armourNumber(piece.availability)??'—')
+  ].filter(Boolean).join(' · ');
+}
+function calcGearMods(char=STATE){
+  const armour=(char.armor||[]).filter(piece=>piece.equipped);
+  const general=armour.filter(piece=>piece.scope!=='head'&&armourStructure(piece)>0);
+  const defenceBonus=general.length===1?(armourNumber(general[0].defence_bonus)||0):0;
+  const initMod=(char.weapons||[]).reduce((sum,w)=>sum+(w.equipped?(w.initiative_mod||0):0),0);
+  return {defenceBonus,initMod,armour,needsArmourRuling:general.length>1};
+}
+function renderEquippedArmour(id,gear){
+  const row=document.getElementById(id);
+  if(!row)return;
+  row.style.display=gear.armour.length?'':'none';
+  row.innerHTML=gear.armour.map(piece=>
+    `<div>${escH(piece.name)} · ${escH(armourStats(piece))}${piece.notes?' · '+escH(piece.notes):''}</div>`
+  ).join('')+(gear.needsArmourRuling?'<div>Apply the armour effects at the table.</div>':'');
 }
 
 function _uuid(){return'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:r&0x3|0x8).toString(16);});}
@@ -1588,12 +1595,7 @@ function patchState(){
   if(!STATE.resource_track_maxes||typeof STATE.resource_track_maxes!=='object')STATE.resource_track_maxes={};
   if(!STATE.sectionConfig)STATE.sectionConfig={};
   (STATE.weapons||[]).forEach(w=>{if(w.equipped===undefined)w.equipped=false;});
-  (STATE.armor||[]).forEach(a=>{
-    if(a.equipped===undefined)a.equipped=false;
-    if(a.speed_penalty===undefined)a.speed_penalty=0;
-    if(!a.coverage||typeof a.coverage!=='object')a.coverage={head:false,torso:false,arms:false,legs:false};
-    ['head','torso','arms','legs'].forEach(loc=>{if(a.coverage[loc]===undefined)a.coverage[loc]=false;});
-  });
+  (STATE.armor||[]).forEach(a=>{if(a.equipped===undefined)a.equipped=false;});
 }
 
 // ── Sheet rendering pipeline ──────────────────────────────────────────────────
@@ -1812,7 +1814,7 @@ function buildSectionHTML(sd){
       <div class="tracker-squares" id="wp-squares"></div>
     </div>
     <div class="derived-grid">
-      <div class="dr"><span class="dl">Defense</span>
+      <div class="dr"><span class="dl">Defence</span>
         <span style="display:flex;align-items:center;gap:4px">
           <span class="derived-spin-row"><button class="spin" onclick="adjDerived('defense',-1)">−</button><span id="d-defense" class="dv"></span><button class="spin" onclick="adjDerived('defense',1)">+</button></span>
           <span id="d-defense-calc" class="dv-calc" style="display:none"></span>
@@ -1827,18 +1829,9 @@ function buildSectionHTML(sd){
       <div class="dr"><span class="dl">Speed</span>
         <span style="display:flex;align-items:center;gap:4px">
           <span class="derived-spin-row"><button class="spin" onclick="adjDerived('speed',-1)">−</button><span id="d-speed" class="dv"></span><button class="spin" onclick="adjDerived('speed',1)">+</button></span>
-          <span id="d-speed-calc" class="dv-calc" style="display:none"></span>
         </span>
       </div>
-      <div id="d-coverage-row" style="display:none;grid-column:1/-1;padding:3px 0;border-bottom:1px solid var(--border-light)">
-        <div class="dl" style="margin-bottom:3px">Armor</div>
-        <div style="display:flex;gap:14px;font-family:sans-serif;font-size:.78rem;flex-wrap:wrap">
-          <span><span style="color:var(--muted);font-size:.68rem">Head </span><span id="d-cov-head" class="dv" title="General / Ballistic"></span></span>
-          <span><span style="color:var(--muted);font-size:.68rem">Torso </span><span id="d-cov-torso" class="dv" title="General / Ballistic"></span></span>
-          <span><span style="color:var(--muted);font-size:.68rem">Arms </span><span id="d-cov-arms" class="dv" title="General / Ballistic"></span></span>
-          <span><span style="color:var(--muted);font-size:.68rem">Legs </span><span id="d-cov-legs" class="dv" title="General / Ballistic"></span></span>
-        </div>
-      </div>
+      <div id="d-coverage-row" class="equipped-armour" style="display:none;grid-column:1/-1"></div>
     </div>
     <div style="text-align:right;margin-top:4px">
       <button class="sm" onclick="resetDerivedOverrides()" style="font-size:.62rem;color:var(--faint)">Reset to formula</button>
@@ -2309,15 +2302,7 @@ function buildSectionHTML(sd){
             <span class="derived-spin-row"><button class="spin" onclick="adjEntityDerived('entity_speed',-1)">−</button><span id="d-entity-speed" class="dv"></span><button class="spin" onclick="adjEntityDerived('entity_speed',1)">+</button></span>
           </span>
         </div>
-        <div id="d-entity-coverage-row" style="display:none;grid-column:1/-1;padding:3px 0;border-bottom:1px solid var(--border-light)">
-          <div class="dl" style="margin-bottom:3px">Armor</div>
-          <div style="display:flex;gap:14px;font-family:sans-serif;font-size:.78rem;flex-wrap:wrap">
-            <span><span style="color:var(--muted);font-size:.68rem">Head </span><span id="d-entity-cov-head" class="dv" title="General / Ballistic"></span></span>
-            <span><span style="color:var(--muted);font-size:.68rem">Torso </span><span id="d-entity-cov-torso" class="dv" title="General / Ballistic"></span></span>
-            <span><span style="color:var(--muted);font-size:.68rem">Arms </span><span id="d-entity-cov-arms" class="dv" title="General / Ballistic"></span></span>
-            <span><span style="color:var(--muted);font-size:.68rem">Legs </span><span id="d-entity-cov-legs" class="dv" title="General / Ballistic"></span></span>
-          </div>
-        </div>
+      <div id="d-entity-coverage-row" class="equipped-armour" style="display:none;grid-column:1/-1"></div>
       </div>
       <div style="text-align:right;margin-top:4px">
         <button class="sm" onclick="resetEntityDerivedOverrides()" style="font-size:.62rem;color:var(--faint)">Reset to formula</button>
@@ -2498,14 +2483,14 @@ function buildWeaponsHTML(hidden){
 }
 function buildArmorHTML(hidden){
   return `<div class="sec-block ${hidden}" id="secblock-armor">
-    <div class="sec">Armor</div>
+    <div class="sec">Armour</div>
     <div class="sec-collapsible-body"><div id="armorList"></div>
     <div class="add-row">
       <input id="armorSearch" placeholder="${ADD_ENTRY_PLACEHOLDER}" oninput="filterSelect('armorSearch','armorDrop',DB.armor)">
       <select id="armorDrop"><option disabled selected value="">— pick —</option></select>
       <button onclick="addArmor()">Add</button>
     </div>
-    <div class="hint">Tick Equipped to apply Defense, Speed penalties to derived traits.</div>
+    <div class="hint">Equip armour to show its effects. Apply Lethal-to-Bashing conversion when recording damage.</div>
     </div></div>`;
 }
 function buildEquipmentHTML(hidden){
@@ -2712,19 +2697,8 @@ function updateEntityDerived(){
   // Essence display
   const ecEl=document.getElementById('v-essence-current');if(ecEl)ecEl.textContent=STATE.entity_essence_current||0;
   const emEl=document.getElementById('v-essence-max');if(emEl)emEl.textContent=STATE.entity_essence_max||10;
-  // Coverage row — same calcGearMods() data as mortal, entity-namespaced DOM IDs
   const gm=calcGearMods();
-  const entityCovRowEl=document.getElementById('d-entity-coverage-row');
-  if(entityCovRowEl){
-    const anyEquipped=(STATE.armor||[]).some(a=>a.equipped);
-    entityCovRowEl.style.display=anyEquipped?'':'none';
-    if(anyEquipped){
-      ['head','torso','arms','legs'].forEach(loc=>{
-        const el=document.getElementById('d-entity-cov-'+loc);
-        if(el)el.textContent=`${gm.coverage[loc].g}/${gm.coverage[loc].b}`;
-      });
-    }
-  }
+  renderEquippedArmour('d-entity-coverage-row',gm);
   renderCorpusTracker();renderEntityWpTracker();
 }
 
@@ -3283,27 +3257,15 @@ function updateDerived(){
     el.title=hasOv?`Formula: ${base[k]}  Override: ${ov[k]>0?'+':''}${ov[k]}`:'';
   });
   const gm=calcGearMods();
-  const calcs={defense:STATE.defense+gm.defPenalty,initiative:STATE.initiative+gm.initMod,speed:STATE.speed+gm.speedPenalty};
-  ['defense','initiative','speed'].forEach(k=>{
-    const calcEl=document.getElementById('d-'+k+'-calc');if(!calcEl)return;
-    const mod=k==='defense'?gm.defPenalty:k==='initiative'?gm.initMod:gm.speedPenalty;
-    if(mod!==0){calcEl.style.display='';calcEl.textContent='→'+calcs[k];calcEl.title=`Base: ${STATE[k]}  Gear: ${mod>=0?'+':''}${mod}  Total: ${calcs[k]}`;}
-    else calcEl.style.display='none';
-  });
-  // Coverage row — per-location armor totals; hidden when nothing is equipped
-  const covRowEl=document.getElementById('d-coverage-row');
-  if(covRowEl){
-    const anyEquipped=(STATE.armor||[]).some(a=>a.equipped);
-    covRowEl.style.display=anyEquipped?'':'none';
-    if(anyEquipped){
-      const locs=['head','torso','arms','legs'];
-      const labels={head:'Head',torso:'Torso',arms:'Arms',legs:'Legs'};
-      locs.forEach(loc=>{
-        const el=document.getElementById('d-cov-'+loc);
-        if(el)el.textContent=`${gm.coverage[loc].g}/${gm.coverage[loc].b}`;
-      });
-    }
+  for(const [key,modifier] of [['defense',gm.defenceBonus],['initiative',gm.initMod]]){
+    const el=document.getElementById('d-'+key+'-calc');
+    if(!el)continue;
+    el.style.display=modifier?'':'none';
+    el.textContent=modifier?'→'+(STATE[key]+modifier):'';
+    el.title=key==='defense'?'With equipped armour':'With equipped weapons';
   }
+  renderEquippedArmour('d-coverage-row',gm);
+  if(document.getElementById('d-entity-coverage-row'))renderEquippedArmour('d-entity-coverage-row',gm);
   syncHealthTrackLength();renderHealthTrack();renderWpTracker();
   SECTION_DEFS.filter(s=>s.type==='forms-block').forEach(s=>{
     if(secVisible(s.key))renderFormsBlock(s);
@@ -3336,7 +3298,7 @@ function renderHealthTrack(){
   if(!el)return;
   if(mlbl)mlbl.textContent=max;
   if(lbl)lbl.textContent=`(${max-dmgCount} undamaged)`;
-  let wp=0;for(let o=0;o<Math.min(3,max);o++){if(track[max-1-o]&&track[max-1-o]!=='')wp++;}
+  const wp=woundPenalty(track,max);
   if(wlbl){if(wp>0){wlbl.textContent=`−${wp} wound`;wlbl.style.display='';}else wlbl.style.display='none';}
   el.innerHTML=track.map((state,i)=>`<div class="hbox" onclick="cycleHealth(${i})" title="Click to cycle: empty → bashing → lethal → aggravated → empty">${healthSVG(state)}</div>`).join('');
 }
@@ -4769,46 +4731,6 @@ function decorateMeritSubject(card,m,index){
     container.append(status);
   }
 
-  if(m.name==='Professional Training'&&m.subject?.asset1){
-    const notes=document.createElement('div');
-
-    notes.className='merit-training-notes';
-
-    const assets=[
-      m.subject.asset1,
-      m.subject.asset2,
-      ...(m.rating>=3?[m.subject.asset3]:[])
-    ].map(sk=>SKILL_LABELS[sk]||sk);
-
-    const lines=[
-      'Asset Skills: '+assets.join(', ')
-    ];
-
-    if(m.rating>=2){
-      lines.push('Gain +1 die on Asset Skill rolls.');
-    }
-
-    if(m.rating>=4){
-      lines.push(
-        'Gain one Beat when subsequently purchasing an Asset Skill dot.'
-      );
-    }
-
-    if(m.rating>=5){
-      lines.push(
-      'Once per scene, treat an Asset Skill roll as a free Rote Action.'
-      );
-    }
-
-    lines.forEach(text=>{
-      const line=document.createElement('div');
-      line.textContent=text;
-      notes.append(line);
-    });
-
-    container.append(notes);
-  }
-
   body.prepend(container);
 
   if(typeof updateSelectedMeritPrerequisites==='function'){
@@ -5707,7 +5629,11 @@ function decorateMeritCards(){
         }
 
       const name=card.querySelector('.item-name');
-      if(name)name.readOnly=true;
+      if(name){
+        name.readOnly=true;
+        const subject=meritSelectionSchema(m)?.repeat?meritSubjectLabel(m):'';
+        if(subject){name.value=m.name+' — '+subject;name.title=name.value;}
+      }
     }
 
     if(typeof decorateMeritSubject==='function'){
@@ -7249,14 +7175,18 @@ function renderMeritCompendium(){
 
 // ── End Merit Compendium ───────────────────────────────
 
+function weaponDamageStats(weapon){
+  const bonus=armourNumber(weapon.attack_dice_bonus);
+  return `Dmg +${Number(weapon.damage)||0}${bonus?' | Attack dice +'+bonus:''}`;
+}
 function renderWeaponList(){
   const el=document.getElementById('weaponList');if(!el)return;
   el.innerHTML=(STATE.weapons||[]).map((w,i)=>{
     const isRanged=(w.weapon_type||'melee')==='ranged';
     const availDots=[1,2,3,4,5].map(d=>`<span class="dot${(w.availability||0)>=d?' filled':''}" onclick="setAvailability('weapons',${i},${d},renderWeaponList)"></span>`).join('');
-    const summary=isRanged?`Dmg +${w.damage||0} | Rng ${w.ranges||'—'} | Clip ${w.clip||0} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0} | Sz ${w.size||0}`:`Dmg +${w.damage||0} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0} | Sz ${w.size||0}`;
+    const summary=isRanged?`${weaponDamageStats(w)} | Rng ${w.ranges||'—'} | Clip ${w.clip||0} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0} | Sz ${w.size||0}`:`${weaponDamageStats(w)} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0} | Sz ${w.size||0}`;
     const equippedChk=`<label class="equip-chk-wrap" onclick="event.stopPropagation()"><input type="checkbox" ${w.equipped?'checked':''} onchange="STATE.weapons[${i}].equipped=this.checked;updateDerived()"> Equipped</label>`;
-    const sharedFields=`<div class="field-wrap"><span class="field-lbl">Damage</span><input class="field-inp" type="number" value="${w.damage||0}" onchange="STATE.weapons[${i}].damage=+this.value"></div><div class="field-wrap"><span class="field-lbl">Initiative mod</span><input class="field-inp" type="number" value="${w.initiative_mod||0}" onchange="STATE.weapons[${i}].initiative_mod=+this.value;updateDerived()"></div><div class="field-wrap"><span class="field-lbl">Strength req</span><input class="field-inp" type="number" value="${w.strength_req||0}" onchange="STATE.weapons[${i}].strength_req=+this.value"></div><div class="field-wrap"><span class="field-lbl">Size</span><input class="field-inp" type="number" value="${w.size||0}" onchange="STATE.weapons[${i}].size=+this.value"></div><div class="field-wrap"><span class="field-lbl">Availability</span><div class="dot-row">${availDots}</div></div>`;
+    const sharedFields=`<div class="field-wrap"><span class="field-lbl">Damage</span><input class="field-inp" type="number" value="${w.damage||0}" onchange="STATE.weapons[${i}].damage=+this.value"></div><label class="field-wrap"><span class="field-lbl">Attack dice bonus</span><input class="field-inp" type="number" min="0" step="1" value="${armourNumber(w.attack_dice_bonus)??''}" onchange="STATE.weapons[${i}].attack_dice_bonus=armourNumber(this.value);renderWeaponList()"></label><div class="field-wrap"><span class="field-lbl">Initiative mod</span><input class="field-inp" type="number" value="${w.initiative_mod||0}" onchange="STATE.weapons[${i}].initiative_mod=+this.value;updateDerived()"></div><div class="field-wrap"><span class="field-lbl">Strength req</span><input class="field-inp" type="number" value="${w.strength_req||0}" onchange="STATE.weapons[${i}].strength_req=+this.value"></div><div class="field-wrap"><span class="field-lbl">Size</span><input class="field-inp" type="number" value="${w.size||0}" onchange="STATE.weapons[${i}].size=+this.value"></div><div class="field-wrap"><span class="field-lbl">Availability</span><div class="dot-row">${availDots}</div></div>`;
     const rangedFields=isRanged?`<div class="field-wrap"><span class="field-lbl">Ranges (S/M/L)</span><input class="field-inp" type="text" value="${escH(w.ranges||'')}" placeholder="e.g. 20/40/80" onchange="STATE.weapons[${i}].ranges=this.value"></div><div class="field-wrap"><span class="field-lbl">Clip</span><input class="field-inp" type="number" value="${w.clip||0}" onchange="STATE.weapons[${i}].clip=+this.value"></div>`:'';
     const notesField=`<div class="field-wrap" style="grid-column:1/-1"><span class="field-lbl">Notes</span>${descField(`STATE.weapons[${i}].notes=this.value`,w.notes||'')}</div>`;
     return `<div class="item-card open"><div class="item-hd" onclick="toggleCard(this)">
@@ -7286,7 +7216,7 @@ function addArmor(){
   const val=(drop.value&&drop.value!=='')?drop.value:search.value.trim();if(!val)return;
   if(!STATE.armor)STATE.armor=[];
   const found=DB.armor.find(a=>a.name===val);
-  STATE.armor.push(found?{...found,equipped:false,speed_penalty:found.speed_penalty||0,coverage:found.coverage||{head:false,torso:false,arms:false,legs:false}}:{name:val,armor_general:0,armor_ballistic:0,defense_penalty:0,speed_penalty:0,strength_req:0,availability:0,notes:'',equipped:false,coverage:{head:false,torso:false,arms:false,legs:false}});
+  STATE.armor.push(found?{...found,equipped:false}:{name:val,structure:0,scope:'general',notes:'',equipped:false});
   renderArmorList();drop.selectedIndex=0;search.value='';refillSelect('armorDrop',DB.armor);
 }
 function addEquip(){
@@ -7299,31 +7229,49 @@ function addEquip(){
 }
 
 
+function setArmourField(index,key,value){
+  const piece=STATE.armor[index];
+  if(key==='scope')piece.scope=value==='head'?'head':'general';
+  else piece[key]=armourNumber(value);
+  if(key==='structure'||key==='structure_current'){
+    const current=armourStructure(piece), max=armourNumber(piece.structure);
+    if(current!=null&&max!=null&&current>max)piece.structure_current=max;
+  }
+  renderArmorList();
+  updateDerived();
+}
+
 function renderArmorList(){
   const el=document.getElementById('armorList');if(!el)return;
   el.innerHTML=(STATE.armor||[]).map((a,i)=>{
-    const availDots=[1,2,3,4,5].map(d=>`<span class="dot${(a.availability||0)>=d?' filled':''}" onclick="setAvailability('armor',${i},${d},renderArmorList)"></span>`).join('');
-    const equippedChk=`<label class="equip-chk-wrap" onclick="event.stopPropagation()"><input type="checkbox" ${a.equipped?'checked':''} onchange="STATE.armor[${i}].equipped=this.checked;updateDerived()"> Equipped</label>`;
-    const summary=`Armor ${a.armor_general||0}/${a.armor_ballistic||0} | Def ${a.defense_penalty>=0?'+':''}${a.defense_penalty||0} | Spd ${a.speed_penalty>=0?'+':''}${a.speed_penalty||0} | Str ${a.strength_req||0}`;
+    const fields=[
+      ['defence_bonus','Defence bonus',armourNumber(a.defence_bonus)],
+      ['lethal_to_bashing','Lethal to Bashing',armourNumber(a.lethal_to_bashing)],
+      ['structure','Maximum Structure',armourNumber(a.structure)],
+      ['structure_current','Current Structure',armourStructure(a)],
+      ['availability','Availability',armourNumber(a.availability)]
+    ].map(([key,label,value])=>`<label class="field-wrap"><span class="field-lbl">${label}</span>
+      <input class="field-inp" type="number" min="0" step="1" value="${value??''}"
+        onchange="setArmourField(${i},'${key}',this.value)"></label>`).join('');
     return `<div class="item-card open"><div class="item-hd" onclick="toggleCard(this)">
       <span class="item-toggle">&#9654;</span>
-      <input class="item-name" value="${escH(a.name)}" placeholder="Armor name" onclick="event.stopPropagation()" onchange="STATE.armor[${i}].name=this.value">
-      <span class="item-key-stat">${summary}</span>${equippedChk}
+      <input class="item-name" value="${escH(a.name)}" placeholder="Armour name" onclick="event.stopPropagation()" onchange="STATE.armor[${i}].name=this.value;updateDerived()">
+      <span class="item-key-stat">${escH(armourStats(a))}</span>
+      <label class="equip-chk-wrap" onclick="event.stopPropagation()"><input type="checkbox" ${a.equipped?'checked':''}
+        onchange="STATE.armor[${i}].equipped=this.checked;updateDerived()"> Equipped</label>
       ${_libSyncBtn('armor',a,'armor',i)}
       <button class="sm danger" onclick="event.stopPropagation();removeStruct('armor',${i},renderArmorList)">Remove</button>
       </div><div class="item-body"><div class="struct-fields" style="grid-template-columns:repeat(3,1fr)">
-        <div class="field-wrap"><span class="field-lbl">Armor (general)</span><input class="field-inp" type="number" value="${a.armor_general||0}" onchange="STATE.armor[${i}].armor_general=+this.value"></div>
-        <div class="field-wrap"><span class="field-lbl">Armor (ballistic)</span><input class="field-inp" type="number" value="${a.armor_ballistic||0}" onchange="STATE.armor[${i}].armor_ballistic=+this.value"></div>
-        <div class="field-wrap"><span class="field-lbl">Defense penalty</span><input class="field-inp" type="number" value="${a.defense_penalty||0}" onchange="STATE.armor[${i}].defense_penalty=+this.value;updateDerived()"></div>
-        <div class="field-wrap"><span class="field-lbl">Speed penalty</span><input class="field-inp" type="number" value="${a.speed_penalty||0}" onchange="STATE.armor[${i}].speed_penalty=+this.value;updateDerived()"></div>
-        <div class="field-wrap"><span class="field-lbl">Strength req</span><input class="field-inp" type="number" value="${a.strength_req||0}" onchange="STATE.armor[${i}].strength_req=+this.value"></div>
-        <div class="field-wrap"><span class="field-lbl">Availability</span><div class="dot-row">${availDots}</div></div>
-        <div class="field-wrap" style="grid-column:1/-1"><span class="field-lbl">Coverage</span>
-          <div style="display:flex;gap:14px;margin-top:3px;flex-wrap:wrap">
-            ${['head','torso','arms','legs'].map(loc=>`<label class="equip-chk-wrap"><input type="checkbox" ${(a.coverage&&a.coverage[loc])?'checked':''} onchange="STATE.armor[${i}].coverage['${loc}']=this.checked;updateDerived()"> ${loc[0].toUpperCase()+loc.slice(1)}</label>`).join('')}
-          </div>
+        ${fields}
+        <label class="field-wrap"><span class="field-lbl">Applies to</span>
+          <select class="field-inp" onchange="setArmourField(${i},'scope',this.value)">
+            <option value="general">General</option>
+            <option value="head" ${a.scope==='head'?'selected':''}>Head attacks only</option>
+          </select>
+        </label>
+        <div class="field-wrap" style="grid-column:1/-1"><span class="field-lbl">Notes</span>
+          ${descField(`STATE.armor[${i}].notes=this.value;updateDerived()`,a.notes||'')}
         </div>
-        <div class="field-wrap" style="grid-column:1/-1"><span class="field-lbl">Notes</span>${descField(`STATE.armor[${i}].notes=this.value`,a.notes||'')}</div>
       </div></div></div>`;
   }).join('');
 }
@@ -7429,7 +7377,7 @@ const ST_HELP_SECTIONS=[
   },
   {
     title:'Initiative tracker',
-    content:`Click **Init** in the Storyteller Mode toolbar to open the Initiative Tracker.\n\nAll characters in the scene appear in the tracker, ordered by Initiative value (highest first). Use **Roll All** to roll Initiative for any unrolled characters at once, or set values manually by clicking the Initiative number on any entry.\n\nClick a character's row to mark them as **acted** for the current round. Once everyone has acted, click **Next Round** to advance the round counter and reset all acted markers.\n\nFor minor NPCs not in the main scene, use **+ Add entry** to create ad-hoc tracker entries with a name and Initiative value.\n\nThe tracker state — rolls, round count, acted markers — persists across scene reloads.`
+    content:`Click **Init** in the Storyteller Mode toolbar to open the Initiative Tracker.\n\nAll characters in the scene appear in the tracker, ordered by Initiative value (highest first). Enter each character's final Initiative total from the table, including exploding tens and applicable modifiers.\n\nClick a character's row to mark them as **acted** for the current round. Once everyone has acted, click **Next Round** to advance the round counter and reset all acted markers.\n\nFor minor NPCs not in the main scene, use **+ Add entry** to create ad-hoc tracker entries with a name and Initiative value.\n\nThe tracker saves Initiative totals, the round count and acted markers.`
   },
   {
     title:'Equipping items and pinning sections',
@@ -7513,11 +7461,10 @@ function stRenderInitTracker(){
     const cfg=src.sectionConfig||{};
     const isEntity=SECTION_DEFS.some(sd=>sd.type==='derived-traits-entity'&&cfg[sd.key]!==false);
     const d=_stCalcInstanceDerived(inst,src,isEntity);
-    const base=d.initiative; // fully modified: includes equipped weapon init mods via calcGearMods
-    const roll=inst.init_roll||0;
-    const total=roll?base+roll:null;
+    const base=d.initiative;
+    const total=inst.init_total??(inst.init_roll?base+inst.init_roll:null);
     const displayName=inst.display_name||src.name||'Unknown';
-    return{type:'inst',iid:inst.id,name:displayName,base,roll,total,acted:!!inst.init_acted};
+    return{type:'inst',iid:inst.id,name:displayName,base,total,acted:!!inst.init_acted};
   }).filter(Boolean);
 
   const adhocEntries=adhoc.map(a=>({
@@ -7542,24 +7489,18 @@ function stRenderInitTracker(){
 
   listEl.innerHTML=all.map((entry,rank)=>{
     const actedClass=entry.acted?'acted':'';
-    const totalClass=entry.total===null?'unrolled':'';
-    const totalDisplay=entry.total!==null?entry.total:'—';
     const rankDisplay=entry.total!==null?`${rank+1}.`:'';
 
     if(entry.type==='inst'){
-      const rollVal=entry.roll||'';
       return `<div class="st-init-row ${actedClass}" id="stInitRow-${entry.iid}">
         <span class="st-init-rank">${rankDisplay}</span>
         <input type="checkbox" class="st-init-acted-chk" ${entry.acted?'checked':''} title="Acted this round"
           onchange="stInitSetActed('inst','${entry.iid}',this.checked)">
         <span class="st-init-name" title="${escH(entry.name)}">${escH(entry.name)}</span>
-        <span class="st-init-base" title="Modified Initiative">${entry.base}</span>
-        <span class="st-init-plus">+</span>
-        <input type="number" class="st-init-roll-inp" min="1" max="10" value="${rollVal}" placeholder="d10"
-          title="d10 roll"
-          onchange="stInitSetRoll('${entry.iid}',this.value)"
-          oninput="stInitSetRoll('${entry.iid}',this.value)">
-        <span class="st-init-total ${totalClass}">${totalDisplay}</span>
+        <span class="st-init-base" title="Initiative modifier">${entry.base}</span>
+        <input type="number" class="st-init-roll-inp" step="1" value="${entry.total??''}" placeholder="Total"
+          aria-label="Final Initiative for ${escH(entry.name)}"
+          onchange="stInitSetRoll('${entry.iid}',this.value)">
         <span style="min-width:14px"></span>
       </div>`;
     } else {
@@ -7579,8 +7520,9 @@ function stRenderInitTracker(){
 }
 
 function stInitSetRoll(iid,val){
-  const n=Math.max(1,Math.min(10,parseInt(val,10)||0));
-  _stMutate(iid,inst=>{inst.init_roll=n||0;});
+  const n=String(val).trim()===''?null:Number(val);
+  if(n!==null&&!Number.isSafeInteger(n)){stRenderInitTracker();return;}
+  _stMutate(iid,inst=>{inst.init_total=n;delete inst.init_roll;});
   stRenderInitTracker();
 }
 
@@ -7596,15 +7538,6 @@ function stInitSetActed(type,id,checked){
   stRenderInitTracker();
 }
 
-function stInitRollAll(){
-  const scene=_stGetScene();
-  scene.forEach(inst=>{
-    if(!inst.init_roll){
-      _stMutate(inst.id,i=>{i.init_roll=Math.ceil(Math.random()*10);});
-    }
-  });
-  stRenderInitTracker();
-}
 
 function stInitNewRound(){
   const s=_stInitState();
@@ -7630,7 +7563,7 @@ function stInitAdjRound(delta){
 function stInitReset(){
   // Clear rolls and acted on all instances
   _stGetScene().forEach(inst=>{
-    _stMutate(inst.id,i=>{i.init_roll=0;i.init_acted=false;});
+    _stMutate(inst.id,i=>{delete i.init_total;delete i.init_roll;i.init_acted=false;});
   });
   // Clear ad-hoc
   _stSaveInitAdhoc([]);
@@ -7799,6 +7732,15 @@ function initTaResize(e,handle){
 // and all visible list sections. Entity sheets get corpus/essence instead of
 // health/willpower. Note: entity-specific sections (Numina, Manifestations,
 // etc.) are not yet included — see PROJECT_INSTRUCTIONS "Entity-aware copyText".
+function meritOutputName(merit){
+  return merit.grantSource?merit.name+' (Training)':merit.name;
+}
+function meritSelectionText(merit){
+  return meritSelectionFields(merit,Number(merit.rating)||1).flatMap(([key,label,type])=>{
+    const value=meritSelectionValue(type,merit.subject?.[key]);
+    return value?[label+': '+value]:[];
+  });
+}
 function copyText(){
   const a=k=>getAttr(k),sk=k=>getSkill(k),gm=calcGearMods();
   const attrStr=Object.entries(ATTRIBUTES).map(([cat,attrs])=>
@@ -7856,15 +7798,20 @@ function copyText(){
   })():'';
   // Entity attributes block
   const entityAttrStr=showEntityAttrs?`\nATTRIBUTES (ENTITY)\n  Power: ${getEntityAttrVal('power')} | Finesse: ${getEntityAttrVal('finesse')} | Resistance: ${getEntityAttrVal('resistance')}`:'';
-  const txt=(`=====================================\n${STATE.name||'Unnamed'}\n${hdrStr}\n${beatsStr}\n=====================================`
+  const riskStr=secVisible('risk')?`\nRisk: ${STATE.risk||0}/5`:'';
+  const txt=(`=====================================\n${STATE.name||'Unnamed'}\n${hdrStr}\n${beatsStr}${riskStr}\n=====================================`
     +(showMortalAttrs?`\n\nATTRIBUTES\n${attrStr}`:'')
     +(entityAttrStr)
     +(showMortalSkills?`\n\nSKILLS\n${skillStr||'  None'}`:'')
-    +(showMortalDerived?`\n\nDERIVED TRAITS\n  Health: ${healthStr}\n  Willpower: ${getWpMax()} (${getWpMax()-(STATE.willpower_spent||0)} remaining)\n  Defense: ${STATE.defense||0}${gm.defPenalty?` (→${STATE.defense+gm.defPenalty} with gear)`:''}\n  Initiative: ${STATE.initiative||0}${gm.initMod?` (→${STATE.initiative+gm.initMod} with gear)`:''}\n  Speed: ${STATE.speed||0}${gm.speedPenalty?` (→${STATE.speed+gm.speedPenalty} with gear)`:''}\n  Size: ${STATE.size||5}${moralityStr}${(STATE.armor||[]).some(a=>a.equipped)?(()=>{const locs=["head","torso","arms","legs"];const covStr=locs.map(loc=>{const c=gm.coverage[loc];return loc[0].toUpperCase()+loc.slice(1)+" "+c.g+"/"+c.b;}).join(" | ");return "\\n  Armor: "+covStr;})():''}`:'')
+    +(showMortalDerived?`\n\nDERIVED TRAITS\n  Health: ${healthStr}\n  Willpower: ${getWpMax()} (${getWpMax()-(STATE.willpower_spent||0)} remaining)\n  Defence: ${STATE.defense||0}${gm.defenceBonus?` (→${STATE.defense+gm.defenceBonus} with armour)`:''}\n  Initiative: ${STATE.initiative||0}${gm.initMod?` (→${STATE.initiative+gm.initMod} with gear)`:''}\n  Speed: ${STATE.speed||0}\n  Size: ${STATE.size||5}${moralityStr}`:'')
     +(entityDerivedStr)
-    +(showMerits?`\n\nMERITS\n${(STATE.merits||[]).map(m=>`  ${m.name} ${'●'.repeat(m.rating||0)||'(unrated)'}${m.desc?': '+m.desc:''}`).join('\n')||'  None'}`:'')
-    +(showWeapons?`\n\nWEAPONS\n${(STATE.weapons||[]).map(w=>w.weapon_type==='ranged'?`  ${w.name}${w.equipped?' [Equipped]':''}\n    Dmg +${w.damage||0} | Ranges: ${w.ranges||'—'} | Clip: ${w.clip||0} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0} | Sz ${w.size||0}`:`  ${w.name}${w.equipped?' [Equipped]':''}\n    Dmg +${w.damage||0} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0} | Sz ${w.size||0}`).join('\n')||'  None'}`:'')
-    +(showArmor?`\n\nARMOR\n${(STATE.armor||[]).map(a=>`  ${a.name}${a.equipped?' [Equipped]':''}\n    Armor ${a.armor_general||0}/${a.armor_ballistic||0} | Defense ${a.defense_penalty>=0?'+':''}${a.defense_penalty||0} | Speed ${a.speed_penalty>=0?'+':''}${a.speed_penalty||0}`).join('\n')||'  None'}`:'')
+    +(showMerits?`\n\nMERITS\n${(STATE.merits||[]).map(m=>{
+      const summary=`  ${meritOutputName(m)} ${'●'.repeat(m.rating||0)||'(unrated)'}`;
+      const details=[...meritSelectionText(m),m.desc].filter(Boolean);
+      return [summary,...details.map(value=>'    '+value)].join('\n');
+    }).join('\n')||'  None'}`:'')
+    +(showWeapons?`\n\nWEAPONS\n${(STATE.weapons||[]).map(w=>w.weapon_type==='ranged'?`  ${w.name}${w.equipped?' [Equipped]':''}\n    ${weaponDamageStats(w)} | Ranges: ${w.ranges||'—'} | Clip: ${w.clip||0} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0} | Sz ${w.size||0}`:`  ${w.name}${w.equipped?' [Equipped]':''}\n    ${weaponDamageStats(w)} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0} | Sz ${w.size||0}`).join('\n')||'  None'}`:'')
+    +(showArmor?`\n\nARMOUR\n${(STATE.armor||[]).map(a=>`  ${a.name}${a.equipped?' [Equipped]':''}\n    ${armourStats(a)}${a.notes?'\n    '+a.notes:''}`).join('\n')||'  None'}`:'')
     +(showEquip?`\n\nEQUIPMENT\n${(STATE.equipment||[]).map(e=>`  ${e.name}\n    Dice Bonus +${e.dice_bonus||0} | Durability ${e.durability||0} | Size ${e.size||0} | Structure ${e.structure||0}${e.desc?'\n    '+e.desc:''}`).join('\n')||'  None'}`:'')
     +(listStr?'\n\n'+listStr:'')
     +(STATE.notes?'\n\nNOTES\n  '+STATE.notes:'')
@@ -8028,86 +7975,69 @@ function lsGetIndex(){
   try{const s=localStorage.getItem(LS_INDEX);return s?JSON.parse(s):[];}catch(e){return[];}
 }
 
+const pendingCharacterSaves = new Map();
+let characterWriteQueue = Promise.resolve();
+let _autoSaveWarnActive=false;
+
+function persistCharacter(state, manual){
+  const snapshot = JSON.parse(JSON.stringify(state));
+  const handle = _fssCharsHandle;
+  const write = characterWriteQueue.then(async()=>{
+    const folderSaved = handle ? await _fssWriteChar(snapshot, handle) : false;
+    try{
+      localStorage.setItem(LS_PREFIX+snapshot.id,JSON.stringify(snapshot));
+      const idx=lsGetIndex();
+      const existing=idx.findIndex(s=>s.id===snapshot.id);
+      const previous=idx[existing];
+      const entry={
+        id:snapshot.id,name:snapshot.name||'Unnamed',theme:snapshot.theme||'neutral',
+        tags:previous?.tags||[],last_modified:Date.now(),folder:previous?previous.folder||null:snapshot.folder||null
+      };
+      if(existing>=0)idx[existing]=entry;else idx.push(entry);
+      if(manual)idx.sort((a,b)=>a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+      lsSaveIndex(idx);
+      _autoSaveWarnActive=false;
+      if(handle&&!folderSaved)showStatus('Saved to this browser. The folder save failed.',4000);
+      else if(manual)showStatus('Saved.');
+    }catch(e){
+      const message=folderSaved
+        ? 'Saved to folder. Browser backup failed.'
+        : _isQuotaError(e)?LS_STORAGE_FULL_MSG:'Save failed — unexpected error.';
+      if(manual||!_autoSaveWarnActive)showStatus(message,4000);
+      _autoSaveWarnActive=true;
+    }
+  });
+  characterWriteQueue=write.catch(()=>{showStatus('Save failed — unexpected error.',4000);});
+  return characterWriteQueue;
+}
+
+function takePendingSave(id){
+  const pending=pendingCharacterSaves.get(id);
+  if(pending){
+    clearTimeout(pending.timer);
+    pendingCharacterSaves.delete(id);
+  }
+  return pending;
+}
+
 async function saveCharacter(){
   if(!STATE.name&&!STATE.id){showStatus('Nothing to save — load or create a sheet first.');return;}
   if(!STATE.id)STATE.id=_uuid();
   currentSaveId=STATE.id;
-
-  // ── Dual write: FSS folder first, localStorage second ────────────────────
-  let fssSaved=false;
-  let lsSaved=false;
-
-  if(_fssCharsHandle){
-    fssSaved=await _fssWriteChar(STATE);
-    if(!fssSaved)showStatus('Folder save failed — saving to browser only. Check your folder connection.',4000);
-  }
-
-  try{
-    localStorage.setItem(LS_PREFIX+STATE.id,JSON.stringify(STATE));
-    lsSaved=true;
-    _autoSaveWarnActive=false;
-    const idx=lsGetIndex();
-    const existing=idx.findIndex(s=>s.id===STATE.id);
-    const entry={id:STATE.id,name:STATE.name||'Unnamed',theme:STATE.theme||'neutral',tags:existing>=0?(idx[existing].tags||[]):[],last_modified:Date.now(),folder:existing>=0?(idx[existing].folder||null):(STATE.folder||null)};
-    if(existing>=0)idx[existing]=entry;else idx.push(entry);
-    idx.sort((a,b)=>(a.name||'').toLowerCase().localeCompare((b.name||'').toLowerCase()));
-    lsSaveIndex(idx);
-    if(fssSaved){
-      showStatus('Saved.');
-    }else if(!_fssCharsHandle){
-      showStatus('Saved.');
-    }
-  }catch(e){
-    if(_isQuotaError(e)){
-      if(fssSaved){
-        showStatus('Saved to folder. Browser storage is full — browser backup unavailable.',4000);
-      }else{
-        showStatus(LS_STORAGE_FULL_MSG,4000);
-      }
-    }else{
-      if(!fssSaved)showStatus('Save failed — unexpected error.');
-      else showStatus('Saved to folder. Browser save failed — unexpected error.',4000);
-    }
-  }
+  takePendingSave(STATE.id);
+  await persistCharacter(STATE,true);
   loadSaves();
 }
 
-// autoSave — debounced silent save. Only fires for sheets that already have a
-// currentSaveId (i.e. have been manually saved at least once). New unsaved
-// sheets are never auto-saved. Waits 1.5s after the last change before writing
-// so rapid edits (typing, clicking dots) are batched into a single write.
-// _autoSaveWarnActive prevents repeated storage-full toasts while the quota
-// remains exceeded; cleared on any successful save.
-let _autoSaveTimer=null;
-let _autoSaveWarnActive=false;
 function autoSave(){
   if(!currentSaveId||!STATE.id)return;
-  clearTimeout(_autoSaveTimer);
-  _autoSaveTimer=setTimeout(async()=>{
-    // FSS write first if connected
-    if(_fssCharsHandle)await _fssWriteChar(STATE);
-    // localStorage write as fallback
-    try{
-      localStorage.setItem(LS_PREFIX+STATE.id,JSON.stringify(STATE));
-      _autoSaveWarnActive=false;
-      const idx=lsGetIndex();
-      const existing=idx.findIndex(s=>s.id===STATE.id);
-      const entry={id:STATE.id,name:STATE.name||'Unnamed',theme:STATE.theme||'neutral',tags:existing>=0?(idx[existing].tags||[]):[],last_modified:Date.now(),folder:existing>=0?(idx[existing].folder||null):(STATE.folder||null)};
-      if(existing>=0)idx[existing]=entry;
-      lsSaveIndex(idx);
-    }catch(e){
-      if(_isQuotaError(e)){
-        if(_fssCharsHandle){
-          // LS full but FSS is saving — warn once, non-blocking
-          if(!_autoSaveWarnActive){_autoSaveWarnActive=true;showStatus('Browser storage is full — saving to folder only.',4000);}
-        }else{
-          if(!_autoSaveWarnActive){_autoSaveWarnActive=true;showStatus(LS_STORAGE_FULL_MSG,4000);}
-        }
-      }else{
-        showStatus('Auto-save failed — unexpected error.');
-      }
-    }
+  const state=JSON.parse(JSON.stringify(STATE));
+  takePendingSave(state.id);
+  const timer=setTimeout(()=>{
+    takePendingSave(state.id);
+    return persistCharacter(state,false);
   },1500);
+  pendingCharacterSaves.set(state.id,{state,timer});
 }
 // _buildSaveItemHTML — renders a single character save-item row.
 // context: 'sidebar' (default) — full controls (tag editing, folder-move select).
@@ -8167,6 +8097,7 @@ async function loadSaves(){
       rawList.sort((a,b)=>(a.name||'').toLowerCase().localeCompare((b.name||'').toLowerCase()));
     }
   }
+  if(_stModeActive){stRenderPanel();stRenderAddToScene();stRenderInitTracker();}
   const folders=lsGetFolders();
   const f=_saveListFilter;
   const list=f?rawList.filter(s=>{
@@ -8333,6 +8264,9 @@ function _showTagInput(id,btn){
 }
 async function loadCharacter(id){
   try{
+    const pending=takePendingSave(id);
+    if(pending)await persistCharacter(pending.state,false);
+    else await characterWriteQueue;
     let state=null;
     // FSS folder takes priority if connected
     if(_fssCharsHandle)state=await _fssReadChar(id);
@@ -8354,11 +8288,12 @@ async function deleteSave(id){
   const scene=_stGetScene();
   const hasInstances=scene.some(inst=>inst.source_id===id);
   if(hasInstances&&!confirm('This character has active instances in the current Storyteller scene. Delete anyway?'))return;
+  takePendingSave(id);
+  if(id===currentSaveId)currentSaveId=null;
+  await characterWriteQueue;
   localStorage.removeItem(LS_PREFIX+id);
   if(_fssCharsHandle)await _fssDeleteChar(id);
-  const newIdx=idx.filter(s=>s.id!==id);
-  lsSaveIndex(newIdx);
-  if(id===currentSaveId){currentSaveId=null;}
+  lsSaveIndex(lsGetIndex().filter(s=>s.id!==id));
   loadSaves();
 }
 
@@ -8413,11 +8348,26 @@ function _showImportResult(elId,ok,msg){
 // Parses jsonString, patches state, and renders the sheet. Returns true on
 // success, false on parse failure. Does not show any status messages itself.
 function _loadCharacterFromJSON(jsonString){
+  const previous=STATE;
+  const previousSaveId=currentSaveId;
   try{
-    STATE=JSON.parse(jsonString);patchState();currentSaveId=STATE.id||null;
-    showEditor();renderEditor();
+    const sheet=JSON.parse(jsonString);
+    if(!sheet||typeof sheet!=='object'||Array.isArray(sheet))return false;
+    const hasTraits=[sheet.attributes,sheet.entity_attrs].some(traits=>
+      traits&&typeof traits==='object'&&!Array.isArray(traits)&&Object.keys(traits).length
+    );
+    if(!hasTraits)return false;
+    STATE=sheet;
+    patchState();
+    currentSaveId=null;
+    renderEditor();
+    showEditor();
     return true;
   }catch{
+    const changed=STATE!==previous;
+    STATE=previous;
+    currentSaveId=previousSaveId;
+    if(changed&&previous.id)renderEditor();
     return false;
   }
 }
@@ -8537,16 +8487,63 @@ async function downloadJSON(obj,filename){
 // Never modifies data.json. Base library always recoverable via reset.
 // ══════════════════════════════════════════════════════════════════════════════
 
-function _getSupplementRaw(){
-  try{const s=localStorage.getItem(LS_SUPPLEMENT);return s?JSON.parse(s):{};}catch(e){return{};}
+let _folderSupplement = {};
+let _supplementWriteQueue = Promise.resolve();
+
+function readBrowserSupplement(){
+  try{return JSON.parse(localStorage.getItem(LS_SUPPLEMENT))||{};}catch{return {};}
 }
-function _saveSupplementRaw(obj){
-  try{localStorage.setItem(LS_SUPPLEMENT,JSON.stringify(obj));}catch(e){
-    if(_isQuotaError(e))showStatus(LS_STORAGE_FULL_MSG,4000);
-    else showStatus('Supplement save failed.');
+
+function mergeSupplementEntries(base, extra){
+  const merged = {...base};
+  for(const [key, entries] of Object.entries(extra||{})){
+    if(!Array.isArray(entries)||!entries.length)continue;
+    const names = new Set(entries.map(entry=>entry.name));
+    merged[key] = [...(base[key]||[]).filter(entry=>!names.has(entry.name)), ...entries];
   }
-  // FSS dual-write — fire-and-forget; failures are silent (LS is the primary)
-  if(_fssSuppHandle)_fssWriteSuppJson(obj).catch(()=>{});
+  return merged;
+}
+
+function _getSupplementRaw(){
+  const merged = mergeSupplementEntries(readBrowserSupplement(), _folderSupplement);
+  return Object.fromEntries(Object.entries(merged).map(([key, entries])=>[key, Array.isArray(entries)?[...entries]:entries]));
+}
+
+function _saveSupplementRaw(next){
+  const previous = _getSupplementRaw();
+  const changes = new Map();
+  for(const key of new Set([...Object.keys(previous), ...Object.keys(next)])){
+    const before = new Map((previous[key]||[]).map(entry=>[entry.name, entry]));
+    const after = new Map((next[key]||[]).map(entry=>[entry.name, entry]));
+    const entries = new Map();
+    for(const name of new Set([...before.keys(), ...after.keys()])){
+      if(JSON.stringify(before.get(name))!==JSON.stringify(after.get(name)))entries.set(name, after.get(name));
+    }
+    if(entries.size)changes.set(key, entries);
+  }
+  if(!changes.size)return;
+
+  function applyChanges(supplement){
+    const updated = {...supplement};
+    for(const [key, entries] of changes){
+      updated[key] = (updated[key]||[]).filter(entry=>!entries.has(entry.name));
+      updated[key].push(...[...entries.values()].filter(Boolean));
+    }
+    return updated;
+  }
+
+  try{localStorage.setItem(LS_SUPPLEMENT,JSON.stringify(applyChanges(readBrowserSupplement())));}
+  catch(e){showStatus(_isQuotaError(e)?LS_STORAGE_FULL_MSG:'Supplement save failed.');}
+
+  const handle = _fssSuppHandle;
+  if(!handle)return;
+  if(_folderSupplement)_folderSupplement = applyChanges(_folderSupplement);
+  _supplementWriteQueue = _supplementWriteQueue.then(async()=>{
+    const onDisk = await _fssReadSuppJson(handle);
+    if(!onDisk || !await _fssWriteSuppJson(applyChanges(onDisk),handle)){
+      showWarning('Could not update the connected supplement. Check the folder or file and try again.');
+    }
+  });
 }
 // _suppGetArray — returns the supplement entries for a given db_key
 function _suppGetArray(dbKey){
@@ -8567,17 +8564,7 @@ function _reloadDBFromSupplement(){
   SECTION_DEFS.forEach(sd=>{
     if(sd.db_key)DB[sd.db_key]=Array.isArray(d[sd.db_key])?[...d[sd.db_key]]:[];
   });
-  // Merge supplement — supplement entries override base entries of the same name
-  const rawSupp=_getSupplementRaw();
-  Object.keys(rawSupp).forEach(k=>{
-    if(Array.isArray(rawSupp[k])&&rawSupp[k].length){
-      if(!DB[k])DB[k]=[];
-      const suppNames=new Set(rawSupp[k].map(e=>e.name));
-      // Remove base entries whose name is overridden by supplement
-      DB[k]=DB[k].filter(e=>!suppNames.has(e.name));
-      DB[k]=[...DB[k],...rawSupp[k]];
-    }
-  });
+  Object.assign(DB, mergeSupplementEntries(DB, _getSupplementRaw()));
   // Re-sort
   SECTION_DEFS.filter(s=>s.db_key&&!preserve.has(s.db_key)).forEach(s=>{
     if(Array.isArray(DB[s.db_key]))DB[s.db_key].sort((a,b)=>(a.name||'').toLowerCase().localeCompare((b.name||'').toLowerCase()));
@@ -8651,6 +8638,7 @@ function _libSync(dbKey,entry,btn){
   }
   const stripped={...entry};
   delete stripped.equipped;
+  if(dbKey==='armor')delete stripped.structure_current;
   if(!stripped.name){showStatus('Entry needs a name first.');return;}
   const suppArr=_suppGetArray(dbKey);
   const existing=suppArr.findIndex(e=>e.name===stripped.name);
@@ -8770,6 +8758,7 @@ const LIB_FIELD_SCHEMAS={
     {key:'name',label:'Name',type:'text'},
     {key:'weapon_type',label:'Type',type:'select',options:['melee','ranged','thrown']},
     {key:'damage',label:'Damage',type:'number',min:-5,max:10},
+    {key:'attack_dice_bonus',label:'Attack dice bonus',type:'number',min:0,optional:true},
     {key:'initiative_mod',label:'Initiative Mod',type:'number',min:-10,max:10},
     {key:'strength_req',label:'Strength Req',type:'number',min:1,max:10},
     {key:'size',label:'Size',type:'number',min:1,max:10},
@@ -8780,13 +8769,12 @@ const LIB_FIELD_SCHEMAS={
   ],
   armor:[
     {key:'name',label:'Name',type:'text'},
-    {key:'armor_general',label:'Armor (General)',type:'number',min:0,max:10},
-    {key:'armor_ballistic',label:'Armor (Ballistic)',type:'number',min:0,max:10},
-    {key:'defense_penalty',label:'Defense Penalty',type:'number',min:0,max:10},
-    {key:'strength_req',label:'Strength Req',type:'number',min:1,max:10},
-    {key:'availability',label:'Availability',type:'number',min:1,max:10},
+    {key:'defence_bonus',label:'Defence bonus',type:'number',min:0,optional:true},
+    {key:'lethal_to_bashing',label:'Lethal to Bashing',type:'number',min:0,optional:true},
+    {key:'structure',label:'Structure',type:'number',min:0,optional:true},
+    {key:'availability',label:'Availability',type:'number',min:0,optional:true},
+    {key:'scope',label:'Applies to',type:'select',options:['general','head']},
     {key:'notes',label:'Notes',type:'textarea',rows:3},
-    {key:'coverage',label:'Coverage',type:'checkboxes',options:['head','torso','arms','legs']},
   ],
   equipment:[
     {key:'name',label:'Name',type:'text'},
@@ -8812,7 +8800,7 @@ function _libSchema(key){
 function _libDefaultEntry(key){
   const out={};
   _libSchema(key).forEach(f=>{
-    if(f.type==='number')out[f.key]=f.min!=null?Math.max(0,f.min):0;
+    if(f.type==='number')out[f.key]=f.optional?null:Math.max(0,f.min||0);
     else if(f.type==='checkboxes')out[f.key]=Object.fromEntries((f.options||[]).map(o=>[o,false]));
     else out[f.key]='';
   });
@@ -8948,7 +8936,7 @@ function _libEditorBuildForm(key,entry,isEdit,suppIdx){
   const schema=_libSchema(key);
   const saveCall=isEdit?`libEditorSaveEdit('${escH(key)}',${suppIdx})`:`libEditorSaveNew('${escH(key)}')`;
   const fields=schema.map(f=>{
-    const val=entry&&entry[f.key]!=null?entry[f.key]:(f.type==='number'?(f.min!=null?Math.max(0,f.min):0):(f.type==='checkboxes'?null:''));
+    const val=entry?.[f.key]??(f.type==='number'&&!f.optional?Math.max(0,f.min||0):'');
     const inputStyle='flex:1;font-size:.78rem;padding:.25rem .4rem;border:1px solid var(--border);border-radius:4px;background:var(--surface);color:var(--text)';
     const labelHTML=`<label style="font-size:.72rem;color:var(--muted);flex-shrink:0;width:130px">${escH(f.label)}</label>`;
     if(f.type==='text'){
@@ -9022,7 +9010,7 @@ function _libEditorReadForm(key){
   const entry={};
   schema.forEach(f=>{
     const el=document.getElementById(`libEd_${f.key}`);
-    if(f.type==='number'){entry[f.key]=el?parseFloat(el.value)||0:0;}
+    if(f.type==='number'){entry[f.key]=f.optional?armourNumber(el?.value):parseFloat(el?.value)||0;}
     else if(f.type==='checkboxes'){
       const cov={};
       (f.options||[]).forEach(o=>{const cb=document.getElementById(`libEd_${f.key}_${o}`);cov[o]=cb?cb.checked:false;});
@@ -9078,7 +9066,7 @@ function libEditorSaveEdit(key,i){
   showStatus('Entry updated.');
 }
 function libEditorResetSupplement(){
-  if(!confirm('Delete all supplemental library entries? This cannot be undone. Export first if you want a backup.'))return;
+  if(!confirm('Clear the supplemental entries stored in this browser? Export a backup first if you want to keep them.'))return;
   try{localStorage.removeItem(LS_SUPPLEMENT);}catch(e){}
   _reloadDBFromSupplement();
   libEditorSelectKey(_libEditorKey);
@@ -9342,7 +9330,11 @@ async function _fssReconnectAll(pending){
       if(granted){
         if(key===IDB_KEY_CHARS)_fssCharsHandle=handle;
         else if(key===IDB_KEY_DATA)_fssDataHandle=handle;
-        else if(key===IDB_KEY_SUPP)_fssSuppHandle=handle;
+        else if(key===IDB_KEY_SUPP){
+          _folderSupplement=await _fssReadSuppJson(handle);
+          _fssSuppHandle=handle;
+          _reloadDBFromSupplement();
+        }
       }
     }catch(e){}
   }
@@ -9356,29 +9348,42 @@ function _fssSafeFilename(state){
   return(name||state.id)+'.json';
 }
 
-async function _fssWriteChar(state){
-  if(!_fssCharsHandle)return false;
+async function _fssWriteChar(state,folder=_fssCharsHandle){
+  if(!folder)return false;
   try{
-    const filename=_fssSafeFilename(state);
-    // Delete any existing file for this id that has a different name (rename case).
-    // Without this, renaming a character leaves an orphan file under the old name,
-    // which causes duplicate entries in the save list.
-    try{
-      for await(const [name,handle] of _fssCharsHandle.entries()){
-        if(!name.endsWith('.json')||name===filename)continue;
-        try{
-          const file=await handle.getFile();
-          const parsed=JSON.parse(await file.text());
-          if(parsed&&parsed.id===state.id){await _fssCharsHandle.removeEntry(name);break;}
-        }catch(e){}
+    const preferred=_fssSafeFilename(state);
+    const names=new Set();
+    const previous=[];
+    for await(const [name,handle] of folder.entries()){
+      if(!name.endsWith('.json'))continue;
+      names.add(name.toLowerCase());
+      try{
+        const parsed=JSON.parse(await (await handle.getFile()).text());
+        if(parsed?.id===state.id)previous.push(name);
+      }catch{}
+    }
+    let filename=preferred;
+    if(names.has(preferred.toLowerCase())&&!previous.includes(preferred)){
+      const stem=preferred.slice(0,-5);
+      filename=previous.find(name=>name.startsWith(stem+' ('))||'';
+      if(!filename){
+        let suffix=2;
+        do{
+          filename=stem+' ('+suffix+').json';
+          suffix++;
+        }while(names.has(filename.toLowerCase()));
       }
-    }catch(e){}
-    const fileHandle=await _fssCharsHandle.getFileHandle(filename,{create:true});
+    }
+    const fileHandle=await folder.getFileHandle(filename,{create:true});
     const writable=await fileHandle.createWritable();
     await writable.write(JSON.stringify(state,null,2));
     await writable.close();
+    if(folder===_fssCharsHandle)_folderCharacters.set(state.id,state);
+    for(const oldName of previous){
+      if(oldName!==filename){try{await folder.removeEntry(oldName);}catch{}}
+    }
     return true;
-  }catch(e){return false;}
+  }catch{return false;}
 }
 async function _fssReadChar(id){
   if(!_fssCharsHandle)return null;
@@ -9397,17 +9402,21 @@ async function _fssReadChar(id){
   }catch(e){}
   return null;
 }
+let _folderCharacters=new Map();
 async function _fssReadAllChars(){
-  if(!_fssCharsHandle)return[];
+  const folder=_fssCharsHandle;
+  if(!folder)return[];
   const entries=[];
+  const characters=new Map();
   try{
-    for await(const [name,handle] of _fssCharsHandle.entries()){
+    for await(const [name,handle] of folder.entries()){
       if(!name.endsWith('.json'))continue;
       try{
         const file=await handle.getFile();
         const text=await file.text();
         const parsed=JSON.parse(text);
         if(parsed&&parsed.id){
+          characters.set(parsed.id,parsed);
           entries.push({
             id:parsed.id,
             name:parsed.name||'Unnamed',
@@ -9421,6 +9430,7 @@ async function _fssReadAllChars(){
       }catch(e){}
     }
   }catch(e){}
+  if(folder===_fssCharsHandle)_folderCharacters=characters;
   return entries;
 }
 async function _fssDeleteChar(id){
@@ -9435,6 +9445,7 @@ async function _fssDeleteChar(id){
         const parsed=JSON.parse(text);
         if(parsed&&parsed.id===id){
           await _fssCharsHandle.removeEntry(name);
+          _folderCharacters.delete(id);
           return;
         }
       }catch(e){}
@@ -9452,24 +9463,26 @@ async function _fssReadDataJson(){
     return JSON.parse(text);
   }catch(e){return null;}
 }
-async function _fssWriteSuppJson(obj){
-  if(!_fssSuppHandle)return false;
+async function _fssWriteSuppJson(obj,handle){
+  if(!handle)return false;
   try{
-    const fileHandle=await _fssSuppHandle.getFileHandle('supplemental.json',{create:true});
+    const fileHandle=await handle.getFileHandle('supplemental.json',{create:true});
     const writable=await fileHandle.createWritable();
     await writable.write(JSON.stringify(obj,null,2));
     await writable.close();
     return true;
   }catch(e){return false;}
 }
-async function _fssReadSuppJson(){
-  if(!_fssSuppHandle)return null;
+async function _fssReadSuppJson(handle=_fssSuppHandle){
+  if(!handle)return {};
   try{
-    const fileHandle=await _fssSuppHandle.getFileHandle('supplemental.json');
+    const fileHandle=await handle.getFileHandle('supplemental.json');
     const file=await fileHandle.getFile();
-    const text=await file.text();
-    return JSON.parse(text);
-  }catch(e){return null;}
+    const data=JSON.parse(await file.text());
+    if(!data||Array.isArray(data)||typeof data!=='object')return null;
+    return Object.values(data).every(entries=>Array.isArray(entries)&&entries.every(entry=>typeof entry?.name==='string'))
+      ?data:null;
+  }catch(e){return e.name==='NotFoundError'?{}:null;}
 }
 
 // ── data.json structural validation ──────────────────────────────────────────
@@ -9492,8 +9505,10 @@ function _fssValidateDataJson(d){
 async function _fssMigrateCharsToFolder(){
   const idx=lsGetIndex();
   if(!idx.length)return;
+  const existingIds=new Set((await _fssReadAllChars()).map(entry=>entry.id));
   let migrated=0;
   for(const entry of idx){
+    if(existingIds.has(entry.id))continue;
     try{
       const raw=localStorage.getItem(LS_PREFIX+entry.id);
       if(!raw)continue;
@@ -9504,12 +9519,6 @@ async function _fssMigrateCharsToFolder(){
   }
   if(migrated)showStatus(`${migrated} character${migrated===1?'':'s'} migrated to folder.`,3000);
 }
-async function _fssMigrateSupplementToFolder(){
-  const raw=_getSupplementRaw();
-  if(!Object.keys(raw).length)return;
-  await _fssWriteSuppJson(raw);
-}
-
 // ── Connect / disconnect ──────────────────────────────────────────────────────
 // ── One-time folder warning ───────────────────────────────────────────────────
 // Shown the first time a user connects each folder type. Recommends using a
@@ -9575,9 +9584,27 @@ async function fssConnectSupp(){
   if(!await _fssShowFolderWarning(LS_FSS_WARNED_SUPP,'supplement folder'))return;
   try{
     const handle=await window.showDirectoryPicker({mode:'readwrite'});
+    const supplement=await _fssReadSuppJson(handle);
+    if(!supplement){
+      showWarning('Could not read supplemental.json in this folder.');
+      return;
+    }
     _fssSuppHandle=handle;
+    _folderSupplement=supplement;
     await _idbSet(IDB_KEY_SUPP,handle);
-    await _fssMigrateSupplementToFolder();
+    const browserSupplement=readBrowserSupplement();
+    const merged=mergeSupplementEntries(browserSupplement,supplement);
+    if(Object.values(merged).flat().length>Object.values(supplement).flat().length){
+      const migrate=_supplementWriteQueue.then(async()=>{
+        const onDisk=await _fssReadSuppJson(handle);
+        if(!onDisk||!await _fssWriteSuppJson(mergeSupplementEntries(browserSupplement,onDisk),handle)){
+          showWarning('Could not copy browser library entries to the connected supplement.');
+        }
+      });
+      _supplementWriteQueue=migrate;
+      await migrate;
+    }
+    _reloadDBFromSupplement();
     _fssUpdateUI();
     showStatus('Supplement folder connected.',2500);
   }catch(e){
@@ -9586,6 +9613,7 @@ async function fssConnectSupp(){
 }
 async function fssDisconnectChars(){
   _fssCharsHandle=null;
+  _folderCharacters.clear();
   await _idbDelete(IDB_KEY_CHARS);
   _fssUpdateUI();
   loadSaves();
@@ -9598,6 +9626,8 @@ async function fssDisconnectData(){
 }
 async function fssDisconnectSupp(){
   _fssSuppHandle=null;
+  _folderSupplement={};
+  _reloadDBFromSupplement();
   await _idbDelete(IDB_KEY_SUPP);
   _fssUpdateUI();
   showStatus('Supplement folder disconnected.',2500);
@@ -9779,9 +9809,9 @@ function _stSaveScene(scene){
 // Reads a character from localStorage without touching global STATE.
 function _stReadChar(id){
   try{
-    const raw=localStorage.getItem(LS_PREFIX+id);
-    if(!raw)return null;
-    const c=JSON.parse(raw);
+    const folderCharacter=_fssCharsHandle?_folderCharacters.get(id):null;
+    const c=folderCharacter||JSON.parse(localStorage.getItem(LS_PREFIX+id));
+    if(!c)return null;
     // Run patchState logic on the loaded object without touching global STATE
     // We only need attributes, skills, section config — a light patch is enough
     if(!c.attributes)c.attributes={};
@@ -9834,7 +9864,7 @@ function toggleStoryteller(){
   const stSide=document.getElementById('stSidebarContent');
   if(normal)normal.style.display=_stModeActive?'none':'';
   if(stSide)stSide.style.display=_stModeActive?'block':'none';
-  if(_stModeActive){_stLoadCols();stRenderPanel();stRenderAddToScene();stSetCols(_stCols);stRenderInitTracker();}
+  if(_stModeActive){_stLoadCols();stRenderPanel();stRenderAddToScene();stSetCols(_stCols);stRenderInitTracker();loadSaves();}
   else{_stInitResizeWired=false;}
 }
 
@@ -10210,7 +10240,7 @@ function _stRefreshCardItems(iid){
   const src=_stReadChar(inst.source_id);
   const pinnedLines=_stPinnedItemsHTML(iid,src,inst);
   const weaponLines=_stWeaponLinesHTML(iid,inst.weapons||[]);
-  const{linesHTML:armorLinesHTML}=_stArmorParts(inst.armor||[],iid||inst.id);
+  const armorLinesHTML=_stArmourLines(inst.armor||[],iid);
   const equipLines=(inst.equipment||[]).filter(e=>e.equipped).map(e=>
     `<div class="st-item-line"><span class="st-item-line-name">${escH(e.name||'Item')}</span></div>`
   ).join('');
@@ -10371,9 +10401,9 @@ function _stWeaponLinesHTML(iid,weapons){
     if(isRanged){
       const clipVal=w.clip!=null?w.clip:0;
       const spinner=`Clip <span class="st-clip-spin" onclick="event.stopPropagation()"><button class="spin" style="width:14px;height:14px;font-size:10px;padding:0" onclick="stSetClip('${iid}',${origIdx},-1)">−</button><span class="st-clip-val" id="st-clip-${iid}-${origIdx}">${clipVal}</span><button class="spin" style="width:14px;height:14px;font-size:10px;padding:0" onclick="stSetClip('${iid}',${origIdx},1)">+</button></span>`;
-      stats=`Dmg +${w.damage||0} | Rng ${w.ranges||'—'} | ${spinner} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0}`;
+      stats=`${weaponDamageStats(w)} | Rng ${w.ranges||'—'} | ${spinner} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0}`;
     } else {
-      stats=`Dmg +${w.damage||0} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0}`;
+      stats=`${weaponDamageStats(w)} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0}`;
     }
     const hasDesc=!!(w.notes&&w.notes.trim());
     if(hasDesc){
@@ -10392,15 +10422,12 @@ function _stWeaponLinesHTML(iid,weapons){
 }
 
 
-// Returns {linesHTML, coverageRowHTML} for the armor array.
-function _stArmorParts(armorArr,iid){
-  if(!armorArr||!armorArr.length)return{linesHTML:'',coverageRowHTML:''};
-  const equippedArmor=armorArr.filter(a=>a.equipped);
-  const linesHTML=equippedArmor.map((a,ai)=>{
-    const stats=`${a.armor_general||0}/${a.armor_ballistic||0} | Def ${a.defense_penalty>=0?'+':''}${a.defense_penalty||0}`;
+function _stArmourLines(armour,iid){
+  return armour.filter(piece=>piece.equipped).map(a=>{
+    const stats=escH(armourStats(a));
     const hasDesc=!!(a.notes&&a.notes.trim());
     if(hasDesc&&iid){
-      const origIdx=armorArr.indexOf(a);
+      const origIdx=armour.indexOf(a);
       const descId=`st-adesc-${iid}-${origIdx}`;
       const toggleBtn=`<span class="st-ref-expand-btn" onclick="event.stopPropagation();_stToggleDesc('${descId}',this)" style="font-size:.6rem;color:var(--faint);cursor:pointer;flex-shrink:0;margin-left:4px;user-select:none">▶</span>`;
       return `<div class="st-item-line" style="flex-direction:column;align-items:flex-start">
@@ -10413,28 +10440,6 @@ function _stArmorParts(armorArr,iid){
     }
     return `<div class="st-item-line"><span class="st-item-line-name">${escH(a.name||'Armor')}</span><span class="st-item-line-stats">${stats}</span></div>`;
   }).join('');
-  // Aggregate coverage across equipped pieces
-  const coverage={head:{g:0,b:0},torso:{g:0,b:0},arms:{g:0,b:0},legs:{g:0,b:0}};
-  let anyEquipped=false;
-  armorArr.forEach(a=>{
-    if(!a.equipped)return;
-    anyEquipped=true;
-    const cov=a.coverage||{};
-    ['head','torso','arms','legs'].forEach(loc=>{
-      if(cov[loc]){coverage[loc].g+=(a.armor_general||0);coverage[loc].b+=(a.armor_ballistic||0);}
-    });
-  });
-  let coverageRowHTML='';
-  if(anyEquipped){
-    const cells=['head','torso','arms','legs'].map(loc=>{
-      const c=coverage[loc];
-      const label=loc[0].toUpperCase()+loc.slice(1);
-      const active=c.g>0||c.b>0;
-      return `<span class="st-armor-loc${active?' st-armor-loc-active':''}"><span class="st-armor-loc-lbl">${label}</span> <b>${c.g}/${c.b}</b></span>`;
-    }).join('');
-    coverageRowHTML=`<div class="st-armor-coverage">${cells}</div>`;
-  }
-  return{linesHTML,coverageRowHTML};
 }
 
 
@@ -10511,27 +10516,29 @@ function _stCalcInstanceDerived(inst,src,isEntity){
     const ov=src.entityDerivedOverrides||{};
     const baseDefense=rank===1?Math.max(p,f):Math.min(p,f);
     return{
-      defense:baseDefense+(ov.entity_defense||0)+gm.defPenalty,
+      defense:baseDefense+(ov.entity_defense||0)+gm.defenceBonus,
       initiative:f+r+(ov.entity_initiative||0)+gm.initMod,
-      speed:p+f+5+(ov.entity_speed||0)+gm.speedPenalty,
+      speed:p+f+5+(ov.entity_speed||0),
     };
   }
   // Mortal derived
   const ov=src.derivedOverrides||{};
   return{
-    defense:calcBaseDefense(src)+(ov.defense||0)+gm.defPenalty,
+    defense:calcBaseDefense(src)+(ov.defense||0)+gm.defenceBonus,
     initiative:calcBaseInitiative(src)+(ov.initiative||0)+gm.initMod,
-    speed:calcBaseSpeed(src)+(ov.speed||0)+gm.speedPenalty,
+    speed:calcBaseSpeed(src)+(ov.speed||0),
   };
 }
-// Returns the wound penalty (0–3) for an instance's health track.
-// Mirrors renderHealthTrack(): count filled boxes in the last 3 slots.
-function _stWoundPenalty(inst,healthMax){
+function woundPenalty(track,max=track.length){
+  for(let distance=0;distance<Math.min(3,max);distance++){
+    if(track[max-1-distance])return 3-distance;
+  }
+  return 0;
+}
+function _stWoundPenalty(inst,healthMax,isEntity=false){
   const track=inst.health_track||[];
-  const max=healthMax||track.length||1;
-  let wp=0;
-  for(let o=0;o<Math.min(3,max);o++){if(track[max-1-o]&&track[max-1-o]!=='')wp++;}
-  return wp;
+  const max=healthMax||track.length;
+  return isEntity?track.slice(Math.max(0,max-3),max).filter(Boolean).length:woundPenalty(track,max);
 }
 
 // Build the derived stats HTML string including wound penalty if non-zero
@@ -10550,10 +10557,9 @@ function _stRefreshDerived(iid){
   let healthMax;
   if(isEntity){const res=(src.entity_attrs||{}).resistance||1,sz=src.entity_size||5;healthMax=src.corpus_max_override!=null?src.corpus_max_override:(res+sz);}
   else{healthMax=getHealthMax(src);}
-  const wp=_stWoundPenalty(inst,healthMax);
-  const{coverageRowHTML}=_stArmorParts(inst.armor||[],iid||inst.id);
+  const wp=_stWoundPenalty(inst,healthMax,isEntity);
   const el=document.getElementById(`st-derived-${iid}`);
-  if(el)el.innerHTML=_stDerivedHTML(d,wp)+coverageRowHTML;
+  if(el)el.innerHTML=_stDerivedHTML(d,wp);
 }
 
 // Toggle a collapsible section within a card body
@@ -10812,8 +10818,8 @@ function _stRenderCardBody(iid,inst,src){
   const weaponRows=(inst.weapons||[]).map((w,i)=>{
     const isRanged=(w.weapon_type||'melee')==='ranged';
     const stats=isRanged
-      ?`Dmg +${w.damage||0} | Rng ${w.ranges||'—'} | Clip ${w.clip||0} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0}`
-      :`Dmg +${w.damage||0} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0} | Sz ${w.size||0}`;
+      ?`${weaponDamageStats(w)} | Rng ${w.ranges||'—'} | Clip ${w.clip||0} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0}`
+      :`${weaponDamageStats(w)} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0} | Sz ${w.size||0}`;
     return `<div class="st-inst-gear-item">
       <input type="checkbox" ${w.equipped?'checked':''} title="Equipped"
         style="width:13px;height:13px;cursor:pointer;accent-color:var(--accent)"
@@ -10833,23 +10839,22 @@ function _stRenderCardBody(iid,inst,src){
 
   // ── Editable: Armor ───────────────────────────────────────────────────────
   const armorRows=(inst.armor||[]).map((a,i)=>{
-    const cov=a.coverage||{};
-    const covStr=['head','torso','arms','legs'].filter(l=>cov[l]).map(l=>l[0].toUpperCase()+l.slice(1)).join(', ');
+    const structure=armourStructure(a);
     return `<div class="st-inst-gear-item">
       <input type="checkbox" ${a.equipped?'checked':''} title="Equipped"
         style="width:13px;height:13px;cursor:pointer;accent-color:var(--accent)"
         onchange="stToggleGearEquipped('${iid}','armor',${i})">
       <span class="st-inst-gear-name">${escH(a.name||'Armor')}</span>
-      <span class="st-inst-gear-stats">${a.armor_general||0}/${a.armor_ballistic||0} | Def ${a.defense_penalty>=0?'+':''}${a.defense_penalty||0}${covStr?' | '+covStr:''}</span>
+      <span class="st-inst-gear-stats" title="${escH(a.notes||'')}">${escH(armourStats(a))}</span>
+      <input type="number" min="0" max="${armourNumber(a.structure)??''}" step="1" value="${structure??''}"
+        class="st-init-roll-inp" aria-label="Current Structure for ${escH(a.name)}"
+        onchange="stSetArmourStructure('${iid}',${i},this.value)">
       <button class="sm danger" style="font-size:.65rem;padding:1px 5px" onclick="_stRemoveGear('${iid}','armor',${i})">✕</button>
     </div>`;
   }).join('');
-  // Aggregate coverage row for equipped armor
-  const{coverageRowHTML:armorCovRow}=_stArmorParts(inst.armor||[],iid||inst.id);
   const armorSel=src?(DB.armor||[]).map(a=>`<option value="${escH(a.name)}">${escH(a.name)}</option>`).join(''):'';
-  html+=_stBodySection('Armor',`
+  html+=_stBodySection('Armour',`
     ${armorRows||'<span style="font-size:.75rem;color:var(--faint);font-family:sans-serif">None</span>'}
-    ${armorCovRow?`<div style="margin-top:4px">${armorCovRow}</div>`:''}
     <div class="st-inst-add-row">
       <select id="st-aadd-${iid}" style="flex:2"><option value="">— Add armor —</option>${armorSel}</select>
       <button class="sm" onclick="_stAddGear('${iid}','armor')">Add</button>
@@ -10928,6 +10933,18 @@ function _stAddGear(iid,gearType){
   _stRefreshDerived(iid);
   _stRefreshCardItems(iid);
 }
+function stSetArmourStructure(iid,index,value){
+  _stMutate(iid,inst=>{
+    const piece=inst.armor?.[index];
+    if(!piece)return;
+    const current=armourNumber(value), max=armourNumber(piece.structure);
+    piece.structure_current=current==null?null:Math.min(current,max??current);
+  });
+  const inst=_stGetScene().find(item=>item.id===iid);
+  if(inst)_stRenderCardBody(iid,inst,_stReadChar(inst.source_id));
+  _stRefreshDerived(iid);
+  _stRefreshCardItems(iid);
+}
 function _stRemoveGear(iid,gearType,idx){
   _stMutate(iid,inst=>{if(Array.isArray(inst[gearType]))inst[gearType].splice(idx,1);});
   const inst=_stGetScene().find(i=>i.id===iid);
@@ -10973,7 +10990,7 @@ function stRenderPanel(){
 
     // ── Derived stats (after healthMax so woundPenalty is accurate) ────────
     const derived=_stCalcInstanceDerived(inst,src,isEntity);
-    const woundPenalty=_stWoundPenalty(inst,healthMax);
+    const woundPenalty=_stWoundPenalty(inst,healthMax,isEntity);
     const derivedHTML=_stDerivedHTML(derived,woundPenalty);
 
     // ── Willpower ──────────────────────────────────────────────────────────
@@ -11097,7 +11114,7 @@ function stRenderPanel(){
     // ── Compact items (weapons/armor: equipped; equipment: equipped; pinned abilities) ──
     const pinnedLines=_stPinnedItemsHTML(inst.id,src,inst);
     const weaponLines=_stWeaponLinesHTML(inst.id,inst.weapons||[]);
-    const{linesHTML:armorLinesHTML,coverageRowHTML}=_stArmorParts(inst.armor||[],inst.id);
+    const armorLinesHTML=_stArmourLines(inst.armor||[],inst.id);
     const equipLines=(inst.equipment||[]).filter(e=>e.equipped).map(e=>
       `<div class="st-item-line"><span class="st-item-line-name">${escH(e.name||'Item')}</span></div>`
     ).join('');
@@ -11145,7 +11162,6 @@ function stRenderPanel(){
           </div>
           <div class="st-card-derived" id="st-derived-${inst.id}">
             ${derivedHTML}
-            ${coverageRowHTML}
           </div>
           ${itemsSection}
         </div>
@@ -11186,7 +11202,13 @@ function stRenderPanel(){
 // ── Render Add to Scene sidebar ───────────────────────────────────────────────
 function stRenderAddToScene(){
   const panel=document.getElementById('stAddToScenePanel');if(!panel)return;
-  const allIdx=lsGetIndex().map(_patchIndexEntry);
+  const byId=new Map(lsGetIndex().map(_patchIndexEntry).map(entry=>[entry.id,entry]));
+  if(_fssCharsHandle){
+    for(const [id,character] of _folderCharacters){
+      byId.set(id,{...byId.get(id),id,name:character.name||'Unnamed'});
+    }
+  }
+  const allIdx=[...byId.values()].sort((a,b)=>a.name.localeCompare(b.name));
   const folders=lsGetFolders();
   if(!allIdx.length){
     panel.innerHTML='<span style="font-size:.8rem;color:var(--faint);font-family:sans-serif">No saved characters. Build and save a character first, then return to Storyteller Mode.</span>';
@@ -11323,10 +11345,13 @@ function renderRatedListCompact(sd){
     const dots=Array.from({length:max},(_,i)=>
       `<span class="dot${rating>=i+1?' filled':''}" style="width:9px;height:9px;border-width:1px"></span>`
     ).join('');
+    const name=isMerits?meritOutputName(m):m.name;
+    const selections=isMerits?meritSelectionText(m):[];
+    const selectionHTML=selections.map(value=>`<div class="print-item-desc">${escH(value)}</div>`).join('');
     const desc=m.desc?`<div class="print-item-desc">${mdH(m.desc)}</div>`:'';
     return `<div class="print-item-row">
-      <div class="print-item-hd"><span class="print-item-name">${escH(m.name||'')}</span><span class="print-item-dots">${dots}</span></div>
-      ${desc}
+      <div class="print-item-hd"><span class="print-item-name">${escH(name||'')}</span><span class="print-item-dots">${dots}</span></div>
+      ${selectionHTML}${desc}
     </div>`;
   }).join('');
 }
@@ -11544,8 +11569,8 @@ function renderGearCompact(){
   if(wEl) wEl.innerHTML=(STATE.weapons||[]).map(w=>{
     const isRanged=(w.weapon_type||'melee')==='ranged';
     const stats=isRanged
-      ?`Dmg +${w.damage||0} | Rng ${w.ranges||'—'} | Clip ${w.clip||0} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0} | Sz ${w.size||0}`
-      :`Dmg +${w.damage||0} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0} | Sz ${w.size||0}`;
+      ?`${weaponDamageStats(w)} | Rng ${w.ranges||'—'} | Clip ${w.clip||0} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0} | Sz ${w.size||0}`
+      :`${weaponDamageStats(w)} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0} | Sz ${w.size||0}`;
     const equipped=w.equipped?` <span class="print-gear-equipped">Equipped</span>`:'';
     const notes=w.notes?`<div class="print-item-desc">${mdH(w.notes)}</div>`:'';
     return `<div class="print-item-row"><div class="print-item-hd">
@@ -11557,15 +11582,12 @@ function renderGearCompact(){
   // Armor
   const aEl=document.getElementById('armorList');
   if(aEl) aEl.innerHTML=(STATE.armor||[]).map(a=>{
-    const stats=`Armor ${a.armor_general||0}/${a.armor_ballistic||0} | Def ${a.defense_penalty>=0?'+':''}${a.defense_penalty||0} | Spd ${a.speed_penalty>=0?'+':''}${a.speed_penalty||0} | Str ${a.strength_req||0}`;
-    const cov=a.coverage||{};
-    const covStr=['head','torso','arms','legs'].filter(l=>cov[l]).map(l=>l[0].toUpperCase()+l.slice(1)).join(', ');
-    const covPart=covStr?` | Covers: ${covStr}`:'';
-    const equipped=a.equipped?` <span class="print-gear-equipped">Equipped</span>`:'';
+    const stats=escH(armourStats(a));
+    const equipped=a.equipped?' <span class="print-gear-equipped">Equipped</span>':'';
     const notes=a.notes?`<div class="print-item-desc">${mdH(a.notes)}</div>`:'';
     return `<div class="print-item-row"><div class="print-item-hd">
       <span class="print-item-name">${escH(a.name)}</span>
-      <span class="print-gear-stats">${stats}${covPart}${equipped}</span>
+      <span class="print-gear-stats">${stats}${equipped}</span>
     </div>${notes}</div>`;
   }).join('');
 

@@ -44,7 +44,7 @@ Mortals+ is a browser-based character builder and live play aid for Chronicles o
 - **Skills**: 24 skills across Mental, Physical, Social (rated 0–5), with rote checkbox and specialty field. Skill names are editable inline
 - **Health track**: typed damage (Bashing / Lethal / Aggravated); click any box to cycle; auto-resizes when Stamina or Size changes
 - **Willpower**: dot and box tracker with adjustable maximum
-- **Derived traits**: Defense, Initiative, Speed; auto-calculated from stats with manual override. When armor is equipped, an Armor row shows per-location general/ballistic ratings (Head, Torso, Arms, Legs) summed across all equipped pieces
+- **Derived traits**: Defence, Initiative and Speed are calculated from stats and can be overridden. The sheet lists equipped armour effects alongside those traits.
 - **Beats / Experience**: 5 Beats auto-awards 1 XP; fully data-driven (splat-specific beat trackers can be added in `data.json` without code changes)
 - **Tilts and Conditions**: searchable library with custom entry support
 - **Aspirations**: simple line list
@@ -155,8 +155,8 @@ The scene workspace shows all active characters as compact cards. Each card disp
 - **Health / Corpus track**: click boxes to deal damage, same as the main sheet
 - **Willpower track**: spend and recover dots during play
 - **Resource tracks**: all enabled resource sections (Vitae, Essence, Mana, etc.) rendered automatically for any splat
-- **Derived stats**: Defense, Initiative, Speed, with wound penalty highlighted when the last three health boxes are filled
-- **Armor coverage**: aggregate Head/Torso/Arms/Legs ratings from all equipped armor pieces
+- **Derived stats**: Defence, Initiative and Speed. The rightmost marked Health box determines the wound penalty.
+- **Armour**: equipped effects, scope and current Structure
 - **Equipped gear, conditions, tilts, pinned traits, and instance notes**: all visible at a glance in the card header
 
 Expand a card with the **▶ arrow** to access the full character reference, equip or unequip gear, add conditions and tilts, pin abilities to the card header, and edit instance notes.
@@ -171,7 +171,7 @@ The scene panel includes a built-in **Initiative Tracker**, accessible via the *
 - Supports ad-hoc entries for minor NPCs not in the scene proper
 - Tracks acted/unacted status per character per round with a single click
 - Shows a round counter; advance with **Next Round** (resets all acted markers)
-- Rolls Initiative for all unrolled instances at once via **Roll All**
+- Accepts final Initiative totals entered at the table, including exploding tens and applicable modifiers
 - Persists across scene reloads
 
 ### Adding characters and managing the scene
@@ -195,7 +195,7 @@ The library editor maintains a **supplement** layer stored in your browser along
 Select a section type from the dropdown (Merits, Disciplines, Weapons, etc.). The editor shows your supplement entries first, then the full base library below. For each section type, the editor presents the appropriate fields:
 
 - **Weapons**: name, type (melee/ranged/thrown), damage, initiative modifier, strength requirement, size, availability, ranges, clip, notes
-- **Armor**: name, general/ballistic armor, defense/speed penalty, strength requirement, availability, coverage checkboxes, notes
+- **Armour**: name, Defence bonus, Lethal-to-Bashing conversion, Structure, Availability, scope and notes
 - **Equipment**: name, dice bonus, durability, size, structure, availability, description
 - **Rated ability lists** (Merits, Disciplines, Gifts, etc.): name, rating, description
 - **Named ability lists** (Tilts, Conditions, Contracts, etc.): name, description
