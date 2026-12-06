@@ -107,12 +107,11 @@ The header keeps Health, Willpower, Defence, Initiative, Speed, Risk, and advanc
 
 | Tab | Contents |
 | --- | --- |
-| Overview | Identity, Attributes, Other Traits, Integrity and Conditions |
-| Skills | Mental, Physical, Social and Magical Skills, with Specialties and Rote reminders |
+| Overview | Identity, Attributes, Skills, Other Traits and Conditions |
 | Combat | Remaining Defence, equipped gear, relevant Merits and Combat rules |
 | Merits | Owned Merits, prerequisites, selections and usage |
 | Equipment | Weapons, armour, tools, vehicles and possessions |
-| Journal | Concept, Virtue, Vice, Aspirations, Touchstones, Background and Notes |
+| Journal | Integrity, Concept, Virtue, Vice, Aspirations, Touchstones, Background and Notes |
 
 **Abilities** appears for enabled preset-specific traits, resources and powers. Use **Settings** to apply a preset or change section visibility. **Unlock layout** enables dragging between columns within each tab. Choose **Reset layout to defaults** to restore the section arrangement.
 

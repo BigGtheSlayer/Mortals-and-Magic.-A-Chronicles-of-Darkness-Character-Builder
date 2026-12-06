@@ -541,7 +541,7 @@ function clearCustomWatermark(){
 // handler if not already done (idempotent via dataset.collapseInit), then
 // restores previously-collapsed state from localStorage.
 function initCollapsibleSections(){
-  document.querySelectorAll('[data-sheet-zone]').forEach(container=>{
+  document.querySelectorAll('[data-sheet-zone], #journalTop').forEach(container=>{
     container.querySelectorAll(':scope>.sec-block[id^="secblock-"]').forEach(block=>{
       const key=block.id.replace('secblock-','');
       // Find the clickable header — either .sec or .merit-toggle-hd (attributes, merits)
@@ -569,6 +569,92 @@ function resetLayout(){
   rebuildZones();renderEditor();
   showStatus('Layout reset to defaults.');
 }
+
+function libraryPickBar(search,drop,key,add,extra='',description=''){
+  return `<div class="add-row library-pick-bar">
+    <div class="library-picker" data-library="${escH(key||'')}" data-drop="${escH(drop)}" data-description="${escH(description)}" onkeydown="libraryPickerKey(event)">
+      <input id="${escH(search)}" type="search" aria-label="Search library" autocomplete="off" placeholder="Search or create…"
+        onfocus="renderLibraryPicker(this)" oninput="renderLibraryPicker(this,true)">
+      <select id="${escH(drop)}" hidden><option value=""></option></select>
+      <div class="library-options" hidden></div>
+    </div>
+    ${extra}
+    <button type="button" onclick="${add}">Add</button>
+  </div>`;
+}
+
+function fillLibraryOptions(menu,query,list,onChoose,custom){
+  menu.replaceChildren();
+  for(const item of list.filter(item=>item.name.toLowerCase().includes(query))){
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='merit-option';
+    button.textContent=item.name;
+    const stats=item.weapon_type?weaponDamageStats(item):item.scope?armourStats(item):item.structure!=null?equipmentReadout(item):'';
+    const description=[stats,item.summary||item.desc||item.notes].filter(Boolean).join(' · ').replace(/\*\*/g,'').trim();
+    if(description){
+      const preview=document.createElement('small');
+      preview.textContent=description.length>180?description.slice(0,177)+'…':description;
+      button.append(preview);
+    }
+    button.onclick=()=>onChoose(item);
+    menu.append(button);
+  }
+  if(custom){
+    const button=document.createElement('button');
+    button.type='button';button.className='merit-option';
+    button.textContent='Create custom: '+custom.name;
+    button.onclick=custom.choose;
+    menu.append(button);
+  }
+  if(!menu.children.length)menu.textContent='No matching entries.';
+  menu.hidden=false;
+}
+
+function renderLibraryPicker(search,typed=false){
+  const picker=search.closest('.library-picker');
+  const menu=picker.querySelector('.library-options');
+  const drop=picker.querySelector('select');
+  const list=DB[picker.dataset.library]||[];
+  if(typed){
+    drop.value='';
+    const description=document.getElementById(picker.dataset.description);
+    if(description)description.value='';
+  }
+  const choose=item=>{
+    search.value=item.name;
+    if(item.name){
+      refillSelect(drop.id,list);
+      drop.value=item.name;
+    }
+    const description=document.getElementById(picker.dataset.description);
+    if(description)description.value=item.desc||'';
+    menu.hidden=true;
+    search.focus();
+    menu.hidden=true;
+  };
+  const name=search.value.trim();
+  fillLibraryOptions(menu,name.toLowerCase(),list,choose,
+    name&&!list.some(item=>item.name.toLowerCase()===name.toLowerCase())
+      ?{name,choose:()=>choose({name})}:null);
+}
+
+function libraryPickerKey(event){
+  const picker=event.target.closest('.library-picker,.merit-picker');
+  const menu=picker?.querySelector('.library-options,#meritSuggestions');
+  if(!menu)return;
+  if(event.key==='Escape'){menu.hidden=true;picker.querySelector('input')?.focus();menu.hidden=true;return;}
+  if(event.key==='ArrowDown'&&!menu.hidden){
+    event.preventDefault();
+    menu.querySelector('button')?.focus();
+  }
+}
+
+document.addEventListener('click',event=>{
+  document.querySelectorAll('.library-picker').forEach(picker=>{
+    if(!picker.contains(event.target))picker.querySelector('.library-options').hidden=true;
+  });
+});
 
 function refillSelect(id,list,filter=''){
   const s=document.getElementById(id);if(!s)return;
@@ -975,7 +1061,8 @@ function renderCreationAllowances(){
     let display=document.getElementById(id);
 
     if(!display){
-      display=document.createElement('div');
+      display=document.createElement('details');
+      display.innerHTML='<summary>Starting allowance</summary><span></span>';
 
       display.id=id;
       display.className='creation-allowance';
@@ -983,7 +1070,7 @@ function renderCreationAllowances(){
       target.before(display);
     }
 
-    display.textContent=messages[i];
+    display.querySelector('span').textContent=messages[i];
   });
 }
 
@@ -1555,12 +1642,12 @@ function patchState(){
 
 // Each configured section has one editable home. Combat projects shared data.
 const SHEET_TABS=[
-  ['overview','Overview'],['skills','Skills'],['combat','Combat'],['merits','Merits'],
+  ['overview','Overview'],['combat','Combat'],['merits','Merits'],
   ['equipment','Equipment'],['journal','Journal'],['abilities','Abilities']
 ];
 const SECTION_TABS={
-  'general-dice-pools':'skills','combat-dice-pools':'combat',merits:'merits',
-  integrity:'overview',conditions:'overview',tilts:'combat',
+  'general-dice-pools':'overview','combat-dice-pools':'combat',merits:'merits',
+  integrity:'journal',conditions:'overview',tilts:'combat',
   'magical-tools':'equipment','ascension-magical-tools':'equipment',
   'favored-regalia':'equipment','fixed-alembics':'equipment',
   'entity-ban':'abilities','entity-bane':'abilities',
@@ -1568,7 +1655,7 @@ const SECTION_TABS={
 };
 const SECTION_TYPE_TABS={
   'header-fields':'overview','attributes-9':'overview','attributes-3':'overview',
-  'derived-traits':'overview','derived-traits-entity':'overview',skills:'skills',
+  'derived-traits':'overview','derived-traits-entity':'overview',skills:'overview',
   weapons:'equipment',armor:'equipment',equipment:'equipment',
   'line-list':'journal',textarea:'journal'
 };
@@ -1589,8 +1676,9 @@ function sheetLayout(){
     for(const section of sections){
       const tab=sheetTabForSection(section);
       if(tab==='header'||section.type==='header-fields'||section.key==='conditions')continue;
-      const target=COLLAPSIBLE_ZONES.has(zone)?zone:'full-width-top';
-      tabs[tab][target].push(section);
+      const target=['skills','integrity'].includes(section.key)?'full-width-top':COLLAPSIBLE_ZONES.has(zone)?zone:'full-width-top';
+      if(section.key==='integrity')tabs[tab][target].unshift(section);
+      else tabs[tab][target].push(section);
     }
   }
   const conditions=SECTION_MAP.conditions;
@@ -1625,8 +1713,9 @@ function renderSheetTabs(){
     return `<section id="sheet-panel-${key}" class="sheet-panel" role="tabpanel"
       aria-labelledby="sheet-tab-${key}" data-sheet-panel="${key}" tabindex="0" hidden>
       <h2 class="print-tab-title">${label}</h2>
-      ${identity}${combat}
+      ${key==='journal'?'<div id="journalTop"></div>':identity}${combat}
       <div class="sheet-zones">${zones}</div>
+      ${key==='journal'?identity:''}
       <p class="sheet-tab-empty no-print" hidden>No sections are enabled for this tab.
         <button type="button" class="sm" onclick="openDrawer('config')">Configure sections</button>
       </p>
@@ -1711,6 +1800,8 @@ function renderEditor(){
   document.getElementById('charName').value=STATE.name||'';
   document.getElementById('presetSelect').value=sheetPresetName();
   renderSheetTabs();
+  const integrity=document.getElementById('secblock-integrity');
+  if(integrity)document.getElementById('journalTop')?.append(integrity);
   renderDynamicHeader();
   renderSheetHeader();
   SECTION_DEFS.forEach(renderSheetSection);
@@ -1810,14 +1901,15 @@ function buildSheetVitals(entity,extra=false){
   return `
     <div class="sheet-metric sheet-health">
       <div class="metric-heading">
-        <span class="sheet-label">${entity?'Corpus':'Health'}</span>
+        ${ruleHint(entity?'corpus':'health',entity?'Corpus':'Health','sheet-label')}
         <strong id="${health}-val-lbl"></strong>
-        <span id="${health}-wound-lbl" class="sheet-wound" hidden></span>
+        <button type="button" id="${health}-wound-lbl" class="sheet-wound rule-hint" data-hint="${entity?'corpus':'wounds'}" onclick="showRuleHint(this)" hidden></button>
       </div>
       <div class="health-boxes" id="${health}-boxes" role="group" aria-label="${entity?'Corpus':'Health'} boxes"></div>
+      <div class="damage-key"><span>/ Bashing</span><span>X Lethal</span><span>* Aggravated</span></div>
     </div>
     <div class="sheet-metric sheet-willpower">
-      <div class="metric-heading"><span class="sheet-label">${extra?'Entity willpower':'Willpower'}</span><strong id="${wp}-val-lbl"></strong></div>
+      <div class="metric-heading">${ruleHint('willpower',extra?'Entity willpower':'Willpower','sheet-label')}<strong id="${wp}-val-lbl"></strong></div>
       <div class="tracker-squares" id="${wp}-squares" role="group" aria-label="${extra?'Entity willpower':'Willpower'} boxes"></div>
     </div>`;
 }
@@ -1835,11 +1927,11 @@ function renderSheetHeader(){
   if(!metrics)return;
   const traits=hasMortalTraits()||hasEntityTraits();
   const risk=SECTION_MAP.risk, beats=SECTION_MAP['beats-xp'];
-  metrics.innerHTML=(traits?buildSheetVitals(usesEntityTraits())+'<div class="sheet-metric sheet-defence"><span class="sheet-label">Defence</span>'+defenceControl()+'</div>'
-    +'<div class="sheet-metric sheet-initiative"><span class="sheet-label">Initiative</span><strong data-sheet-initiative></strong></div>'
-    +'<div class="sheet-metric sheet-speed"><span class="sheet-label">Speed</span><strong data-sheet-speed></strong></div>':'')
+  metrics.innerHTML=(traits?buildSheetVitals(usesEntityTraits())+'<div class="sheet-metric sheet-defence">'+ruleHint('defence','Defence','sheet-label')+''+defenceControl()+'</div>'
+    +'<div class="sheet-metric sheet-initiative">'+ruleHint('initiative','Initiative','sheet-label')+'<strong data-sheet-initiative></strong></div>'
+    +'<div class="sheet-metric sheet-speed">'+ruleHint('speed','Speed','sheet-label')+'<strong data-sheet-speed></strong></div>':'')
     +(risk&&secVisible(risk.key)?`<div class="sheet-metric sheet-risk" id="secblock-risk">
-      <div class="metric-heading"><span class="sheet-label">Risk</span><strong id="risk-val-lbl"></strong></div>
+      <div class="metric-heading">${ruleHint('risk','Risk','sheet-label')}<strong id="risk-val-lbl"></strong></div>
       <div id="risk-dots" class="dot-row" role="group" aria-label="Risk rating"></div>
     </div>`:'')
     +(beats&&secVisible(beats.key)?buildBeatsXpHTML(beats,''):'');
@@ -1974,8 +2066,6 @@ function renderTraitBreakdowns(){
 }
 
 function startTurn(){
-  STATE.defenceSpent=0;
-  renderRemainingDefence();
   resetMeritUsage('turn');
 }
 
@@ -1996,13 +2086,13 @@ function buildSectionHTML(sd){
 
   if(t==='skills')return `<div class="sec-block ${hidden}" id="secblock-skills">
     <div class="sec">Skills <span style="font-weight:400;font-size:.6rem;color:var(--faint)">(0–5 · Untrained −2 · ◆ = rote)</span></div>
-    <div class="sec-collapsible-body"><div id="skillBlock"></div></div></div>`;
+    <div class="sec-collapsible-body"><div class="sheet-skill-help">${ruleHint('specialties','Specialties')} ${ruleHint('rote','Rote')}</div><div id="skillBlock"></div></div></div>`;
 
   if(t==='derived-traits')return `<div class="sec-block ${hidden}" id="secblock-other-traits">
     <div class="sec">Other Traits</div>
     <div class="sec-collapsible-body">
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-family:sans-serif;font-size:.82rem">
-      <span style="color:var(--muted);min-width:36px">Size</span>
+      ${ruleHint('size','Size')}
       <div class="spin-row"><button class="spin" onclick="adjSize(-1)">−</button><span class="av" id="v-size" style="font-size:1rem">${STATE.size||5}</span><button class="spin" onclick="adjSize(1)">+</button></div>
     </div>
     ${buildTraitBreakdown(false)}
@@ -2017,7 +2107,7 @@ function buildSectionHTML(sd){
     const dots=Array.from({length:max},(_,i)=>i+1).map(d=>
       `<span class="dot${val>=d?' filled':''}" onclick="setDotTrack('${sk}',${d},${max})"></span>`).join('');
     return `<div class="sec-block ${hidden} ${printEmpty}" id="secblock-${sd.key}" style="margin-bottom:8px">
-      <div class="sec" style="margin-top:12px">${lbl}</div>
+      <div class="sec" style="margin-top:12px">${sd.key==='integrity'?ruleHint('integrity','Integrity'):lbl}</div>
       <div class="sec-collapsible-body"><div class="integrity-row">
         <div class="dot-row" id="${sd.key}-dots">${dots}</div>
         <span id="${sd.key}-val-lbl" style="color:var(--muted);font-size:.72rem;font-family:sans-serif;margin-left:4px">(${val}/${max})</span>
@@ -2140,14 +2230,11 @@ function buildSectionHTML(sd){
     return `<div class="sec-block ${hidden}" id="secblock-${sd.key}" style="${rcStyle}">
       <div class="sec" style="${rcStyle}">${lbl}</div>
       <div class="sec-collapsible-body">
+      ${libraryPickBar(sId,dId,dbKey,addCall,'',descId)}
+      <details class="picker-description no-print"><summary>Custom description</summary>
+        <input id="${descId}" type="text" aria-label="Item description">
+      </details>
       <div id="${listId}"></div>
-      <div class="add-row">
-        <input id="${sId}" placeholder="${ADD_ENTRY_PLACEHOLDER}" style="flex:1" oninput="filterSelectAndFill('${sId}','${dId}','${descId}',${dbRef})">
-        <select id="${dId}" onchange="fillDescFromDrop('${dId}','${descId}',${dbRef})"><option disabled selected value="">— pick —</option></select>
-        <button onclick="${addCall}">Add</button>
-      </div>
-      <input id="${descId}" placeholder="Description (auto-fills from selection)…"
-        style="width:100%;margin-top:4px;font-family:sans-serif;font-size:.82rem;padding:3px 6px;border:1px solid var(--border-light);border-radius:3px;background:var(--surface);color:var(--text)">
       </div>
     </div>`;
   }
@@ -2411,7 +2498,7 @@ function buildSectionHTML(sd){
       <div class="sec">Entity Traits</div>
       <div class="sec-collapsible-body">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-family:sans-serif;font-size:.82rem">
-        <span style="color:var(--muted);min-width:36px">Size</span>
+        ${ruleHint('size','Size')}
         <div class="spin-row"><button class="spin" onclick="adjEntitySize(-1)">−</button><span class="av" id="v-entity-size" style="font-size:1rem">${STATE.entity_size||5}</span><button class="spin" onclick="adjEntitySize(1)">+</button></div>
       </div>
       ${hasMortalTraits()&&hasEntityTraits()?`<div class="extra-vitals">${buildSheetVitals(true,true)}</div>`:''}
@@ -2501,7 +2588,7 @@ function buildBeatsXpHTML(sd,hidden){
     ${main?'':`<div class="bx-lbl">${lbl}</div>`}
     <div style="display:flex;gap:16px;align-items:flex-start">
       <div class="bx-cell">
-        <div class="bx-lbl">Beats</div>
+        ${ruleHint('beats','Beats','bx-lbl')}
         <div class="spin-row">
           <button class="spin" onclick="adjBeats('${bk}','${xk}',-1)">−</button>
           <span class="av" id="v-${bk}" style="font-size:1rem">${STATE[bk]||0}</span>
@@ -2510,7 +2597,7 @@ function buildBeatsXpHTML(sd,hidden){
         </div>
       </div>
       <div class="bx-cell">
-        <div class="bx-lbl">Experience</div>
+        ${ruleHint('experience','Experience','bx-lbl')}
         <div class="spin-row">
           <button class="spin" onclick="adjXP('${xk}',-1)">−</button>
           <span class="av" id="v-${xk}" style="font-size:1rem">${STATE[xk]||0}</span>
@@ -2559,7 +2646,7 @@ function buildMeritsHTML(sd,hidden){
               onfocus="renderMeritPicker(true)"
               onclick="renderMeritPicker(true)"
               oninput="this.dataset.custom='';renderMeritPicker(true)"
-              onkeydown="if(event.key==='Escape')closeMeritPicker()"
+              onkeydown="libraryPickerKey(event)"
               style="width:100%;box-sizing:border-box"
             >
 
@@ -2586,48 +2673,34 @@ function buildGenericRatedHTML(sd,hidden){
     <div class="sec-collapsible-body">
     <hr style="border:none;border-top:1px solid var(--border-light);margin-bottom:8px">
     <div id="${listId}"></div>
-    <div class="add-row">
-      <input id="${sId}" placeholder="${ADD_ENTRY_PLACEHOLDER}" oninput="filterSelect('${sId}','${dId}',${dbRef})">
-      <select id="${dId}"><option disabled selected value="">— pick —</option></select>
-      <button onclick="addGenericRated('${sk}','${sId}','${dId}','${listId}',${max},${dbRef},'${sd.key}')">Add</button>
-    </div>
+    ${libraryPickBar(sId,dId,sd.db_key,`addGenericRated('${sk}','${sId}','${dId}','${listId}',${max},${dbRef},'${sd.key}')`)}
     <div class="hint">Click dots to set rating (1–${max}).</div>
     </div></div>`;
 }
 function buildWeaponsHTML(hidden){
   return `<div class="sec-block ${hidden}" id="secblock-weapons">
     <div class="sec">Weapons</div>
-    <div class="sec-collapsible-body"><div id="weaponList"></div>
-    <div class="add-row">
-      <input id="weaponSearch" placeholder="${ADD_ENTRY_PLACEHOLDER}" oninput="filterSelect('weaponSearch','weaponDrop',DB.weapons)">
-      <select id="weaponDrop"><option disabled selected value="">— pick —</option></select>
-      <button onclick="addWeapon()">Add</button>
-    </div>
+    <div class="sec-collapsible-body">
+      ${libraryPickBar('weaponSearch','weaponDrop','weapons','addWeapon()')}
+      <div id="weaponList"></div>
     <div class="hint">Tick Equipped to apply Initiative modifier to derived traits.</div>
     </div></div>`;
 }
 function buildArmorHTML(hidden){
   return `<div class="sec-block ${hidden}" id="secblock-armor">
-    <div class="sec">Armour</div>
-    <div class="sec-collapsible-body"><div id="armorList"></div>
-    <div class="add-row">
-      <input id="armorSearch" placeholder="${ADD_ENTRY_PLACEHOLDER}" oninput="filterSelect('armorSearch','armorDrop',DB.armor)">
-      <select id="armorDrop"><option disabled selected value="">— pick —</option></select>
-      <button onclick="addArmor()">Add</button>
-    </div>
+    <div class="sec">${ruleHint('armour','Armour protection')}</div>
+    <div class="sec-collapsible-body">
+      ${libraryPickBar('armorSearch','armorDrop','armor','addArmor()')}
+      <div id="armorList"></div>
     <div class="hint">Equip armour to show its effects. Apply Lethal-to-Bashing conversion when recording damage.</div>
     </div></div>`;
 }
 function buildEquipmentHTML(hidden){
   return `<div class="sec-block ${hidden}" id="secblock-equipment">
     <div class="sec">Tools, vehicles and possessions</div>
-    <div class="sec-collapsible-body"><div id="equipList"></div>
-    <div class="add-row">
-      <input id="equipSearch" placeholder="${ADD_ENTRY_PLACEHOLDER}" oninput="filterSelect('equipSearch','equipDrop',DB.equipment)">
-      <select id="equipDrop"><option disabled selected value="">— pick —</option></select>
-      <select id="equipKind" aria-label="New item type">${equipmentKindOptions('Tool')}</select>
-      <button onclick="addEquip()">Add</button>
-    </div>
+    <div class="sec-collapsible-body">
+      ${libraryPickBar('equipSearch','equipDrop','equipment','addEquip()',`<select id="equipKind" aria-label="New item type">${equipmentKindOptions('Tool')}</select>`)}
+      <div id="equipList"></div>
     </div></div>`;
 }
 
@@ -2926,7 +2999,6 @@ function addSkillSpecialty(sk,specialty){
 
   renderSkillBlock();
   updateMeritPrerequisites();
-  updateSelectedMeritPrerequisites();
 
   if(typeof renderCreationAllowances==='function'){
     renderCreationAllowances();
@@ -2961,7 +3033,6 @@ function removeSkillSpecialty(sk,index){
   renderSkillBlock();
   renderMeritList();
   updateMeritPrerequisites();
-  updateSelectedMeritPrerequisites();
 
   if(typeof renderCreationAllowances==='function'){
     renderCreationAllowances();
@@ -3264,9 +3335,9 @@ function renderSkillBlock(){
           <button
             type="button"
             class="skill-spec"
-            onclick="toggleSkillSpecialties('${sk}')" aria-expanded="${open}" aria-label="${escH(label)} Specialties"
+            onclick="toggleSkillSpecialties('${sk}')" aria-expanded="${open}" aria-label="${escH(label)} Specialties (${specialties.length} selected)"
           >
-            ${open?'▾':'▸'}${specialties.length?` (${specialties.length})`:''}
+            ${specialties.length?'✓':open?'▾':'▸'}${specialties.length?` ${specialties.length}`:''}
           </button>
 
         </div>
@@ -3357,7 +3428,6 @@ function resetDerivedOverrides(){
 
 function updateDerived(){
   renderCreationAllowances();
-  updateSelectedMeritPrerequisites();
   updateMeritPrerequisites();
   const ov=getDerivedOverrides();
   const base={defense:calcBaseDefense(),initiative:calcBaseInitiative(),speed:calcBaseSpeed()};
@@ -4033,12 +4103,7 @@ function renderCovers(sk,listId){
         </div>
         <div class="cover-merits-hd">Cover Merits</div>
         ${meritRows}
-        <div class="add-row" style="margin-top:5px">
-          <input id="cover-merit-search-${c.id}" placeholder="Search merits…"
-            oninput="filterSelect('cover-merit-search-${c.id}','cover-merit-drop-${c.id}',DB.merits||[])">
-          <select id="cover-merit-drop-${c.id}"><option disabled selected value="">— pick —</option></select>
-          <button onclick="addCoverMerit('${sk}','${c.id}','${listId}')">Add</button>
-        </div>
+        ${libraryPickBar(`cover-merit-search-${c.id}`,`cover-merit-drop-${c.id}`,'merits',`addCoverMerit('${sk}','${c.id}','${listId}')`)}
       </div>
     </div>`;
   }).join('');
@@ -4859,39 +4924,10 @@ function decorateMeritSubject(card,m,index){
     });
   }
 
-  if(schema){
-    const status=document.createElement('div');
-
-    status.dataset.meritInstanceStatus=m.id;
-    container.append(status);
-  }
 
   body.prepend(container);
 
-  if(typeof updateSelectedMeritPrerequisites==='function'){
-    updateSelectedMeritPrerequisites();
-  }
-}
 
-function updateSelectedMeritPrerequisites(){
-  document.querySelectorAll('[data-merit-instance-status]').forEach(el=>{
-    const m=(STATE.merits||[]).find(x=>
-      x.id===el.dataset.meritInstanceStatus
-    );
-
-    if(!m)return;
-
-    const requirement=meritRequirement(meritDefinition(m)||m);
-    const status=meritPrerequisiteStatus(requirement,m);
-
-    el.textContent='Selected prerequisites: '+(
-      status==='met'?'Met':
-      status==='unmet'?'Not met':'Manual check'
-    );
-
-    el.className='merit-selected-status';
-    el.dataset.status=status;
-  });
 }
 
 function meritDefinition(m){
@@ -5220,7 +5256,7 @@ function updateMeritPrerequisites(){
   ).forEach(el=>{
 
     const status=meritPrerequisiteStatus(
-      el.dataset.requirement
+      el.dataset.requirement,STATE.merits?.[Number(el.closest('[data-merit-index]')?.dataset.meritIndex)]
     );
 
     el.dataset.status=status;
@@ -5364,36 +5400,39 @@ function refreshMeritUsageControls(){
 }
 
 
-function resetMeritUsage(period){
-  const periods={turn:['turn'],scene:['scene'],chapter:['chapter','scene']}[period];
-  if(!periods)return;
-  if(period!=='turn'&&!confirm(period==='chapter'
-    ?'End chapter and reset chapter and scene usage?'
-    :'End scene and reset scene usage?'))return;
+function applyUsageReset(label,periods,keys=null,defence=null){
   const storage=meritUsageState();
-  Object.keys(storage).forEach(key=>{
-    if(periods.includes(storage[key]?.reset))delete storage[key];
-  });
+  const matches=Object.keys(storage).filter(key=>periods.includes(storage[key]?.reset)&&(!keys||keys.has(key)));
+  const expended=matches.filter(key=>storage[key].boxes?.some(Boolean));
+  const abilities=new Map((STATE.merits||[]).flatMap(merit=>
+    meritUsageDefinitions(merit).map(tracker=>['usage:'+tracker.key,tracker.label])
+  ));
+  const names=expended.map(key=>abilities.get(key)||key.slice(6).replace(/_/g,' '));
+  const changes=names.map(name=>name+' available again');
+  if(defence&&defence.remaining!==defence.maximum)changes.unshift('Defence '+defence.remaining+' → '+defence.maximum);
+  if(!changes.length){
+    if(defence&&STATE.defenceSpent){STATE.defenceSpent=0;renderRemainingDefence();autoSave();}
+    showStatus(label+' · Nothing to reset.');return;
+  }
+  if(!defence&&!confirm(label+'?\n\nAbilities that will become available:\n'+names.map(name=>'• '+name).join('\n')))return;
+  if(defence)STATE.defenceSpent=0;
+  matches.forEach(key=>delete storage[key]);
+  if(defence)renderRemainingDefence();
   refreshMeritUsageControls();
   autoSave();
-  showStatus({turn:'Turn started.',scene:'Scene usage reset.',chapter:'Chapter and scene usage reset.'}[period]);
+  showStatus(label+' · '+changes.join(' · '),4500);
+}
+
+function resetMeritUsage(period){
+  const scopes={turn:['turn'],scene:['scene'],chapter:['chapter','scene']};
+  const labels={turn:'Start Turn',scene:'End Scene',chapter:'End Chapter (chapter and scene)'};
+  if(scopes[period])applyUsageReset(labels[period],scopes[period],null,period==='turn'?sheetTraitBreakdown():null);
 }
 
 function resetMeritRitual(button){
-
-  const storage=meritUsageState();
-
-  meritUsageDefinitions({
-    name:button.dataset.meritName
-  })
-  .filter(t=>t.reset==='ritual')
-  .forEach(t=>{
-    delete storage['usage:'+t.key];
-  });
-
-  refreshMeritUsageControls();
-  autoSave();
-
+  const keys=new Set(meritUsageDefinitions({name:button.dataset.meritName})
+    .filter(tracker=>tracker.reset==='ritual').map(tracker=>'usage:'+tracker.key));
+  applyUsageReset('Reset Ritual',['ritual'],keys);
 }
 
 function meritUsageRow(t){
@@ -5419,7 +5458,7 @@ function meritUsageRow(t){
   return `
     <div class="merit-usage-row">
 
-      <span>${escH(t.label)} <small class="merit-usage-period">${period}</small></span>
+      <span>${ruleHint('usage',t.label,'',period+' · Mark each use as spent. This tracker clears at its listed reset.')} <small class="merit-usage-period">${period}</small></span>
 
       <span class="merit-usage-boxes">
         ${boxes} Used
@@ -5527,7 +5566,7 @@ function meritDescriptionHTML(m){
   }
 
   const requirement=prerequisite[1].trim();
-  const status=meritPrerequisiteStatus(requirement);
+  const status=meritPrerequisiteStatus(requirement,m);
   const body=desc.slice(prerequisite[0].length).trim();
 
   return `
@@ -6172,55 +6211,12 @@ function meritAlreadyOwned(name){
 function renderMeritPicker(open=false){
   const search=document.getElementById('meritSearch');
   const menu=document.getElementById('meritSuggestions');
-
-  if(!search||!menu)return;
-  if(!open&&menu.hidden)return;
-
-  const query=search.value.trim().toLowerCase();
-
-  const matches=(DB.merits||[])
-    .filter(m=>
-    m.name.toLowerCase().includes(query) &&
-    !meritAlreadyOwned(m.name)
-    )
-    .sort((a,b)=>a.name.localeCompare(b.name));
-
-  menu.innerHTML=matches.map(m=>`
-    <button
-      type="button"
-      class="merit-option"
-      data-name="${escH(m.name)}"
-      onclick="selectMeritOption(this.dataset.name)"
-    >
-      ${escH(m.name)}
-    </button>
-  `).join('');
-
-  const exactMatch=(DB.merits||[]).some(
-    m=>m.name.toLowerCase()===query
-  );
-
-  if(query&&!exactMatch&&!meritAlreadyOwned(query)){
-    menu.innerHTML+=`
-      <button
-        type="button"
-        class="merit-option"
-        onclick="selectCustomMerit()"
-      >
-        Create custom: ${escH(search.value.trim())}
-      </button>
-    `;
-  }
-if(!menu.innerHTML.trim()){
-  menu.innerHTML=`
-    <div style="padding:6px 8px;font-size:.75rem;color:var(--muted)">
-      ${meritAlreadyOwned(query)
-        ?'Merit already owned.'
-        :'No available merits found.'}
-    </div>
-  `;
-}
-  menu.hidden=false;
+  if(!search||!menu||(!open&&menu.hidden))return;
+  const name=search.value.trim(), query=name.toLowerCase();
+  const list=(DB.merits||[]).filter(item=>!meritAlreadyOwned(item.name));
+  fillLibraryOptions(menu,query,list,item=>selectMeritOption(item.name),
+    name&&!(DB.merits||[]).some(item=>item.name.toLowerCase()===query)&&!meritAlreadyOwned(name)
+      ?{name,choose:selectCustomMerit}:null);
 }
 
 function selectMeritOption(name){
@@ -6740,6 +6736,7 @@ function renderRulesTable(entry){
   `;
 }
 
+const rulesExpanded=new Set();
 function renderRulesPage(){
   const results=document.getElementById('rulesResults');
 
@@ -6755,11 +6752,17 @@ function renderRulesPage(){
     document.getElementById('rulesCategory')?.value||'';
 
   const sections=rulesReferenceSections();
+  const newCategory=category&&category!==results.dataset.category;
+  results.dataset.category=category;
 
-  const expanded=new Set(
-    [...results.querySelectorAll('details[open]')]
-      .map(el=>el.dataset.ruleKey)
-  );
+  if(results.dataset.searching!=='true'){
+    results.querySelectorAll('details[data-rule-key]').forEach(node=>{
+      if(node.open)rulesExpanded.add(node.dataset.ruleKey);
+      else rulesExpanded.delete(node.dataset.ruleKey);
+    });
+  }
+  results.dataset.searching=String(Boolean(search));
+  const expanded=rulesExpanded;
 
   let count=0;
 
@@ -6791,18 +6794,7 @@ function renderRulesPage(){
 
     count+=entries.length;
 
-    return `
-      <section class="rules-section">
-
-        <h2>${escH(section.title)}</h2>
-
-        ${section.description?`
-          <p class="rules-section-intro">
-            ${escH(section.description)}
-          </p>
-        `:''}
-
-        ${entries.map(entry=>{
+    const renderEntry=entry=>{
 
           const key=section.key+':'+entry.key;
 
@@ -6826,6 +6818,7 @@ function renderRulesPage(){
                 `:''}
 
                 ${renderRulesTable(entry)}
+                ${entry.key==='attributes'?renderAttributeRuleGroups(search,expanded):''}
 
                 ${entry.example?`
                   <div class="rules-example">
@@ -6838,10 +6831,29 @@ function renderRulesPage(){
 
             </details>
           `;
+    };
+    const groups=new Map();
+    const general=[];
+    for(const entry of entries){
+      const skill=section.key==='skills_specialties'&&entry.key.startsWith('skill_')
+        ?(window._DB_RAW?.skill_definitions||[]).find(sd=>'skill_'+sd.key===entry.key):null;
+      if(!skill){general.push(entry);continue;}
+      if(!groups.has(skill.category))groups.set(skill.category,[]);
+      groups.get(skill.category).push(entry);
+    }
+    const key='section:'+section.key;
+    return `<details class="rules-section" data-rule-key="${escH(key)}" ${search||newCategory||expanded.has(key)?'open':''}>
+      <summary class="rules-section-title">${escH(section.title)}</summary>
+      <div class="rules-section-body">
+        ${section.description?`<p class="rules-section-intro">${escH(section.description)}</p>`:''}
+        ${general.map(renderEntry).join('')}
+        ${[...groups].map(([category,items])=>{
+          const group='skills:'+category;
+          return `<details class="rules-subsection" data-rule-key="${escH(group)}" ${search||expanded.has(group)?'open':''}>
+            <summary>${escH(category)}</summary>${items.map(renderEntry).join('')}</details>`;
         }).join('')}
-
-      </section>
-    `;
+      </div>
+    </details>`;
   }).join('');
 
   results.innerHTML=html||`
@@ -6863,10 +6875,19 @@ function renderRulesPage(){
 
 function toggleRulesEntries(open){
   document.querySelectorAll(
-    '#rulesResults .rules-entry'
+    '#rulesResults details'
   ).forEach(entry=>{
     entry.open=open;
   });
+}
+
+function renderAttributeRuleGroups(search,expanded){
+  return `<div class="rules-attribute-groups">${Object.entries(ATTRIBUTES).map(([category,keys])=>{
+    const key='attributes:'+category;
+    return `<details class="rules-subsection" data-rule-key="${key}" ${search||expanded.has(key)?'open':''}>
+      <summary>${escH(category)}</summary><p>${keys.map(trait=>escH(ATTR_LABELS[trait])).join(', ')}</p>
+    </details>`;
+  }).join('')}</div>`;
 }
 
 // ── End Rules reference ──────────────────────────────────
@@ -7330,13 +7351,64 @@ function renderMeritCompendium(){
 
 // ── End Merit Compendium ───────────────────────────────
 
-function openRulesSection(key){
+const SHEET_RULE_HINTS={
+  health:['health_recovery','health_damage','Health equals Stamina plus Size. Each point of damage fills a box. Record Aggravated, then Lethal, then Bashing.'],
+  corpus:['','', 'Mark Bashing, Lethal or Aggravated damage in the Corpus boxes.'],
+  wounds:['health_recovery','wound_penalties','The rightmost marked Health box determines the penalty. The last three boxes impose −1, −2 or −3.'],
+  willpower:['dice_mechanics','willpower_rerolls','Spend one Willpower after rolling for up to three individual rerolls. Defensive spending follows separate rules.'],
+  defence:['combat','defence','Subtract applicable Defence from the incoming attack pool. Reduce remaining Defence by one each time it applies. It resets at the start of your next turn.'],
+  initiative:['combat','initiative','Add Dexterity, Composure and applicable modifiers to the Initiative roll at combat start. Tens explode.'],
+  speed:['character_creation','derived_traits','For a Mortal, Speed is Strength plus Dexterity plus Size, in metres per turn.'],
+  size:['equipment','size_examples','Size describes physical scale. For a Mortal it contributes to Health and Speed.'],
+  integrity:['character_creation','integrity','Integrity reflects the effects of Breaking Points. The usual starting rating is seven.'],
+  risk:['dice_mechanics','risk_allocation','Replace ordinary dice with combined Risk Dice up to the available pool. A failed action with a final Risk Die showing 1 may be a Complicated Failure.'],
+  beats:['experience_advancement','beat_distribution','Award Beats for qualifying events. Every five Beats convert to one Experience.'],
+  experience:['experience_advancement','experience_costs','Spend Experience to improve traits. Record purchases and deductions manually.'],
+  specialties:['skills_specialties','specialty_bonuses','An applicable Specialty adds one die. Area of Expertise gives two instead. Specialty bonuses do not stack.'],
+  rote:['dice_mechanics','rote_actions','An applicable Rote ability gives three individual rerolls. A checked reminder records Rote for reference.'],
+  armour:['equipment','armour','Effective armour can add Defence and convert Lethal damage to Bashing. Apply listed scope. Armour at zero Structure is ineffective.']
+};
+function ruleHint(key,label,style='',description=''){
+  return `<button type="button" class="rule-hint ${style}" onclick="event.stopPropagation();showRuleHint(this)"
+    data-hint="${key}" data-hint-text="${escH(description)}" aria-haspopup="dialog">${escH(label)}</button>`;
+}
+function showRuleHint(button){
+  let panel=document.getElementById('sheetRuleHint');
+  if(!panel){
+    panel=document.createElement('div');
+    panel.id='sheetRuleHint';
+    panel.className='sheet-rule-hint no-print';
+    panel.setAttribute('popover','auto');
+    panel.setAttribute('role','dialog');
+    panel.setAttribute('aria-label','Rule reference');
+    document.body.append(panel);
+  }
+  if(panel.matches(':popover-open'))panel.hidePopover();
+  const [section,entry,description]=SHEET_RULE_HINTS[button.dataset.hint]||[];
+  panel.innerHTML=`<p>${escH(button.dataset.hintText||description)}</p>`;
+  if(section){
+    const link=document.createElement('button');
+    link.type='button';link.className='sm';link.textContent='Open full rule';
+    link.onclick=()=>{panel.hidePopover();openRulesSection(section,entry);};
+    panel.append(link);
+  }
+  const rect=button.getBoundingClientRect();
+  panel.style.left=Math.max(8,Math.min(rect.left,window.innerWidth-316))+'px';
+  panel.style.top=Math.min(rect.bottom+6,Math.max(8,window.innerHeight-160))+'px';
+  panel.showPopover();
+}
+
+function openRulesSection(key,entryKey){
   openRulesPage();
   const category=document.getElementById('rulesCategory');
   const search=document.getElementById('rulesSearch');
   if(category)category.value=key;
   if(search)search.value='';
   renderRulesPage();
+  if(entryKey){
+    const entry=[...document.querySelectorAll('#rulesResults .rules-entry')].find(node=>node.dataset.ruleKey===key+':'+entryKey);
+    if(entry){entry.open=true;entry.closest('.rules-subsection')?.setAttribute('open','');entry.closest('.rules-section')?.setAttribute('open','');entry.scrollIntoView({block:'nearest'});entry.querySelector('summary')?.focus({preventScroll:true});}
+  }
 }
 
 function renderCombatTab(){
@@ -7672,7 +7744,7 @@ function collapseAll(){
   });
   // Also collapse all collapsible sec-blocks
   const collapsed=_getCollapsed();
-  document.querySelectorAll('[data-sheet-zone]').forEach(container=>{
+  document.querySelectorAll('[data-sheet-zone], #journalTop').forEach(container=>{
     container.querySelectorAll(':scope>.sec-block[id^="secblock-"]').forEach(block=>{
       const key=block.id.replace('secblock-','');
       setSectionCollapsed(block,true);
@@ -7690,7 +7762,7 @@ function expandAll(){
   });
   // Also expand all collapsible sec-blocks
   const collapsed=_getCollapsed();
-  document.querySelectorAll('[data-sheet-zone]').forEach(container=>{
+  document.querySelectorAll('[data-sheet-zone], #journalTop').forEach(container=>{
     container.querySelectorAll(':scope>.sec-block[id^="secblock-"]').forEach(block=>{
       const key=block.id.replace('secblock-','');
       setSectionCollapsed(block,false);
@@ -11182,12 +11254,11 @@ function _stRenderCardBody(iid,inst,src){
       <button class="sm danger" style="font-size:.65rem;padding:1px 5px" onclick="_stRemoveGear('${iid}','weapons',${i})">✕</button>
     </div>`;
   }).join('');
-  const weaponSel=src?(DB.weapons||[]).map(w=>`<option value="${escH(w.name)}">${escH(w.name)}</option>`).join(''):'';
+
   html+=_stBodySection('Weapons',`
     ${weaponRows||'<span style="font-size:.75rem;color:var(--faint);font-family:sans-serif">None</span>'}
     <div class="st-inst-add-row">
-      <select id="st-wadd-${iid}" style="flex:2"><option value="">— Add weapon —</option>${weaponSel}</select>
-      <button class="sm" onclick="_stAddGear('${iid}','weapons')">Add</button>
+      ${libraryPickBar(`st-wsearch-${iid}`,`st-wadd-${iid}`,'weapons',`_stAddGear('${iid}','weapons')`)}
     </div>`);
 
   // ── Editable: Armor ───────────────────────────────────────────────────────
@@ -11205,12 +11276,11 @@ function _stRenderCardBody(iid,inst,src){
       <button class="sm danger" style="font-size:.65rem;padding:1px 5px" onclick="_stRemoveGear('${iid}','armor',${i})">✕</button>
     </div>`;
   }).join('');
-  const armorSel=src?(DB.armor||[]).map(a=>`<option value="${escH(a.name)}">${escH(a.name)}</option>`).join(''):'';
+
   html+=_stBodySection('Armour',`
     ${armorRows||'<span style="font-size:.75rem;color:var(--faint);font-family:sans-serif">None</span>'}
     <div class="st-inst-add-row">
-      <select id="st-aadd-${iid}" style="flex:2"><option value="">— Add armor —</option>${armorSel}</select>
-      <button class="sm" onclick="_stAddGear('${iid}','armor')">Add</button>
+      ${libraryPickBar(`st-asearch-${iid}`,`st-aadd-${iid}`,'armor',`_stAddGear('${iid}','armor')`)}
     </div>`);
 
   // ── Editable: Equipment ───────────────────────────────────────────────────
@@ -11225,12 +11295,11 @@ function _stRenderCardBody(iid,inst,src){
       <button class="sm danger" style="font-size:.65rem;padding:1px 5px" onclick="_stRemoveGear('${iid}','equipment',${i})">✕</button>
     </div>`;
   }).join('');
-  const equipSel=src?(DB.equipment||[]).map(e=>`<option value="${escH(e.name)}">${escH(e.name)}</option>`).join(''):'';
+
   html+=_stBodySection('Equipment',`
     ${equipRows||'<span style="font-size:.75rem;color:var(--faint);font-family:sans-serif">None</span>'}
     <div class="st-inst-add-row">
-      <select id="st-eadd-${iid}" style="flex:2"><option value="">— Add equipment —</option>${equipSel}</select>
-      <button class="sm" onclick="_stAddGear('${iid}','equipment')">Add</button>
+      ${libraryPickBar(`st-esearch-${iid}`,`st-eadd-${iid}`,'equipment',`_stAddGear('${iid}','equipment')`)}
     </div>`);
 
   // ── Editable: Conditions ──────────────────────────────────────────────────
@@ -11239,13 +11308,11 @@ function _stRenderCardBody(iid,inst,src){
       <span class="st-inst-gear-name">${escH(c.name)}</span>
       <button class="sm danger" style="font-size:.65rem;padding:1px 5px" onclick="stRemoveCondition('${iid}',${i})">✕</button>
     </div>`).join('');
-  const condOpts=(DB.conditions||[]).map(c=>`<option value="${escH(c.name)}">`).join('');
+
   html+=_stBodySection('Conditions',`
     ${condRows||'<span style="font-size:.75rem;color:var(--faint);font-family:sans-serif">None</span>'}
-    <datalist id="st-cond-list-${iid}">${condOpts}</datalist>
     <div class="st-inst-add-row">
-      <input id="st-cadd-${iid}" list="st-cond-list-${iid}" placeholder="Add condition…" style="flex:1"
-        onkeydown="if(event.key==='Enter'){stAddCondition('${iid}',this.value);this.value='';}">
+      ${libraryPickBar(`st-cadd-${iid}`,`st-cdrop-${iid}`,'conditions',`stAddCondition('${iid}',document.getElementById('st-cadd-${iid}').value)`)}
       <button class="sm" onclick="stAddCondition('${iid}',document.getElementById('st-cadd-${iid}').value);document.getElementById('st-cadd-${iid}').value=''">Add</button>
     </div>`);
 
@@ -11255,13 +11322,11 @@ function _stRenderCardBody(iid,inst,src){
       <span class="st-inst-gear-name">${escH(t.name)}</span>
       <button class="sm danger" style="font-size:.65rem;padding:1px 5px" onclick="stRemoveTilt('${iid}',${i})">✕</button>
     </div>`).join('');
-  const tiltOpts=(DB.tilts||[]).map(t=>`<option value="${escH(t.name)}">`).join('');
+
   html+=_stBodySection('Tilts',`
     ${tiltRows||'<span style="font-size:.75rem;color:var(--faint);font-family:sans-serif">None</span>'}
-    <datalist id="st-tilt-list-${iid}">${tiltOpts}</datalist>
     <div class="st-inst-add-row">
-      <input id="st-tadd-${iid}" list="st-tilt-list-${iid}" placeholder="Add tilt…" style="flex:1"
-        onkeydown="if(event.key==='Enter'){stAddTilt('${iid}',this.value);this.value='';}">
+      ${libraryPickBar(`st-tadd-${iid}`,`st-tdrop-${iid}`,'tilts',`stAddTilt('${iid}',document.getElementById('st-tadd-${iid}').value)`)}
       <button class="sm" onclick="stAddTilt('${iid}',document.getElementById('st-tadd-${iid}').value);document.getElementById('st-tadd-${iid}').value=''">Add</button>
     </div>`);
 
@@ -11271,9 +11336,11 @@ function _stRenderCardBody(iid,inst,src){
 // Gear helpers
 function _stAddGear(iid,gearType){
   const selId=`st-${gearType==='weapons'?'w':gearType==='armor'?'a':'e'}add-${iid}`;
-  const sel=document.getElementById(selId);if(!sel||!sel.value)return;
+  const sel=document.getElementById(selId);
+  const selected=sel?.value||sel?.closest('.library-picker')?.querySelector('input').value.trim();
+  if(!selected)return;
   const dbKey=gearType==='weapons'?'weapons':gearType==='armor'?'armor':'equipment';
-  const template=(DB[dbKey]||[]).find(x=>x.name===sel.value);
+  const template=(DB[dbKey]||[]).find(x=>x.name===selected);
   if(!template)return;
   _stMutate(iid,inst=>{
     if(!Array.isArray(inst[gearType]))inst[gearType]=[];

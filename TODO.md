@@ -76,6 +76,14 @@ These are improvements previously proposed and deferred, not all mandatory mecha
 - [x] Generate a Chromium PDF from the Skills tab and confirm it contains Attributes, Skills, Conditions, selected Merit subjects, gear, Background and other Journal content.
 - [ ] Verify native folder selection and permissions with a real folder, compressed share URLs with their external library loaded, and touch drag-and-drop on a physical device. Armour stacking and the legacy armour-related Merit interactions still need rules decisions.
 
+## Final interface refinement
+
+- [x] Put Attributes and Skills together on Overview, move Integrity to the top of Journal and show the damage legend beside Health.
+- [x] Use the searchable picker and previews for sheet libraries and Storyteller items. Show selected Specialties separately from Rote reminders.
+- [x] Add collapsible Rules sections, Skill categories, contextual references and state-derived reset feedback.
+- [x] Exercise the refined controls in offline Chrome, including cancellation, chapter and ritual scopes, a saved Storyteller instance, persistence and cross-tab print renderers.
+- [ ] Check the refinements on a physical touch device and retest native folder permissions and share links.
+
 ## F. Regression and completion criteria
 
 - [x] Syntax check all edited JS (`node --check app.js` if applicable), parse JSON and assert counts, unique names/keys, valid rating options, tracker unlocks and reset values. Run existing tests if present; create focused checks where useful.

@@ -2547,6 +2547,24 @@ body.st-mode .page{max-width:none}
   .sheet-personal input,.condition-heading input{font-size:1rem}
 }
 
+.damage-key{display:flex;flex-wrap:wrap;gap:1px 6px;margin-top:4px;color:var(--muted);font:.64rem system-ui,sans-serif}
+.library-pick-bar{margin:4px 0;align-items:flex-start}
+.library-picker{flex:1;min-width:110px;position:relative}
+.library-picker input{width:100%;min-width:0;border:1px solid var(--border);border-radius:4px;padding:.35rem .5rem;background:var(--surface);color:var(--text)}
+.library-picker select[hidden],.library-options[hidden]{display:none}
+.library-options{position:absolute;top:100%;inset-inline:0;z-index:25;max-height:18rem;overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:4px;color:var(--muted);font:.8rem system-ui,sans-serif}
+.merit-option small{display:block;color:var(--muted);margin-top:2px;line-height:1.35}
+.rules-section-title{padding:.65rem .8rem;background:var(--chip);color:var(--accent);font-weight:700;cursor:pointer;border-left:3px solid var(--accent)}
+.rules-section:nth-child(even)>.rules-section-title{background:var(--border-light)}
+.rules-section-body{padding:.5rem}
+.rules-subsection{margin:.5rem 0;border:1px solid var(--border-light);padding:.35rem .6rem}
+.rules-subsection>summary{text-transform:capitalize;font-weight:650;cursor:pointer;color:var(--accent)}
+.rule-hint{border:0;background:transparent;padding:0;color:inherit;font:inherit;text-transform:inherit;text-align:left;letter-spacing:inherit;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px}
+.sheet-skill-help{display:flex;gap:12px;justify-content:flex-start;font:.75rem system-ui,sans-serif;color:var(--muted)}
+.sheet-rule-hint{position:fixed;inset:auto;margin:0;width:min(308px,calc(100vw - 16px));padding:10px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:4px;font:.81rem/1.45 system-ui,sans-serif}
+.sheet-rule-hint button{margin-top:6px}
+#journalTop>.sec-block{margin:0 0 10px;padding:10px 13px;background:var(--surface);border:1px solid var(--border-light)}
+.creation-allowance summary{cursor:pointer}
 #risk-dots .dot.filled {
   background: #b45309;
   border-color: #b45309;
