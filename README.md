@@ -6,33 +6,17 @@ Mortals+ is a browser-based character builder and live play aid for Chronicles o
 
 ---
 
-## Supported splats
+## Presets
 
-**Main splats**
-- Mortal (Chronicles of Darkness core)
-- Beast: The Primordial †
-- Changeling: The Lost
-- Demon: The Descent
-- Deviant: The Renegades
-- Geist: The Sin-Eaters
-- Hunter: The Vigil
-- Mage: The Awakening
-- Mummy: The Curse †
-- Promethean: The Created †
-- Vampire: The Requiem
-- Werewolf: The Forsaken
-- Ephemeral Entities (Spirits, Ghosts, Angels, Demons, Goetia, Supernal Beings)
+**Player characters**
+- Mortal. Magic and other unusual abilities come from Merits.
 
-† These splats have no default library entries (Atavisms, Nightmares, Transmutations, Utterances, etc.). The sheet structure is complete but the ability dropdowns will show only a placeholder entry until you add content from the rulebook. Use the in-app **Library Editor** or see [CUSTOMISATION_GUIDE.md](CUSTOMISATION_GUIDE.md) for the format.
+**Storyteller characters**
+- Ephemeral Entity, with Ghost and Supernal variants
+- Horror
+- Minor NPC
 
-**Half-splats**
-- Ghoul
-- Proximi
-- Wolf-Blooded
-
-**Other**
-- Mage: The Ascension (via the Mage Translation Guide)
-- Horrors (Chronicles of Darkness core / Hunter: The Vigil antagonists)
+The supernatural splat presets (Vampire, Werewolf, Mage and others) were removed on 18 December 2026; this ruleset is built around Mortals.
 
 ---
 
@@ -45,7 +29,7 @@ Mortals+ is a browser-based character builder and live play aid for Chronicles o
 - **Health track**: typed damage (Bashing / Lethal / Aggravated); click any box to cycle; auto-resizes when Stamina or Size changes
 - **Willpower**: dot and box tracker with adjustable maximum
 - **Derived traits**: Defence, Initiative and Speed are calculated from stats and can be overridden. The sheet lists equipped armour effects alongside those traits.
-- **Beats / Experience**: 5 Beats auto-awards 1 XP; fully data-driven (splat-specific beat trackers can be added in `data.json` without code changes)
+- **Beats / Experience**: 5 Beats auto-awards 1 XP; fully data-driven (extra beat trackers can be added in `data.json` without code changes)
 - **Tilts and Conditions**: searchable library with custom entry support
 - **Aspirations**: simple line list
 - **Merits**: searchable library, 5-dot or 10-dot max toggle
@@ -54,34 +38,17 @@ Mortals+ is a browser-based character builder and live play aid for Chronicles o
 - **Equipment**: cards with dice bonus, durability, size, structure
 - **Notes**: free-text field with markdown support
 
-### Splat sections
+### Preset sections
 
-Apply a preset from the **Sheet Configuration** panel to enable all sections for a given splat. Sections can also be toggled individually. Each splat adds its own sections on top of the standard sheet:
+Apply a preset from **Settings** to enable its sections. Sections can also be toggled individually.
 
-- **Beast**: Legend/Life/Concept/Family/Hunger/Soul header, Lair (10-dot track), Satiety (10-dot track), Satiety Condition, Atavisms, Nightmares, Family Ties
-- **Changeling**: Needle/Thread/Seeming/Court/Kith header, Wyrd, Clarity (dot-square track), Glamour, Favored Regalia, Frailties, Touchstones, Goblin Debt, Contracts, Pledges, Seeming Blessing/Curse, Kith Blessing
-- **Demon**: Incarnation/Agenda/Catalyst header, Cover Rating, Primum, Aether, Demonic Form, Embeds, Exploits, Cipher (interactive gear diagram), Covers (identity cards with per-cover Merits), Cover Beats tracker
-- **Deviant**: Origin/Clade/Forms header, Stability (dot-square track), Acclimation, Flux, Touchstones, Variations (rated by Magnitude), Scars (rated by Magnitude), Adaptations, Origins
-- **Geist**: Geist/Burden/Root/Bloom/Krewe header, Synergy (labeled track with per-level labels), Plasm, Keys, Haunts, Remembrance Traits
-- **Hunter**: Compact/Conspiracy header, Endowments, Tactics, Touchstones, The Code, Group Beats tracker
-- **Mage**: Path/Order/Legacy/Cabal header, Arcana block (10 Arcana rated 0–5), Gnosis, Wisdom, Mana, Obsessions, Inured Spells, Rotes, Praxes, Arcana Attainments, Legacy Attainments, Arcane Beats tracker, Nimbus, Yantras, Magical Tools
-- **Mummy**: Guild/Decree/Burden/Balance/Judge/Meret Name header, Sekhem (dot-square track ×10), Memory (dot-square track ×10), Pillars block (Ab/Ba/Ka/Ren/Sheut, each with permanent dots and temporary squares), Reminisce Beats tracker, Affinities, Touchstones, Utterances (rated-list)
-- **Promethean**: Elpis/Torment/Lineage/Refinement/Role header, Pilgrimage, Azoth, Pyros, Transmutations, Bestowment, Refinement Condition, Fixed Alembics, Milestones, Mastered Roles, Vitriol Beats tracker
-- **Vampire**: Clan/Covenant/Bloodline header, Blood Potency, Humanity, Vitae, Banes, Disciplines, Devotions, Vampire Rites
-- **Werewolf**: Auspice/Tribe/Lodge/Pack header, Primal Urge, Harmony, Essence, Renown block (5 renown types), Flesh/Spirit Touchstones, live Forms reference table (calculated stats per form), Gifts, Rites
 - **Ephemeral Entity**: Type/Rank/Concept header, Power/Finesse/Resistance attributes (5/10/15-dot display), Corpus track, Willpower, Essence, derived stats, Numina, Manifestations, Influences, Ban, Bane. Ghost variant adds Anchors; Supernal variant adds Arcana
+- **Horror**: For antagonists. Standard mortal sheet with Horror Identity (Type, Concept), Potency (dot-track), and Dread Powers (named-list)
+- **Minor NPC**: Lightweight Storyteller stat block. Enables Name/Concept/Virtue/Vice, Attributes, Other Traits, and two dice pool sections (General and Combat). All other sections hidden. Intended for quick NPC builds.
 
-**Half-splats** layer onto the standard mortal sheet and share relevant sections with their parent splat:
+### Themes
 
-- **Ghoul**: Regnant's Clan/Covenant/Family identity, Disciplines (shared with Vampire), Vitae (shared with Vampire)
-- **Wolf-Blooded**: Tribe/Pack identity, Tells, Tension Pool
-- **Proximi**: Dynasty/Heritage Path identity, Blessings (draws from Rotes library), Mana (shared with Mage), Curse
-
-**Other presets** are available for non-standard play:
-
-- **Mage (Ascension)**: Uses the Mage: the Ascension Translation Guide. Replaces Awakening sections with Ascension equivalents: Spheres (10 Arcana, same dots), Arete (Gnosis), Practices (Yantras), Foci (Magical Tools), Resonance (Nimbus), Sphere Attainments. Adds a Quintessence & Paradox wheel: a circular 20-square track where Quintessence fills clockwise and Paradox counter-clockwise; increasing Paradox decrements Quintessence automatically. Avatar Essence/Affiliation/Sect identity header. Wisdom, Praxes, Obsessions, and Inured Spells off by default.
-- **Horror**: For Chronicles of Darkness antagonists. Standard mortal sheet with Horror Identity (Type, Concept), Potency (dot-track), and Dread Powers (named-list)
-- **Minor NPC**: Lightweight GM stat block. Enables Name/Concept/Virtue/Vice, Attributes, Other Traits, and two dice pool sections (General and Combat). All other sections hidden. Intended for quick NPC builds.
+**Settings → Theme** offers colour themes: 16 light themes (Parchment is the default) and 4 dark themes (Ember, Graphite, Midnight and Verdigris). Dark themes print with the light Parchment palette.
 
 ### Generation
 
@@ -156,7 +123,6 @@ The scene workspace shows all active characters as compact cards. Each card disp
 
 - **Health / Corpus track**: click boxes to deal damage, same as the main sheet
 - **Willpower track**: spend and recover dots during play
-- **Resource tracks**: all enabled resource sections (Vitae, Essence, Mana, etc.) rendered automatically for any splat
 - **Derived stats**: Defence, Initiative and Speed. The rightmost marked Health box determines the wound penalty.
 - **Armour**: equipped effects, scope and current Structure
 - **Equipped gear, conditions, tilts, pinned traits, and instance notes**: all visible at a glance in the card header

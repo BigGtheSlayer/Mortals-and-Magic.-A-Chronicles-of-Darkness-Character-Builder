@@ -551,6 +551,10 @@ On a successful hit, add the weapon’s damage rating to the attack successes. A
 
 **Example:** A successful attack earns two successes with a weapon rated 2 damage. It inflicts four damage before other applicable effects.
 
+### Holding Back
+
+Before rolling a melee or thrown attack, you may declare that you are holding back. The attack suffers −1 die and inflicts Bashing damage instead of Lethal. Firearms and explosives cannot hold back.
+
 ### Defence
 
 Your base Defence is the lower of Wits and Dexterity, plus Athletics. Against an eligible attack, decide whether to apply it before the attacker rolls. If you do, subtract the applicable Defence from the attack pool.
@@ -619,7 +623,7 @@ If an attack passes through cover, subtract the cover’s Durability from the da
 
 ### Autofire
 
-A weapon with the Automatic trait can fire one burst as an Instant Action. For medium and long bursts, subtract one die from each attack for every target beyond the first.
+A weapon with the Autofire tag can fire one burst as an Instant Action. For medium and long bursts, subtract one die from each attack for every target beyond the first.
 
 | Burst | Ammunition | Targets | Modifier |
 | --- | --- | --- | --- |
@@ -628,6 +632,14 @@ A weapon with the Automatic trait can fire one burst as an Instant Action. For m
 | Long | 20 or more rounds | Storyteller discretion | +3 dice per attack |
 
 **Example:** A medium burst against three targets grants +2 dice per attack and imposes −2 dice per attack for the two additional targets.
+
+### Explosives
+
+Each explosive has a damage rating and a blast radius. Everyone inside the radius takes the damage as Lethal damage. Everyone beyond the radius, out to twice that distance, takes half the damage, rounded down. This is an exception to the rule that damage is not halved.
+
+A character who is not surprised can dive clear with a Reflexive Dexterity + Athletics roll. Each success removes one point of damage. Cover between the character and the blast removes damage equal to its Durability.
+
+Throwing an explosive uses Dexterity + Athletics. On a failed roll, it lands 1d10 metres from the target. Setting a charge with a fuse or timer uses Intelligence + Crafts. On a Complicated Failure, the charge goes off early or fails to go off, at the Storyteller’s choice.
 
 ### Ammunition and Reloading
 
@@ -1074,17 +1086,43 @@ Obtaining and using equipment.
 
 ### Equipment and Availability
 
-Tools grant dice bonuses or other advantages when used for their intended purpose. Some actions require suitable equipment, such as medical instruments for surgery. Availability describes access to equipment. Size, Durability and Structure describe its physical properties. Choose five significant starting items with the Storyteller’s approval, taking Availability, living circumstances and relevant Social Merits into account.
+Tools grant dice bonuses or other advantages when used for their intended purpose. Some actions require suitable equipment, such as medical instruments for surgery. Size, Durability and Structure describe an item’s physical properties.
+
+Availability describes how hard an item is to obtain, from 0 to 5. Items of Availability 0 or 1 cost so little that characters can usually have them without a purchase.
+
+Choose five significant starting items with the Storyteller’s approval, taking Availability, background, living circumstances and relevant Merits such as Resources, Allies or Status into account.
 
 ### Resources and Purchases
 
-Once per chapter, a character with Resources may procure a significant item with Availability equal to or lower than their Resources rating. Obtaining an item one Availability above Resources reduces the rating by one for a month. Items two Availability below Resources may be purchased without limit, within reason. Track the chapter purchase on the Resources Merit.
+Once per chapter, a character with Resources may procure a significant item with Availability equal to or lower than their Resources rating, without a roll. Obtaining an item one Availability above Resources reduces the rating by one for a month. Items two or more Availability below Resources may be purchased as often as reasonably needed. Track the chapter purchase on the Resources Merit.
+
+A reward of a one-off purchase at a given Availability grants one extra purchase at that Availability, in addition to the Resources purchase.
 
 Restricted or unusual equipment may require Contacts, Allies, Status, Streetwise or other arrangements. The Resources Merit governs purchases; there is no separate default purchasing roll.
 
+### Equipment Tags
+
+Tags summarise common equipment properties. An item’s description may add further details.
+
+| Tag | Effect |
+| --- | --- |
+| Concealable | Fits in a pocket or under a coat. |
+| Two-handed | Requires both hands. |
+| Heavy | Requires Strength 3 or more. Without it, the attack suffers −1 die. |
+| Reach | Can strike a target 2 metres away. |
+| Thrown | Attack with Dexterity + Athletics. Passive Defence against it is reduced by one. |
+| Autofire | Can fire bursts. See Autofire. |
+| Explosive | Uses the Explosives rules. |
+| Chemical | Releases smoke, gas or an irritant. The item’s description gives its area and effect. |
+| Consumable | Used up when it takes effect. |
+| Obvious | Cannot be hidden when worn. |
+| Mount | A living animal. Uses Health instead of Structure. |
+| Aircraft | Flies. See Mounts and Aircraft. |
+| Magical | A curio. Cannot be bought in an ordinary shop. |
+
 ### Armour
 
-Armour provides a Defence bonus and converts a specified amount of incoming Lethal damage into Bashing. Conversion does not remove damage. Apply any restrictions listed for the particular armour. Armour becomes ineffective when its Structure reaches zero and must be repaired or replaced.
+Armour provides a Defence bonus and converts a specified amount of incoming Lethal damage into Bashing. Conversion does not remove damage. Apply any restrictions listed for the particular armour. Armour becomes ineffective when its Structure reaches zero and must be repaired or replaced. The table shows standard examples; the Equipment Compendium lists further armour.
 
 | Armour | Defence | Lethal to Bashing | Structure | Availability |
 | --- | --- | --- | --- | --- |
@@ -1099,11 +1137,22 @@ Armour provides a Defence bonus and converts a specified amount of incoming Leth
 
 ### Equipment Dice Bonuses
 
-Apply any attack dice bonus listed for the weapon. Chainsaws and shotguns from the original catalogue grant +1 attack die. Only tens explode. Weapon Initiative penalties apply while the weapon is wielded.
+Apply any attack dice bonus listed for the weapon; shotguns, for example, grant +1 attack die. Only tens explode. Weapon Initiative penalties apply while the weapon is wielded.
+
+### Equipment Quality
+
+Any weapon, tool or kit can be obtained in a better version. An item’s bonus cannot exceed +5, and its Availability cannot exceed 5.
+
+| Quality | Bonus | Availability | Structure |
+| --- | --- | --- | --- |
+| Fine | +1 | +1 | — |
+| Master-forged | +2 | +2 | +2 |
 
 ### Objects and Structure
 
-Structure is the equivalent of Health for objects. Calculate Structure as Durability × Size + 5 unless the item has its own listed Structure rating. An object is destroyed at zero Structure. Vehicles use a separate formula.
+Structure is the equivalent of Health for objects. Armour, vehicles and some large items list their own Structure. For other objects, use the defaults under Durability and Default Structure. An object is destroyed at zero Structure.
+
+Each point of damage removes Structure according to its type.
 
 | Damage type | Structure lost per point |
 | --- | --- |
@@ -1130,16 +1179,16 @@ These examples illustrate the original Size scale. Use an individual item’s li
 | 15 | SUV, elephant |
 | 20 | Light aeroplane, yacht, articulated lorry |
 
-### Durability and Size
+### Durability and Default Structure
 
-Durability measures resistance to damage and is used when penetrating cover. The original material benchmarks are shown below. Size reflects the scale of the object; individual items may have their own listed values.
+Durability measures resistance to damage and is used when penetrating cover. Use an item’s listed Durability and Structure where available. Otherwise, use the defaults below.
 
-| Material | Durability |
-| --- | --- |
-| Wood, hard plastic, thick glass | 1 |
-| Stone, aluminium | 2 |
-| Steel, iron | 3 |
-| Each reinforced layer | +1 |
+| Object | Durability | Structure |
+| --- | --- | --- |
+| Small item (a watch, a lens, a bottle) | 1 | 2 |
+| Tool or weapon | 2 | 6 |
+| Large item (a trunk, a door, a crate) | 3 | 10 |
+| Iron or steel fitting (a safe, a strong door) | 5 | 15 |
 
 ### Crafting and Customisation
 
@@ -1157,11 +1206,17 @@ Repairing damaged equipment is an Extended Action using Intelligence + Crafts. T
 
 ### Vehicles
 
-Vehicles have Structure, Acceleration, Safe Speed and Maximum Speed. Vehicle Structure equals Size × Durability + 10. A vehicle is unusable when its Structure reaches zero.
+Vehicles have Structure, Acceleration, Safe Speed and Maximum Speed. Use the vehicle’s listed Structure; if none is listed, Structure equals Size × Durability + 10. A vehicle is unusable when its Structure reaches zero.
 
 Acceleration is the number of metres per turn by which a vehicle can increase its Speed. A successful Dexterity + Drive roll doubles Acceleration for one turn.
 
 Safe Speed is the highest Speed at which a vehicle can normally be operated without a Dexterity + Drive roll to maintain control. Maximum Speed is the upper limit. Apply −1 die to manoeuvring rolls for every ten metres per turn above Safe Speed.
+
+### Mounts and Aircraft
+
+Riding uses Dexterity + Animal Ken. Driving a cart or carriage uses Dexterity + Drive. Mounts use Health instead of Structure.
+
+Balloons drift with the wind. The pilot can rise or fall but cannot steer. Piloting a balloon uses Wits + Drive.
 
 ### Vehicle Collisions
 

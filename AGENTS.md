@@ -27,7 +27,7 @@ Read `RULES.md` for the approved mechanics and definitions, and `TODO.md` for im
 - No automatic Condition penalties/resolution, damage resolution, Doors, chase, action economy or temporary Defence trackers. Support reference and existing manual sheet controls.
 - No legacy player characters: campaign has not begun, test characters can be recreated. Do not spend time writing save migrations or retaining obsolete schemas for old test saves. Still test saving/loading and import/export with current characters; do not delete personal files, unrelated data, or supported presets.
 - No universal mana, spell slots, concentration checks, magical exhaustion, casting range tables or new grappling/covering-fire subsystem.
-- No exhaustive equipment catalogue or setting-specific campaign design in this phase.
+- No setting-specific campaign design in this phase. The equipment catalogue supplied by the user on 18 December 2026 is approved and replaces the earlier limited catalogue; do not add further items or invent ratings without approval.
 
 ## Existing architecture (verify in live repo)
 
@@ -38,7 +38,7 @@ The available older snapshot is a browser-based JavaScript application with `app
 - The Rules page is an existing searchable, expandable dialog using `DB.rulesSections`, `rulesReferenceSections()`, `populateRulesCategories()`, `renderRulesPage()` and the `rules_sections` array. Skill reference entries are generated from `skill_definitions`; avoid duplicate entries. Rules are reference-only.
 - Skills use string arrays for Specialties and description mappings. Merit subjects and granted benefits have existing identity/grant bookkeeping. Rating constraints, repeatability, tracker reset keys, and Professional Training benefits must remain functional.
 - Shared derived-trait helpers accept optional character objects so Storyteller instances can use the same logic. Inspect editor, Storyteller, library editor, print, copy-text and export paths when changing data schemas.
-- Preserve other supported character presets and supernatural/entity tools. Their individual legacy rule mechanics have not all been rebalanced by this Mortal review; flag discrepancies rather than redesigning them.
+- Supported presets (since 18 December 2026): Mortal for player characters; Ephemeral Entity (with Ghost and Supernal variants), Horror and Minor NPC for Storyteller characters. The supernatural splat presets were removed at the user's request. Preserve the remaining presets and entity tools; their legacy mechanics have not all been rebalanced by this Mortal review, so flag discrepancies rather than redesigning them. Keep the colour themes; theme keys are stored in saves, so rename only their display labels.
 
 ## Testing and safety
 

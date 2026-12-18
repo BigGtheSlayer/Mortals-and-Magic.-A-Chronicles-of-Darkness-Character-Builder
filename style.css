@@ -1,20 +1,22 @@
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;touch-action:manipulation}
 /* ── Colour tokens ────────────────────────────────────────────────────────── */
-/* All colours are CSS variables. Splat themes below override these values.   */
+/* All colours are CSS variables. Colour themes below override these values.  */
 /* A new theme needs a token block and an option in the Settings selector. */
 :root{
   --bg:#f7f5f0;--surface:#fff;--border:#d4cfc5;--border-light:#e8e4dd;
   --text:#1a1916;--muted:#6b6760;--faint:#999690;
-  --accent:#2c2218;--accent-hover:#1a140e;
+  --accent:#2c2218;--accent-hover:#1a140e;--on-accent:#f5f0e8;
   --chip:#f0ece4;--tag:#ede9e1;
   --danger:#c0392b;--danger-bg:#fdf2f1;
   --info:#1a5fa8;--info-bg:#eef4fb;
   --green:#1a6b3a;--green-bg:#edf7f1;
 }
-/* ── Splat themes ─────────────────────────────────────────────────────────── */
+/* ── Colour themes ────────────────────────────────────────────────────────── */
 /* Each theme overrides the CSS variables defined in :root above.             */
 /* Apply via: document.body.setAttribute('data-theme', themeName)             */
-/* Colours sampled from the official Onyx Path character sheet PDFs.          */
+/* Theme keys are kept from the original splat sheets because saved          */
+/* characters store them; the Settings selector shows colour names instead.   */
+/* --on-accent is the text colour drawn on an accent background.              */
 
 /* Neutral — the original warm parchment palette. Default for all characters. */
 [data-theme="neutral"]{
@@ -284,7 +286,86 @@
   --info:#c8a832;--info-bg:#fdf8e8;
   --green:#1a6b3a;--green-bg:#edf7f1;
 }
-/* ── End splat themes ─────────────────────────────────────────────────────── */
+
+/* Porcelain — crisp cool white with an indigo accent. */
+[data-theme="porcelain"]{
+  --bg:#f3f4f7;--surface:#ffffff;--border:#d6d9e1;--border-light:#eaecf1;
+  --text:#15171c;--muted:#565d6d;--faint:#8b92a0;
+  --accent:#4338ca;--accent-hover:#3730a3;--on-accent:#ffffff;
+  --chip:#eceef4;--tag:#e5e7ef;
+  --danger:#c0392b;--danger-bg:#fdf2f1;
+  --info:#1d5fb8;--info-bg:#edf3fc;
+  --green:#18794e;--green-bg:#ebf7f0;
+}
+
+/* ── Dark themes ─────────────────────────────────────────────────────────── */
+/* Graphite — neutral charcoal with an amber accent. */
+[data-theme="graphite"]{
+  --bg:#141619;--surface:#1d2024;--border:#3a3f47;--border-light:#2a2e34;
+  --text:#e7e9ec;--muted:#a7adb6;--faint:#7c838d;
+  --accent:#f0a83a;--accent-hover:#f5bb63;--on-accent:#1b1305;
+  --chip:#272b31;--tag:#2e333a;
+  --danger:#ff7b6e;--danger-bg:#3a1f1c;
+  --info:#7ab3ff;--info-bg:#17263b;
+  --green:#6fd49a;--green-bg:#16301f;
+}
+
+/* Midnight — deep navy with an electric blue accent. */
+[data-theme="midnight"]{
+  --bg:#0d1320;--surface:#151d2c;--border:#2f3c55;--border-light:#212c40;
+  --text:#e3e9f3;--muted:#9fabc0;--faint:#76829a;
+  --accent:#62a1ff;--accent-hover:#8ab8ff;--on-accent:#0a1222;
+  --chip:#1d2739;--tag:#243044;
+  --danger:#ff7b6e;--danger-bg:#3a1f22;
+  --info:#7ab3ff;--info-bg:#16253c;
+  --green:#6fd49a;--green-bg:#142d22;
+}
+
+/* Ember — smoky charcoal with a copper-orange accent. */
+[data-theme="ember"]{
+  --bg:#161211;--surface:#201a18;--border:#433731;--border-light:#2e2522;
+  --text:#f0e7e0;--muted:#b7a99f;--faint:#8a7c72;
+  --accent:#e57b42;--accent-hover:#ee9868;--on-accent:#1c0e06;
+  --chip:#2a2220;--tag:#322825;
+  --danger:#ff7b6e;--danger-bg:#3d1e1a;
+  --info:#7ab3ff;--info-bg:#1b2533;
+  --green:#7fd09a;--green-bg:#1b2e20;
+}
+
+/* Verdigris — dark weathered teal with a brass accent. */
+[data-theme="verdigris"]{
+  --bg:#0f1716;--surface:#162120;--border:#2f4440;--border-light:#22322f;
+  --text:#e2ece9;--muted:#9fb6b0;--faint:#748c86;
+  --accent:#d6b46e;--accent-hover:#e2c68c;--on-accent:#1b1508;
+  --chip:#1d2a28;--tag:#233331;
+  --danger:#ff7b6e;--danger-bg:#3a1f1d;
+  --info:#7ab3ff;--info-bg:#16263a;
+  --green:#7dd6a8;--green-bg:#14302a;
+}
+
+/* Native controls, scrollbars and the watermark follow the dark palette.    */
+/* The watermark JPEG has a white background: invert it and screen-blend it. */
+[data-theme="graphite"],[data-theme="midnight"],[data-theme="ember"],[data-theme="verdigris"]{color-scheme:dark}
+@media screen{
+  [data-theme="graphite"] #splat-watermark img,[data-theme="midnight"] #splat-watermark img,
+  [data-theme="ember"] #splat-watermark img,[data-theme="verdigris"] #splat-watermark img{
+    filter:invert(1);mix-blend-mode:screen;
+  }
+}
+/* Dark themes print with the light Parchment palette to save ink. */
+@media print{
+  [data-theme="graphite"],[data-theme="midnight"],[data-theme="ember"],[data-theme="verdigris"]{
+    color-scheme:light;
+    --bg:#f7f5f0;--surface:#fff;--border:#d4cfc5;--border-light:#e8e4dd;
+    --text:#1a1916;--muted:#6b6760;--faint:#999690;
+    --accent:#2c2218;--accent-hover:#1a140e;--on-accent:#f5f0e8;
+    --chip:#f0ece4;--tag:#ede9e1;
+    --danger:#c0392b;--danger-bg:#fdf2f1;
+    --info:#1a5fa8;--info-bg:#eef4fb;
+    --green:#1a6b3a;--green-bg:#edf7f1;
+  }
+}
+/* ── End colour themes ────────────────────────────────────────────────────── */
 
 /* ── Splat watermark ──────────────────────────────────────────────────────── */
 /* Fixed skull silhouette behind all content. Defaults to mortal skull.       */
@@ -320,7 +401,7 @@ select,input[type=text],input[type=number]{font-family:sans-serif;font-size:.9re
 textarea{font-family:sans-serif;font-size:.85rem;padding:.4rem .6rem;border:1px solid var(--border);border-radius:4px;background:var(--surface);color:var(--text);width:100%;resize:vertical}
 button{font-family:sans-serif;font-size:.85rem;padding:.4rem .9rem;border:1px solid var(--border);border-radius:4px;background:var(--surface);color:var(--text);cursor:pointer}
 button:hover{background:var(--chip)}
-button.primary{background:var(--accent);color:#f5f0e8;border-color:var(--accent)}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 button.primary:hover{background:var(--accent-hover)}
 button.danger{color:var(--danger);border-color:transparent}
 button.danger:hover{background:var(--danger-bg)}
@@ -1099,7 +1180,7 @@ body.st-mode .page{max-width:none}
 .st-init-round-val{font-weight:700;min-width:18px;text-align:center}
 .st-init-btn{font-family:sans-serif;font-size:.7rem;padding:2px 7px;border:1px solid var(--border);border-radius:3px;background:var(--chip);color:var(--text);cursor:pointer;white-space:nowrap;transition:background .12s}
 .st-init-btn:hover{background:var(--border)}
-.st-init-btn.accent{background:var(--accent);color:#f5f0e8;border-color:var(--accent)}
+.st-init-btn.accent{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .st-init-btn.accent:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
 .st-init-list{flex:1;overflow-y:auto;width:100%}
 .st-init-row{display:flex;align-items:center;gap:4px;padding:5px 8px;border-bottom:1px solid var(--border-light);font-family:sans-serif;font-size:.75rem;transition:background .1s}
@@ -1615,7 +1696,7 @@ body.st-mode .page{max-width:none}
 #meritCompendium .mc-tag-filter[aria-pressed="true"] {
   background: var(--accent);
   border-color: var(--accent);
-  color: white;
+  color: var(--on-accent);
 }
 
 
@@ -1961,6 +2042,161 @@ body.st-mode .page{max-width:none}
 
 }
 /* ── End Merit Compendium ───────────────────────── */
+/* ── Equipment Compendium ───────────────────────── */
+/* Reuses the Merit Compendium (.mc-*) layout. Rules below cover the
+   #meritCompendium-scoped styles and the parts only equipment needs. */
+
+#equipmentCompendium {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  box-sizing: border-box;
+  overflow-y: auto;
+  background: var(--surface, var(--bg, Canvas));
+  color: var(--text);
+}
+
+#equipmentCompendium .mc-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 30px 24px;
+  box-sizing: border-box;
+}
+
+#equipmentCompendium .mc-tag-filter {
+  padding: 5px 11px;
+  margin: 0 4px 6px 0;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text);
+  font-size: .75rem;
+  cursor: pointer;
+}
+
+#equipmentCompendium .mc-tag-filter:hover {
+  border-color: var(--accent);
+}
+
+#equipmentCompendium .mc-tag-filter[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+#equipmentCompendium .mc-reset {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+#equipmentCompendium .mc-reset:hover {
+  text-decoration: underline;
+}
+
+#equipmentCompendium .mc-eligible-label input:disabled + span {
+  color: var(--muted);
+}
+
+#ecCount {
+  margin-right: auto;
+}
+
+#ecCharacter {
+  font-style: italic;
+}
+
+.ec-search-grid {
+  grid-template-columns: 2fr 1.2fr 1fr;
+}
+
+.ec-rules {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 20px;
+  padding: 10px 18px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: .82rem;
+}
+
+.ec-category-heading {
+  padding: 10px 16px;
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  background: var(--border-light);
+  border-bottom: 1px solid var(--border);
+}
+
+.ec-stat-line {
+  font-size: .78rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.ec-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px 18px;
+  margin: 0 0 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.ec-stats dt {
+  font-size: .7rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+
+.ec-stats dd {
+  margin: 2px 0 0;
+  font-size: .9rem;
+  font-weight: 600;
+}
+
+.ec-expanded-tags {
+  margin-top: 14px;
+  font-size: .82rem;
+}
+
+#equipmentCompendium .mc-expanded-footer {
+  gap: 8px;
+}
+
+@media screen and (max-width: 650px) {
+
+  #equipmentCompendium .mc-page {
+    padding: 14px 10px;
+  }
+
+  .ec-search-grid {
+    grid-template-columns: 1fr;
+  }
+
+}
+
+@media print {
+
+  #equipmentCompendium {
+    display: none !important;
+  }
+
+}
+/* ── End Equipment Compendium ───────────────────── */
 
 .merit-rating-disabled {
   cursor: default !important;

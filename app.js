@@ -12,7 +12,7 @@ let SKILLS={},SKILL_LABELS={},SKILL_SPECIALTIES={},ALL_SKILLS=[];
 // SECTION_MAP  — map of key → section definition object (O(1) lookup by key).
 // ZONES        — map of zone name → ordered array of section definitions.
 //                Rebuilt by rebuildZones() on load and after every drag-drop.
-// PRESETS      — array of named preset objects (e.g. "Vampire", "Mage") from data.json.
+// PRESETS      — array of named preset objects (e.g. "Mortal", "Horror") from data.json.
 let SECTION_DEFS=[],SEC_DEFAULTS={},SECTION_MAP={},ZONES={},PRESETS=[];
 
 // ENTITY_ATTRS — the three fixed attributes for Ephemeral Entity sheets.
@@ -20,9 +20,11 @@ let SECTION_DEFS=[],SEC_DEFAULTS={},SECTION_MAP={},ZONES={},PRESETS=[];
 const ENTITY_ATTRS=[{key:'power',label:'Power'},{key:'finesse',label:'Finesse'},{key:'resistance',label:'Resistance'}];
 
 // DB — in-memory content library, keyed by db_key from section_definitions.
-// Populated from data.json on load. e.g. DB.merits, DB.disciplines, DB.weapons.
+// Populated from data.json on load. e.g. DB.merits, DB.conditions, DB.weapons.
 // Content arrays are sorted alphabetically on load unless preserve_order:true.
 const DB={};
+// Library arrays with no sheet section of their own that the library editor and supplements still cover.
+const LIB_EXTRA_KEYS=['services'];
 
 // Placeholder text for all search/add inputs (named-list, rated-list, merits, weapons, armor, equipment).
 const ADD_ENTRY_PLACEHOLDER='Add new entry or search';
@@ -66,6 +68,7 @@ async function loadDB(){
     SEC_DEFAULTS[sd.key]=sd.default||false;SECTION_MAP[sd.key]=sd;
     if(sd.db_key&&!(sd.db_key in DB))DB[sd.db_key]=d[sd.db_key]||[];
   });
+  LIB_EXTRA_KEYS.forEach(key=>{if(!(key in DB))DB[key]=d[key]||[];});
   // Merge order: base data, browser supplement, connected folder supplement.
   _folderSupplement = _fssSuppHandle ? await _fssReadSuppJson() : {};
   if(!_folderSupplement)showWarning('Could not read the connected supplemental.json. Showing the browser library.');
@@ -1694,10 +1697,7 @@ const SHEET_TABS=[
 const SECTION_TABS={
   'general-dice-pools':'overview','combat-dice-pools':'combat',merits:'merits',
   integrity:'journal',conditions:'overview',tilts:'combat',
-  'magical-tools':'equipment','ascension-magical-tools':'equipment',
-  'favored-regalia':'equipment','fixed-alembics':'equipment',
-  'entity-ban':'abilities','entity-bane':'abilities',
-  'satiety-condition':'abilities','refinement-condition':'abilities'
+  'entity-ban':'abilities','entity-bane':'abilities'
 };
 const SECTION_TYPE_TABS={
   'header-fields':'overview','attributes-9':'overview','attributes-3':'overview',
@@ -7386,6 +7386,497 @@ function renderMeritCompendium(){
 
 // ── End Merit Compendium ───────────────────────────────
 
+// ── Equipment Compendium ──────────────────────────────
+// Searchable catalogue of weapons, armour, equipment and services.
+// Reads DB.weapons, DB.armor, DB.equipment and DB.services. Equipment rules live on the Rules page.
+// Optional entry fields used here: category, subcategory, tags.
+
+let EC_SORT='category';
+
+const EC_CATEGORY_ORDER=[
+  'Melee Weapons','Firearms and Bows','Thrown Weapons','Ammunition',
+  'Weapon Accessories','Explosives','Armour','Kits and Tools','Devices',
+  'Light Sources','Clothing','Medicines and Consumables','General Gear',
+  'Containers','Vehicles and Mounts','Curios','Services'
+];
+
+const EC_SORT_LABELS={
+  category:'By category ↕',
+  name:'Name A–Z ↕',
+  availability:'Availability ↕'
+};
+
+
+function equipmentCompendiumNumber(value){
+  const n=Number(value);
+  return value===null||value===undefined||value===''||Number.isNaN(n)?null:n;
+}
+
+
+function equipmentCompendiumSigned(n){
+  return (n>=0?'+':'−')+Math.abs(n);
+}
+
+
+function equipmentCompendiumResources(){
+  const hasCharacter=Object.keys(STATE.attributes||{}).length>0;
+  if(!hasCharacter)return null;
+  return (STATE.merits||[])
+    .filter(m=>String(m.name||'').trim().toLowerCase()==='resources')
+    .reduce((sum,m)=>sum+(Number(m.rating)||0),0);
+}
+
+
+function equipmentCompendiumInfo(item,type){
+  const num=equipmentCompendiumNumber;
+  const stats=[];
+
+  if(type==='weapons'){
+    const radius=num(item.blast_radius);
+    if(radius!=null){
+      stats.push(['Damage',`${num(item.damage)??0} Lethal`]);
+      stats.push(['Blast radius',`${radius} m (half damage to ${radius*2} m)`]);
+    }else{
+      stats.push(['Damage',equipmentCompendiumSigned(num(item.damage)??0)]);
+      if(num(item.attack_dice_bonus))stats.push(['Attack bonus','+'+num(item.attack_dice_bonus)+' die']);
+      stats.push(['Initiative',equipmentCompendiumSigned(num(item.initiative_mod)??0)]);
+      if(item.ranges)stats.push(['Range',item.ranges+' m']);
+      if(num(item.clip)!=null)stats.push(['Shots',String(num(item.clip))]);
+    }
+  }
+
+  else if(type==='armor'){
+    if(num(item.defence_bonus)!=null)stats.push(['Defence','+'+num(item.defence_bonus)]);
+    if(num(item.lethal_to_bashing)!=null)stats.push(['Lethal to Bashing',String(num(item.lethal_to_bashing))]);
+    if(item.scope==='head')stats.push(['Covers','Head only']);
+  }
+
+  else if(type==='equipment'){
+    if(num(item.dice_bonus))stats.push(['Bonus','+'+num(item.dice_bonus)]);
+    if(item.equipment_kind==='Vehicle'){
+      if(num(item.acceleration)!=null)stats.push(['Acceleration',num(item.acceleration)+' m/turn']);
+      if(num(item.safe_speed)!=null)stats.push(['Safe speed',num(item.safe_speed)+' m/turn']);
+      if(num(item.maximum_speed)!=null)stats.push(['Maximum speed',num(item.maximum_speed)+' m/turn']);
+    }
+  }
+
+  if(type!=='services'){
+    if(num(item.durability))stats.push(['Durability',String(num(item.durability))]);
+    if(num(item.structure)!=null)stats.push(['Structure',String(num(item.structure))]);
+  }
+
+  const effect=String(
+    (type==='weapons'||type==='armor')?(item.notes||''):(item.desc||'')
+  ).replace(/\\n/g,'\n').trim();
+
+  const tags=Array.isArray(item.tags)
+    ?[...new Set(item.tags.filter(t=>typeof t==='string').map(t=>t.trim()).filter(Boolean))]
+      .sort((a,b)=>a.localeCompare(b))
+    :[];
+
+  const fallbackCategory={
+    weapons:item.weapon_type==='ranged'?'Firearms and Bows':item.weapon_type==='thrown'?'Thrown Weapons':'Melee Weapons',
+    armor:'Armour',
+    equipment:'General Gear',
+    services:'Services'
+  }[type];
+
+  const owned=type==='services'?0:(STATE[type]||[]).filter(entry=>
+    String(entry.name||'').trim().toLowerCase()===String(item.name||'').trim().toLowerCase()
+  ).length;
+
+  return {
+    type,
+    name:String(item.name||'Unnamed'),
+    category:String(item.category||fallbackCategory),
+    subcategory:String(item.subcategory||''),
+    availability:num(item.availability),
+    stats,
+    statLine:stats.map(([label,value])=>label+' '+value).join(' · '),
+    effect,
+    tags,
+    owned
+  };
+}
+
+
+function equipmentCompendiumLibrary(){
+  return [
+    ...(DB.weapons||[]).map(i=>equipmentCompendiumInfo(i,'weapons')),
+    ...(DB.armor||[]).map(i=>equipmentCompendiumInfo(i,'armor')),
+    ...(DB.equipment||[]).map(i=>equipmentCompendiumInfo(i,'equipment')),
+    ...(DB.services||[]).map(i=>equipmentCompendiumInfo(i,'services'))
+  ];
+}
+
+
+function equipmentCompendiumCategoryRank(category){
+  const i=EC_CATEGORY_ORDER.indexOf(category);
+  return i===-1?EC_CATEGORY_ORDER.length:i;
+}
+
+
+function equipmentCompendiumAvailabilityDots(value){
+  if(value==null)return '—';
+  const n=Math.max(0,Math.min(5,value));
+  return '●'.repeat(n)+'○'.repeat(5-n);
+}
+
+
+function openEquipmentCompendium(){
+
+  let page=document.getElementById('equipmentCompendium');
+
+  if(!page){
+
+    page=document.createElement('dialog');
+    page.id='equipmentCompendium';
+    page.setAttribute('aria-labelledby','ecTitle');
+
+    page.innerHTML=`
+
+      <div class="mc-page">
+
+        <header class="mc-header">
+
+          <div>
+            <h1 id="ecTitle">Equipment</h1>
+            <p>Weapons, armour, tools, vehicles and services, with what each one does in play.</p>
+          </div>
+
+          <button type="button" class="sm" onclick="closeEquipmentCompendium()">
+            Back to sheet
+          </button>
+
+        </header>
+
+        <div class="ec-rules">
+          <span>Availability, Resources, tags, weapons, explosives, Structure and vehicles are explained in the Rules.</span>
+          <button type="button" class="sm" onclick="openRulesSection('equipment')">Equipment rules</button>
+        </div>
+
+        <div class="mc-filters">
+
+          <div class="mc-search-grid ec-search-grid">
+
+            <label>
+              <span>Search equipment</span>
+              <input id="ecSearch" type="search" placeholder="Name, effect or Skill..."
+                autocomplete="off" oninput="renderEquipmentCompendium()">
+            </label>
+
+            <label>
+              <span>Category</span>
+              <select id="ecCategory" onchange="renderEquipmentCompendium()"></select>
+            </label>
+
+            <label>
+              <span>Availability</span>
+              <select id="ecAvailability" onchange="renderEquipmentCompendium()">
+                <option value="">Any</option>
+                <option value="1">1 or less</option>
+                <option value="2">2 or less</option>
+                <option value="3">3 or less</option>
+                <option value="4">4 or less</option>
+                <option value="5">5 or less</option>
+              </select>
+            </label>
+
+          </div>
+
+          <div class="mc-filter-label">Tags</div>
+
+          <div id="ecTagFilters"></div>
+
+          <div class="mc-filter-footer">
+
+            <label class="mc-eligible-label">
+              <input type="checkbox" id="ecAffordable" onchange="renderEquipmentCompendium()">
+              <span id="ecAffordableLabel">Only show what my Resources can get</span>
+            </label>
+
+            <button type="button" class="sm mc-reset" onclick="clearEquipmentCompendiumFilters()">
+              Reset filters
+            </button>
+
+          </div>
+
+        </div>
+
+        <div class="mc-toolbar">
+          <span id="ecCount" aria-live="polite"></span>
+          <span id="ecCharacter"></span>
+          <button type="button" class="sm" id="ecSort" onclick="toggleEquipmentCompendiumSort()">
+            By category ↕
+          </button>
+        </div>
+
+        <div class="mc-table">
+
+          <div class="mc-table-header mc-columns">
+            <span>Item</span>
+            <span>Stats / Effect</span>
+            <span>Tags</span>
+          </div>
+
+          <div id="ecResults"></div>
+
+        </div>
+
+      </div>
+    `;
+
+    document.body.appendChild(page);
+
+  }
+
+  populateEquipmentCompendiumFilters();
+  renderEquipmentCompendium();
+
+  if(!page.open){
+    page.showModal();
+  }
+
+}
+
+
+function closeEquipmentCompendium(){
+  const page=document.getElementById('equipmentCompendium');
+  if(page?.open)page.close();
+}
+
+
+function populateEquipmentCompendiumFilters(){
+
+  const library=equipmentCompendiumLibrary();
+
+  // Tags
+  const tagContainer=document.getElementById('ecTagFilters');
+  const selectedTags=Array.from(
+    tagContainer.querySelectorAll('[aria-pressed="true"]')
+  ).map(el=>el.dataset.tag);
+
+  const tags=[...new Set(library.flatMap(i=>i.tags))].sort((a,b)=>a.localeCompare(b));
+
+  tagContainer.innerHTML=tags.map(tag=>`
+    <button type="button" class="mc-tag-filter" data-tag="${escH(tag)}"
+      aria-pressed="${selectedTags.includes(tag)}" onclick="toggleEquipmentCompendiumTag(this)">
+      ${escH(tag)}
+    </button>
+  `).join('');
+
+  // Categories
+  const categorySelect=document.getElementById('ecCategory');
+  const previousCategory=categorySelect.value;
+  const categories=[...new Set(library.map(i=>i.category))].sort((a,b)=>
+    equipmentCompendiumCategoryRank(a)-equipmentCompendiumCategoryRank(b)||a.localeCompare(b)
+  );
+  categorySelect.innerHTML='<option value="">All categories</option>'+
+    categories.map(c=>`<option value="${escH(c)}">${escH(c)}</option>`).join('');
+  categorySelect.value=categories.includes(previousCategory)?previousCategory:'';
+
+  // Resources checkbox
+  const resources=equipmentCompendiumResources();
+  const affordable=document.getElementById('ecAffordable');
+  const affordableLabel=document.getElementById('ecAffordableLabel');
+  affordable.disabled=resources===null;
+  if(resources===null)affordable.checked=false;
+  affordableLabel.textContent=resources===null
+    ?'Only show what my Resources can get (no character loaded)'
+    :`Only show what my Resources can get (Resources ${resources})`;
+
+}
+
+
+function toggleEquipmentCompendiumTag(button){
+  button.setAttribute('aria-pressed',String(button.getAttribute('aria-pressed')!=='true'));
+  renderEquipmentCompendium();
+}
+
+
+function toggleEquipmentCompendiumSort(){
+  const order=['category','name','availability'];
+  EC_SORT=order[(order.indexOf(EC_SORT)+1)%order.length];
+  renderEquipmentCompendium();
+}
+
+
+function clearEquipmentCompendiumFilters(){
+  document.getElementById('ecSearch').value='';
+  document.getElementById('ecCategory').value='';
+  document.getElementById('ecAvailability').value='';
+  document.getElementById('ecAffordable').checked=false;
+  document.querySelectorAll('#ecTagFilters button').forEach(
+    button=>button.setAttribute('aria-pressed','false')
+  );
+  renderEquipmentCompendium();
+}
+
+
+function addFromEquipmentCompendium(button){
+
+  const type=button.dataset.type;
+  const name=button.dataset.name;
+  const found=(DB[type]||[]).find(item=>item.name===name);
+  if(!found)return;
+
+  if(!STATE[type])STATE[type]=[];
+
+  const copy=JSON.parse(JSON.stringify(found));
+  copy.equipped=false;
+  if(type==='equipment')copy.equipment_kind=copy.equipment_kind||'Tool';
+
+  STATE[type].push(copy);
+
+  if(type==='weapons')renderWeaponList();
+  else if(type==='armor'){renderArmorList();updateDerived();}
+  else if(type==='equipment')renderEquipList();
+
+  if(typeof autoSave==='function')autoSave();
+
+  button.textContent='Added ✓';
+  setTimeout(renderEquipmentCompendium,900);
+
+}
+
+
+function renderEquipmentCompendium(){
+
+  const results=document.getElementById('ecResults');
+  if(!results)return;
+
+  const search=document.getElementById('ecSearch').value
+    .toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const category=document.getElementById('ecCategory').value;
+  const maxAvailability=document.getElementById('ecAvailability').value;
+  const affordable=document.getElementById('ecAffordable').checked;
+  const resources=equipmentCompendiumResources();
+
+  const selectedTags=Array.from(
+    document.querySelectorAll('#ecTagFilters [aria-pressed="true"]')
+  ).map(el=>el.dataset.tag);
+
+  const expanded=new Set(
+    Array.from(results.querySelectorAll('details[open]')).map(el=>el.dataset.key)
+  );
+
+  const library=equipmentCompendiumLibrary();
+
+  const matches=library.filter(i=>{
+
+    const searchable=[
+      i.name,i.category,i.subcategory,i.statLine,i.effect,...i.tags
+    ].join(' ').toLowerCase();
+
+    const availability=i.availability??0;
+
+    return (
+      search.every(word=>searchable.includes(word)) &&
+      selectedTags.every(tag=>i.tags.includes(tag)) &&
+      (!category||i.category===category) &&
+      (!maxAvailability||availability<=Number(maxAvailability)) &&
+      (!affordable||resources===null||availability<=Math.max(1,resources))
+    );
+
+  }).sort((a,b)=>{
+    if(EC_SORT==='name')return a.name.localeCompare(b.name);
+    if(EC_SORT==='availability')return (a.availability??0)-(b.availability??0)||a.name.localeCompare(b.name);
+    return equipmentCompendiumCategoryRank(a.category)-equipmentCompendiumCategoryRank(b.category)||
+      a.category.localeCompare(b.category)||
+      a.subcategory.localeCompare(b.subcategory)||
+      a.name.localeCompare(b.name);
+  });
+
+  document.getElementById('ecCount').textContent=`${matches.length} of ${library.length} items`;
+  document.getElementById('ecCharacter').textContent=STATE.name
+    ?`Character: ${STATE.name}`
+    :'Character: Unnamed';
+  document.getElementById('ecSort').textContent=EC_SORT_LABELS[EC_SORT];
+
+  let lastCategory='';
+
+  results.innerHTML=matches.map(i=>{
+
+    const key=i.type+':'+i.name;
+    const categoryLabel=i.category+(i.subcategory?' · '+i.subcategory:'');
+    let heading='';
+
+    if(EC_SORT==='category'&&i.category!==lastCategory){
+      lastCategory=i.category;
+      heading=`<div class="ec-category-heading">${escH(i.category)}</div>`;
+    }
+
+    return heading+`
+
+    <details class="mc-entry" data-key="${escH(key)}" ${expanded.has(key)?'open':''}>
+
+      <summary class="mc-columns mc-row">
+
+        <span class="mc-merit-cell">
+          <span class="mc-merit-name">
+            <span class="mc-chevron"></span>
+            ${escH(i.name)}
+          </span>
+          <span class="mc-cost">${escH(categoryLabel)}</span>
+          <span class="mc-owned ${i.owned?'is-owned':''}">
+            Availability ${equipmentCompendiumAvailabilityDots(i.availability)}${i.owned?' · On sheet ×'+i.owned:''}
+          </span>
+        </span>
+
+        <span class="mc-notes-cell">
+          ${i.statLine?`<span class="ec-stat-line">${escH(i.statLine)}</span>`:''}
+          ${i.effect?`<span class="mc-summary">${escH(i.effect)}</span>`:''}
+        </span>
+
+        <span class="mc-tags-cell">
+          ${i.tags.map(tag=>`<span class="mc-row-tag">${escH(tag)}</span>`).join('')}
+        </span>
+
+      </summary>
+
+      <div class="mc-expanded">
+
+        <h2>${escH(i.name)}</h2>
+
+        <div class="mc-expanded-cost">
+          ${escH(categoryLabel)} · Availability ${i.availability??'—'}
+        </div>
+
+        ${i.stats.length?`
+          <dl class="ec-stats">
+            ${i.stats.map(([label,value])=>`<div><dt>${escH(label)}</dt><dd>${escH(value)}</dd></div>`).join('')}
+          </dl>
+        `:''}
+
+        ${i.effect?`<div class="mc-full-description">${mdH(i.effect)}</div>`:''}
+
+        ${i.tags.length?`<div class="ec-expanded-tags"><strong>Tags:</strong> ${escH(i.tags.join(', '))}</div>`:''}
+
+        <div class="mc-expanded-footer">
+          ${i.type!=='services'?`
+            <button type="button" class="sm" data-type="${escH(i.type)}" data-name="${escH(i.name)}"
+              onclick="addFromEquipmentCompendium(this)">
+              Add to sheet
+            </button>
+          `:''}
+          <button type="button" class="sm" onclick="this.closest('details').open=false">
+            Collapse
+          </button>
+        </div>
+
+      </div>
+
+    </details>
+    `;
+
+  }).join('')||`
+    <div class="mc-empty">No items match your selected filters.</div>
+  `;
+
+}
+
+// ── End Equipment Compendium ───────────────────────────
+
 const SHEET_RULE_HINTS={
   health:['health_recovery','health_damage','Health equals Stamina plus Size. Each point of damage fills a box. Record Aggravated, then Lethal, then Bashing.'],
   corpus:['','', 'Mark Bashing, Lethal or Aggravated damage in the Corpus boxes.'],
@@ -7508,7 +7999,7 @@ function renderCombatGear(previous){
         ${gearField('Initiative modifier',item.initiative_mod||0)}
         ${gearField('Strength requirement',item.strength_req)}
         ${gearField('Size',item.size)}${gearField('Availability',item.availability)}
-        ${item.weapon_type==='ranged'?gearField('Range',item.ranges)+gearField('Clip',item.clip):''}
+        ${weaponHasRange(item)&&(item.ranges||armourNumber(item.blast_radius)==null)?gearField('Range',item.ranges):''}${weaponHasClip(item)?gearField('Clip',item.clip):''}
       </dl>${item.notes?mdH(item.notes):''}`,open)],
     ['armor','Equipped armour',(item,key)=>{
       const defence=armourNumber(item.defence_bonus), conversion=armourNumber(item.lethal_to_bashing);
@@ -7571,26 +8062,44 @@ function renderCombatMerits(previous){
 }
 
 function weaponDamageStats(weapon){
+  const radius=armourNumber(weapon.blast_radius);
+  if(radius!=null)return `Dmg ${Number(weapon.damage)||0} | Blast ${radius} m`;
   const bonus=armourNumber(weapon.attack_dice_bonus);
   return `Dmg +${Number(weapon.damage)||0}${bonus?' | Attack dice +'+bonus:''}`;
+}
+// Ranged and thrown weapons have range increments; only ranged weapons with a listed clip show ammunition.
+function weaponHasRange(weapon){
+  return weapon?.weapon_type==='ranged'||weapon?.weapon_type==='thrown';
+}
+function weaponHasClip(weapon){
+  return weapon?.weapon_type==='ranged'&&weapon.clip!=null&&weapon.clip!=='';
+}
+function weaponRangeStats(weapon){
+  if(!weaponHasRange(weapon))return '';
+  const parts=[];
+  if(weapon.ranges||armourNumber(weapon.blast_radius)==null)parts.push(`Rng ${weapon.ranges||'—'}`);
+  if(weaponHasClip(weapon))parts.push(`Clip ${weapon.clip}`);
+  return parts.map(part=>' | '+part).join('');
 }
 function renderWeaponList(){
   const el=document.getElementById('weaponList');if(!el)return;
   el.innerHTML=(STATE.weapons||[]).map((w,i)=>{
-    const isRanged=(w.weapon_type||'melee')==='ranged';
+    const isRanged=weaponHasRange(w);
+    const weaponType=['ranged','thrown'].includes(w.weapon_type)?w.weapon_type:'melee';
     const availDots=[1,2,3,4,5].map(d=>`<span class="dot${(w.availability||0)>=d?' filled':''}" onclick="setAvailability('weapons',${i},${d},renderWeaponList)"></span>`).join('');
-    const summary=isRanged?`${weaponDamageStats(w)} | Rng ${w.ranges||'—'} | Clip ${w.clip||0} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0} | Sz ${w.size||0}`:`${weaponDamageStats(w)} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0} | Sz ${w.size||0}`;
+    const summary=`${weaponDamageStats(w)}${weaponRangeStats(w)} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0} | Sz ${w.size||0}`;
     const equippedChk=`<label class="equip-chk-wrap" onclick="event.stopPropagation()"><input type="checkbox" ${w.equipped?'checked':''} onchange="STATE.weapons[${i}].equipped=this.checked;updateDerived();renderCombatGear()"> Equipped</label>`;
     const sharedFields=`<div class="field-wrap"><span class="field-lbl">Damage</span><input class="field-inp" type="number" value="${w.damage||0}" onchange="STATE.weapons[${i}].damage=+this.value"></div><label class="field-wrap"><span class="field-lbl">Attack dice bonus</span><input class="field-inp" type="number" min="0" step="1" value="${armourNumber(w.attack_dice_bonus)??''}" onchange="STATE.weapons[${i}].attack_dice_bonus=armourNumber(this.value);renderWeaponList()"></label><div class="field-wrap"><span class="field-lbl">Initiative mod</span><input class="field-inp" type="number" value="${w.initiative_mod||0}" onchange="STATE.weapons[${i}].initiative_mod=+this.value;updateDerived()"></div><div class="field-wrap"><span class="field-lbl">Strength req</span><input class="field-inp" type="number" value="${w.strength_req||0}" onchange="STATE.weapons[${i}].strength_req=+this.value"></div><div class="field-wrap"><span class="field-lbl">Size</span><input class="field-inp" type="number" value="${w.size||0}" onchange="STATE.weapons[${i}].size=+this.value"></div><div class="field-wrap"><span class="field-lbl">Availability</span><div class="dot-row">${availDots}</div></div>`;
-    const rangedFields=isRanged?`<div class="field-wrap"><span class="field-lbl">Ranges (S/M/L)</span><input class="field-inp" type="text" value="${escH(w.ranges||'')}" placeholder="e.g. 20/40/80" onchange="STATE.weapons[${i}].ranges=this.value"></div><div class="field-wrap"><span class="field-lbl">Clip</span><input class="field-inp" type="number" value="${w.clip||0}" onchange="STATE.weapons[${i}].clip=+this.value"></div>`:'';
+    const rangedFields=isRanged?`<div class="field-wrap"><span class="field-lbl">Ranges (S/M/L)</span><input class="field-inp" type="text" value="${escH(w.ranges||'')}" placeholder="e.g. 20/40/80" onchange="STATE.weapons[${i}].ranges=this.value;renderWeaponList()"></div>${weaponType==='ranged'?`<div class="field-wrap"><span class="field-lbl">Clip</span><input class="field-inp" type="number" value="${w.clip??''}" onchange="STATE.weapons[${i}].clip=armourNumber(this.value);renderWeaponList()"></div>`:''}<label class="field-wrap"><span class="field-lbl">Blast radius (m)</span><input class="field-inp" type="number" min="0" step="1" value="${armourNumber(w.blast_radius)??''}" onchange="STATE.weapons[${i}].blast_radius=armourNumber(this.value);renderWeaponList()"></label>`:'';
     const notesField=`<div class="field-wrap" style="grid-column:1/-1"><span class="field-lbl">Notes</span>${descField(`STATE.weapons[${i}].notes=this.value`,w.notes||'')}</div>`;
     return `<div ${gearCardAttributes('weapons',w,i)}><div class="item-hd" onclick="toggleCard(this)">
       <button type="button" class="item-toggle item-expander" aria-label="Toggle weapon details">&#9654;</button>
       <input class="item-name" value="${escH(w.name)}" placeholder="Weapon name" onclick="event.stopPropagation()" onchange="STATE.weapons[${i}].name=this.value">
       <span class="item-key-stat">${summary}</span>${equippedChk}
       <select class="field-inp" style="width:auto;font-size:.72rem;min-height:0;padding:2px 4px" onclick="event.stopPropagation()" onchange="STATE.weapons[${i}].weapon_type=this.value;renderWeaponList()">
-        <option value="melee" ${!isRanged?'selected':''}>Melee</option>
-        <option value="ranged" ${isRanged?'selected':''}>Ranged</option>
+        <option value="melee" ${weaponType==='melee'?'selected':''}>Melee</option>
+        <option value="ranged" ${weaponType==='ranged'?'selected':''}>Ranged</option>
+        <option value="thrown" ${weaponType==='thrown'?'selected':''}>Thrown</option>
       </select>
       ${_libSyncBtn('weapons',w,'weapons',i)}
       <button class="sm danger" onclick="event.stopPropagation();removeStruct('weapons',${i},renderWeaponList)">Remove</button>
@@ -8227,8 +8736,7 @@ function copyText(){
   const moralityStr=moralitySD?`  ${moralitySD.label}: ${STATE[moralitySD.state_key||moralitySD.key]||0}`:'';
   // Visible named-lists and line-lists (tilts, conditions, aspirations, etc.)
   const listSections=SECTION_DEFS.filter(sd=>
-    (sd.type==='named-list'||sd.type==='line-list')&&secVisible(sd.key)&&
-    !['tactics','endowments'].includes(sd.key) // exclude ability lists
+    (sd.type==='named-list'||sd.type==='line-list')&&secVisible(sd.key)
   );
   const listStr=listSections.map(sd=>{
     const items=STATE[sd.state_key||sd.key]||[];
@@ -8275,7 +8783,7 @@ function copyText(){
       const details=[...meritSelectionText(m),m.desc].filter(Boolean);
       return [summary,...details.map(value=>'    '+value)].join('\n');
     }).join('\n')||'  None'}`:'')
-    +(showWeapons?`\n\nWEAPONS\n${(STATE.weapons||[]).map(w=>w.weapon_type==='ranged'?`  ${w.name}${w.equipped?' [Equipped]':''}\n    ${weaponDamageStats(w)} | Ranges: ${w.ranges||'—'} | Clip: ${w.clip||0} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0} | Sz ${w.size||0}`:`  ${w.name}${w.equipped?' [Equipped]':''}\n    ${weaponDamageStats(w)} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0} | Sz ${w.size||0}`).join('\n')||'  None'}`:'')
+    +(showWeapons?`\n\nWEAPONS\n${(STATE.weapons||[]).map(w=>`  ${w.name}${w.equipped?' [Equipped]':''}\n    ${weaponDamageStats(w)}${weaponRangeStats(w)} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0} | Sz ${w.size||0}`).join('\n')||'  None'}`:'')
     +(showArmor?`\n\nARMOUR\n${(STATE.armor||[]).map(a=>`  ${a.name}${a.equipped?' [Equipped]':''}\n    ${armourStats(a)}${a.notes?'\n    '+a.notes:''}`).join('\n')||'  None'}`:'')
     +(showEquip?`\n\nEQUIPMENT\n${(STATE.equipment||[]).map(item=>`  ${item.name} · ${equipmentKind(item)}${item.equipped?' [Equipped]':''}\n    ${equipmentReadout(item)}${item.desc?'\n    '+item.desc:''}`).join('\n')||'  None'}`:'')
     +(listStr?'\n\n'+listStr:'')
@@ -8330,6 +8838,7 @@ const THEME_ACCENTS={
   ascension:'#3a006f',werewolf:'#784840',vampire:'#000000',changeling:'#006038',
   demon:'#2a2f38',deviant:'#3a0a0a',promethean:'#2a1a4a',geist:'#1a3040',
   entity:'#2a3040',beast:'#3a2400',mummy:'#2a1e00',
+  porcelain:'#4338ca',graphite:'#f0a83a',midnight:'#62a1ff',ember:'#e57b42',verdigris:'#d6b46e',
 };
 function _themeAccent(theme){return THEME_ACCENTS[theme]||THEME_ACCENTS.neutral;}
 
@@ -8909,7 +9418,7 @@ function _shareLoadFromURL(){
 }
 // ── End Share Sheet URL ───────────────────────────────────────────────────────
 function getDataKeys(){
-  return [...new Set(SECTION_DEFS.filter(s=>s.db_key&&s.type!=='forms-block').map(s=>s.db_key))];
+  return [...new Set([...SECTION_DEFS.filter(s=>s.db_key&&s.type!=='forms-block').map(s=>s.db_key),...LIB_EXTRA_KEYS])];
 }
 async function downloadJSON(obj,filename){
   const json=JSON.stringify(obj,null,2);
@@ -9019,6 +9528,7 @@ function _reloadDBFromSupplement(){
   SECTION_DEFS.forEach(sd=>{
     if(sd.db_key)DB[sd.db_key]=Array.isArray(d[sd.db_key])?[...d[sd.db_key]]:[];
   });
+  LIB_EXTRA_KEYS.forEach(key=>{DB[key]=Array.isArray(d[key])?[...d[key]]:[];});
   Object.assign(DB, mergeSupplementEntries(DB, _getSupplementRaw()));
   // Re-sort
   SECTION_DEFS.filter(s=>s.db_key&&!preserve.has(s.db_key)).forEach(s=>{
@@ -9203,7 +9713,13 @@ function _libEditorPopulateSelect(){
 
 // ── Field schema — full field definitions for every db_key ────────────────────
 // Each field: { key, label, type, options?, min?, max?, rows?, nested? }
-// type: 'text' | 'number' | 'textarea' | 'select' | 'checkboxes'
+// type: 'text' | 'number' | 'textarea' | 'select' | 'checkboxes' | 'list' (comma-separated, stored as an array)
+// Equipment Compendium grouping fields shared by weapons, armour, equipment and services.
+const LIB_CATALOGUE_FIELDS=[
+  {key:'category',label:'Category',type:'text'},
+  {key:'subcategory',label:'Subcategory',type:'text'},
+  {key:'tags',label:'Tags (comma-separated)',type:'list'},
+];
 const LIB_FIELD_SCHEMAS={
   // Generic shapes (inferred from section type if db_key not listed below)
   _named:    [{key:'name',label:'Name',type:'text'},{key:'desc',label:'Description',type:'textarea',rows:5}],
@@ -9217,9 +9733,11 @@ const LIB_FIELD_SCHEMAS={
     {key:'initiative_mod',label:'Initiative Mod',type:'number',min:-10,max:10},
     {key:'strength_req',label:'Strength Req',type:'number',min:1,max:10},
     {key:'size',label:'Size',type:'number',min:1,max:10},
-    {key:'availability',label:'Availability',type:'number',min:1,max:10},
+    {key:'availability',label:'Availability',type:'number',min:0,max:5},
     {key:'ranges',label:'Ranges (short/med/long)',type:'text'},
-    {key:'clip',label:'Clip',type:'number',min:0,max:100},
+    {key:'clip',label:'Clip',type:'number',min:0,max:100,optional:true},
+    {key:'blast_radius',label:'Blast radius (m)',type:'number',min:0,optional:true},
+    ...LIB_CATALOGUE_FIELDS,
     {key:'notes',label:'Notes',type:'textarea',rows:3},
   ],
   armor:[
@@ -9227,8 +9745,9 @@ const LIB_FIELD_SCHEMAS={
     {key:'defence_bonus',label:'Defence bonus',type:'number',min:0,optional:true},
     {key:'lethal_to_bashing',label:'Lethal to Bashing',type:'number',min:0,optional:true},
     {key:'structure',label:'Structure',type:'number',min:0,optional:true},
-    {key:'availability',label:'Availability',type:'number',min:0,optional:true},
+    {key:'availability',label:'Availability',type:'number',min:0,max:5,optional:true},
     {key:'scope',label:'Applies to',type:'select',options:['general','head']},
+    ...LIB_CATALOGUE_FIELDS,
     {key:'notes',label:'Notes',type:'textarea',rows:3},
   ],
   equipment:[
@@ -9241,7 +9760,14 @@ const LIB_FIELD_SCHEMAS={
     {key:'acceleration',label:'Vehicle acceleration (m/turn)',type:'number',min:0,optional:true},
     {key:'safe_speed',label:'Vehicle safe speed (m/turn)',type:'number',min:0,optional:true},
     {key:'maximum_speed',label:'Vehicle maximum speed (m/turn)',type:'number',min:0,optional:true},
-    {key:'availability',label:'Availability',type:'number',min:1,max:10},
+    {key:'availability',label:'Availability',type:'number',min:0,max:5},
+    ...LIB_CATALOGUE_FIELDS,
+    {key:'desc',label:'Description',type:'textarea',rows:4},
+  ],
+  services:[
+    {key:'name',label:'Name',type:'text'},
+    {key:'availability',label:'Availability',type:'number',min:0,max:5},
+    ...LIB_CATALOGUE_FIELDS,
     {key:'desc',label:'Description',type:'textarea',rows:4},
   ],
 };
@@ -9261,6 +9787,7 @@ function _libDefaultEntry(key){
   _libSchema(key).forEach(f=>{
     if(f.type==='number')out[f.key]=f.optional?null:Math.max(0,f.min||0);
     else if(f.type==='checkboxes')out[f.key]=Object.fromEntries((f.options||[]).map(o=>[o,false]));
+    else if(f.type==='list')out[f.key]=[];
     else out[f.key]='';
   });
   return out;
@@ -9370,10 +9897,10 @@ const _libBaseEntryCache=[];
 function _libEntryRowHTML(key,entry,idx,source,isOverridden){
   const schema=_libSchema(key);
   const summaryFields=schema.filter(f=>f.key!=='name'&&f.key!=='desc'&&f.key!=='notes'&&f.type!=='textarea'&&f.type!=='checkboxes');
-  const summaryStr=summaryFields.filter(f=>entry[f.key]!=null&&entry[f.key]!=='').map(f=>`${f.label}: ${entry[f.key]}`).join(' · ');
+  const summaryStr=summaryFields.filter(f=>entry[f.key]!=null&&entry[f.key]!==''&&!(Array.isArray(entry[f.key])&&!entry[f.key].length)).map(f=>`${f.label}: ${Array.isArray(entry[f.key])?entry[f.key].join(', '):entry[f.key]}`).join(' · ');
   const descStr=entry.desc||entry.notes||'';
   const isSupp=source==='supp';
-  const overrideBadge=isOverridden?`<span style="font-size:.6rem;background:var(--accent);color:#f5f0e8;border-radius:3px;padding:1px 5px;margin-left:4px">overridden</span>`:'';
+  const overrideBadge=isOverridden?`<span style="font-size:.6rem;background:var(--accent);color:var(--on-accent);border-radius:3px;padding:1px 5px;margin-left:4px">overridden</span>`:'';
   const editBtn=isSupp
     ?`<button class="sm" onclick="libEditorEditEntry('${escH(key)}',${idx})" style="font-size:.65rem;padding:2px 7px">Edit</button>`
     :isOverridden?'':`<button class="sm" onclick="libEditorOverrideBase('${escH(key)}',${idx})" style="font-size:.65rem;padding:2px 7px">Override</button>`;
@@ -9398,8 +9925,9 @@ function _libEditorBuildForm(key,entry,isEdit,suppIdx){
     const val=entry?.[f.key]??(f.type==='number'&&!f.optional?Math.max(0,f.min||0):'');
     const inputStyle='flex:1;font-size:.78rem;padding:.25rem .4rem;border:1px solid var(--border);border-radius:4px;background:var(--surface);color:var(--text)';
     const labelHTML=`<label style="font-size:.72rem;color:var(--muted);flex-shrink:0;width:130px">${escH(f.label)}</label>`;
-    if(f.type==='text'){
-      return `<div style="display:flex;gap:6px;align-items:center">${labelHTML}<input id="libEd_${f.key}" style="${inputStyle}" value="${escH(String(val||''))}" placeholder="${escH(f.label)}"></div>`;
+    if(f.type==='text'||f.type==='list'){
+      const text=Array.isArray(val)?val.join(', '):String(val||'');
+      return `<div style="display:flex;gap:6px;align-items:center">${labelHTML}<input id="libEd_${f.key}" style="${inputStyle}" value="${escH(text)}" placeholder="${escH(f.label)}"></div>`;
     }
     if(f.type==='number'){
       return `<div style="display:flex;gap:6px;align-items:center">${labelHTML}<input id="libEd_${f.key}" type="number" min="${f.min!=null?f.min:-999}" max="${f.max!=null?f.max:999}" style="width:70px;font-size:.78rem;padding:.25rem .4rem;border:1px solid var(--border);border-radius:4px;background:var(--surface);color:var(--text)" value="${val}"></div>`;
@@ -9475,6 +10003,7 @@ function _libEditorReadForm(key){
       (f.options||[]).forEach(o=>{const cb=document.getElementById(`libEd_${f.key}_${o}`);cov[o]=cb?cb.checked:false;});
       entry[f.key]=cov;
     }
+    else if(f.type==='list'){entry[f.key]=[...new Set(String(el?.value||'').split(',').map(v=>v.trim()).filter(Boolean))];}
     else{entry[f.key]=el?el.value:'';}
   });
   return entry;
@@ -9483,14 +10012,10 @@ function libEditorSaveNew(key){
   const entry=_libEditorReadForm(key);if(!entry)return;
   entry._added=Date.now();
   const arr=_suppGetArray(key);
-    if(key==='merits'){
-    const base=(window._DB_RAW?.merits||[]).find(m=>
-      m.name===entry.name
-    );
-
-    if(base){
-      Object.assign(entry,{...base,...entry});
-    }
+  // Keep fields the form does not show (e.g. merit trackers, compendium tags) when overriding a base entry.
+  const base=(window._DB_RAW?.[key]||[]).find(item=>item.name===entry.name);
+  if(base){
+    Object.assign(entry,{...base,...entry});
   }
   arr.push(entry);
   _suppSaveArray(key,arr);
@@ -9502,21 +10027,16 @@ function libEditorSaveNew(key){
 function libEditorSaveEdit(key,i){
   const entry=_libEditorReadForm(key);if(!entry)return;
   const arr=_suppGetArray(key);
-    if(key==='merits'){
-    const base=(window._DB_RAW?.merits||[]).find(m=>
-      m.name===entry.name
-    );
-
-    const previous=arr[i]?.name===entry.name
-      ?arr[i]
-      :{};
-
-    Object.assign(entry,{
-      ...(base||{}),
-      ...previous,
-      ...entry
-    });
-  }
+  // Keep fields the form does not show. A renamed Merit starts fresh so it does not inherit another Merit's trackers.
+  const base=(window._DB_RAW?.[key]||[]).find(item=>item.name===entry.name);
+  const previous=(key!=='merits'||arr[i]?.name===entry.name)
+    ?(arr[i]||{})
+    :{};
+  Object.assign(entry,{
+    ...(base||{}),
+    ...previous,
+    ...entry
+  });
   arr[i]=entry;
   _suppSaveArray(key,arr);
   _reloadDBFromSupplement();
@@ -10855,13 +11375,13 @@ function _stPinnedItemsHTML(iid,src,inst){
 
 function _stWeaponLinesHTML(iid,weapons){
   return (weapons||[]).filter(w=>w.equipped).map((w,wIdx)=>{
-    const isRanged=(w.weapon_type||'melee')==='ranged';
+    const isRanged=weaponHasRange(w);
     const origIdx=(weapons||[]).indexOf(w);
     let stats;
     if(isRanged){
       const clipVal=w.clip!=null?w.clip:0;
-      const spinner=`Clip <span class="st-clip-spin" onclick="event.stopPropagation()"><button class="spin" style="width:14px;height:14px;font-size:10px;padding:0" onclick="stSetClip('${iid}',${origIdx},-1)">−</button><span class="st-clip-val" id="st-clip-${iid}-${origIdx}">${clipVal}</span><button class="spin" style="width:14px;height:14px;font-size:10px;padding:0" onclick="stSetClip('${iid}',${origIdx},1)">+</button></span>`;
-      stats=`${weaponDamageStats(w)} | Rng ${w.ranges||'—'} | ${spinner} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0}`;
+      const spinner=weaponHasClip(w)?` | Clip <span class="st-clip-spin" onclick="event.stopPropagation()"><button class="spin" style="width:14px;height:14px;font-size:10px;padding:0" onclick="stSetClip('${iid}',${origIdx},-1)">−</button><span class="st-clip-val" id="st-clip-${iid}-${origIdx}">${clipVal}</span><button class="spin" style="width:14px;height:14px;font-size:10px;padding:0" onclick="stSetClip('${iid}',${origIdx},1)">+</button></span>`:'';
+      stats=`${weaponDamageStats(w)}${weaponRangeStats({...w,clip:null})}${spinner} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0}`;
     } else {
       stats=`${weaponDamageStats(w)} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0}`;
     }
@@ -11276,9 +11796,8 @@ function _stRenderCardBody(iid,inst,src){
 
   // ── Editable: Weapons ─────────────────────────────────────────────────────
   const weaponRows=(inst.weapons||[]).map((w,i)=>{
-    const isRanged=(w.weapon_type||'melee')==='ranged';
-    const stats=isRanged
-      ?`${weaponDamageStats(w)} | Rng ${w.ranges||'—'} | Clip ${w.clip||0} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0}`
+    const stats=weaponHasRange(w)
+      ?`${weaponDamageStats(w)}${weaponRangeStats(w)} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0}`
       :`${weaponDamageStats(w)} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0} | Sz ${w.size||0}`;
     return `<div class="st-inst-gear-item">
       <input type="checkbox" ${w.equipped?'checked':''} title="Equipped"
@@ -12026,10 +12545,7 @@ function renderGearCompact(){
   // Weapons
   const wEl=document.getElementById('weaponList');
   if(wEl) wEl.innerHTML=(STATE.weapons||[]).map(w=>{
-    const isRanged=(w.weapon_type||'melee')==='ranged';
-    const stats=isRanged
-      ?`${weaponDamageStats(w)} | Rng ${w.ranges||'—'} | Clip ${w.clip||0} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0} | Sz ${w.size||0}`
-      :`${weaponDamageStats(w)} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0} | Sz ${w.size||0}`;
+    const stats=`${weaponDamageStats(w)}${weaponRangeStats(w)} | Init ${w.initiative_mod>=0?'+':''}${w.initiative_mod||0} | Str ${w.strength_req||0} | Sz ${w.size||0}`;
     const equipped=w.equipped?` <span class="print-gear-equipped">Equipped</span>`:'';
     const notes=w.notes?`<div class="print-item-desc">${mdH(w.notes)}</div>`:'';
     return `<div class="print-item-row"><div class="print-item-hd">

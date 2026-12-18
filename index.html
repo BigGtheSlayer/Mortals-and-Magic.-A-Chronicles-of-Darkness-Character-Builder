@@ -24,6 +24,7 @@
     <button type="button" onclick="openDrawer('generate')">Generate</button>
     <button type="button" onclick="openRulesPage()">Rules</button>
     <button type="button" onclick="openMeritCompendium()">Merit Compendium</button>
+    <button type="button" onclick="openEquipmentCompendium()">Equipment</button>
     <button type="button" onclick="openDrawer('library')">Data library</button>
     <button id="stModeToggleBtn" type="button" onclick="toggleStoryteller()">Storyteller</button>
     <button type="button" onclick="openDrawer('config')">Settings</button>
@@ -193,21 +194,30 @@
     <div class="cfg-preset-row">
       <label>Theme</label>
       <select id="themeSelect" onchange="applyTheme(this.value)">
-        <option value="neutral">Neutral</option>
-        <option value="mortal">Mortal</option>
-        <option value="hunter">Hunter</option>
-        <option value="mage">Mage</option>
-        <option value="ascension">Mage (Ascension)</option>
-        <option value="werewolf">Werewolf</option>
-        <option value="vampire">Vampire</option>
-        <option value="changeling">Changeling</option>
-        <option value="demon">Demon</option>
-        <option value="deviant">Deviant</option>
-        <option value="promethean">Promethean</option>
-        <option value="geist">Geist</option>
-        <option value="entity">Ephemeral Entity</option>
-        <option value="beast">Beast</option>
-        <option value="mummy">Mummy</option>
+        <optgroup label="Light">
+          <option value="neutral">Parchment</option>
+          <option value="entity">Ash Grey</option>
+          <option value="changeling">Emerald</option>
+          <option value="hunter">Forest</option>
+          <option value="demon">Gunmetal</option>
+          <option value="promethean">Indigo</option>
+          <option value="mortal">Navy</option>
+          <option value="beast">Ochre</option>
+          <option value="deviant">Oxblood</option>
+          <option value="porcelain">Porcelain</option>
+          <option value="vampire">Rose and Black</option>
+          <option value="mummy">Sand and Gold</option>
+          <option value="werewolf">Sienna</option>
+          <option value="geist">Slate Blue</option>
+          <option value="mage">Teal</option>
+          <option value="ascension">Violet and Gold</option>
+        </optgroup>
+        <optgroup label="Dark">
+          <option value="ember">Ember</option>
+          <option value="graphite">Graphite</option>
+          <option value="midnight">Midnight</option>
+          <option value="verdigris">Verdigris</option>
+        </optgroup>
       </select>
     </div>
     <div class="cfg-preset-row">
@@ -305,6 +315,7 @@
       <div class="io-row">
         <button onclick="closeDrawer();openLibEditor()">Edit library</button>
         <button onclick="closeDrawer();openMeritCompendium()">Merit Compendium</button>
+        <button onclick="closeDrawer();openEquipmentCompendium()">Equipment</button>
         <button onclick="closeDrawer();openRulesPage()">Rules</button>
       </div>
       <div class="hint">Add, edit, and override library entries. Export your supplement regularly as a backup.</div>
